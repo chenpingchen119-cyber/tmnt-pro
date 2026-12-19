@@ -1,10 +1,16 @@
-import { onlineManager } from '../net/OnlineManager';
 import Phaser from 'phaser';
 import { ROSTER, type FighterConfig } from '../data/RosterData';
 import { NESInput } from '../input/NESInput';
 import { nesAudio } from '../audio/NESAudio';
+import { onlineManager } from '../net/OnlineManager';
 
-type FState = 'IDLE' | 'WALK' | 'CROUCH' | 'JUMP' | 'PUNCH' | 'KICK' | 'SPECIAL' | 'HIT' | 'BLOCK' | 'DOWN';
+type FState =
+  | 'IDLE' | 'WALK' | 'RUN' | 'CROUCH' | 'JUMP'
+  | 'PUNCH_FAR' | 'PUNCH_CLOSE' | 'KICK_FAR' | 'KICK_CLOSE'
+  | 'CROUCH_PUNCH' | 'CROUCH_KICK' | 'JUMP_ATK' | 'SPECIAL'
+  | 'BLOCK' | 'CROUCH_BLOCK' | 'HIT' | 'DIZZY' | 'DOWN';
+
+type HitLevel = 'HIGH' | 'MID' | 'LOW';
 
 interface Fighter {
   cfg: FighterConfig;
@@ -19,8 +25,10 @@ interface Fighter {
   hp: number;
   maxHp: number;
   trailHp: number;
+  stun: number;
   state: FState;
   stateFrame: number;
+  stateTotal: number;
   hitUsed: boolean;
   hasBall: boolean;
   combo: number;
@@ -48,7 +56,6 @@ export class FightScene extends Phaser.Scene {
   private txtCombo!: Phaser.GameObjects.Text;
   private txtStars!: Phaser.GameObjects.Text;
 
-  private keyQuickSp!: Phaser.Input.Keyboard.Key;
   private keyBack!: Phaser.Input.Keyboard.Key;
   private keyDebug!: Phaser.Input.Keyboard.Key;
   private keyMute!: Phaser.Input.Keyboard.Key;
@@ -87,14 +94,12 @@ export class FightScene extends Phaser.Scene {
 
   create() {
     this.stageBg = this.add.image(160, 120, 'stages_nes', this.stageIdx % Math.max(1, this.stageCount)).setDepth(0);
-    const scale = Math.max(WORLD_W / this.stageBg.width, 240 / this.stageBg.height);
-    this.stageBg.setScale(scale);
+    this.stageBg.setScale(Math.max(WORLD_W / this.stageBg.width, 240 / this.stageBg.height));
 
     this.cameras.main.setBounds(0, 0, WORLD_W, 240);
     this.nesInput = new NESInput(this);
 
     const kb = this.input.keyboard!;
-    this.keyQuickSp = kb.addKey(Phaser.Input.Keyboard.KeyCodes.L);
     this.keyBack = kb.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
     this.keyDebug = kb.addKey(Phaser.Input.Keyboard.KeyCodes.F1);
     this.keyMute = kb.addKey(Phaser.Input.Keyboard.KeyCodes.M);
@@ -103,7 +108,7 @@ export class FightScene extends Phaser.Scene {
     this.hudGfx = this.add.graphics().setScrollFactor(0).setDepth(50);
     this.add.text(10, 22, c1.name, { fontSize: '8px', color: c1.color, fontFamily: 'Consolas', stroke: '#000', strokeThickness: 2 }).setScrollFactor(0).setDepth(51);
     this.add.text(246, 22, c2.name, { fontSize: '8px', color: c2.color, fontFamily: 'Consolas', stroke: '#000', strokeThickness: 2 }).setOrigin(1, 0).setScrollFactor(0).setDepth(51);
-    this.add.text(128, 233, 'WASD移动 J拳 K脚 L必杀 M静音 ESC选人 F1帧表', {
+    this.add.text(128, 233, 'WASD移动(双击前跑) J拳 K脚 L必杀 ESC选人', {
       fontSize: '7px', color: '#ffffff', fontFamily: 'Consolas', stroke: '#000', strokeThickness: 2,
     }).setOrigin(0.5).setScrollFactor(0).setDepth(51);
 
@@ -138,7 +143,7 @@ export class FightScene extends Phaser.Scene {
     this.slowMo = 0;
     this.txtBanner.setText(`ROUND ${this.roundNum} - FIGHT!`).setVisible(true);
     this.bannerFrames = 80;
-    this.txtStars.setText(`P1:${'★'.repeat(this.p1Wins)}   CPU:${'★'.repeat(this.p2Wins)}`);
+    this.txtStars.setText(`P1:${'★'.repeat(this.p1Wins)}   P2:${'★'.repeat(this.p2Wins)}`);
     nesAudio.playSfx('ball');
   }
 
@@ -149,9 +154,16 @@ export class FightScene extends Phaser.Scene {
     return {
       cfg, texKey, frameCount: fc, sprite: spr,
       x, y: FLOOR_Y, vx: 0, vy: 0, facing,
-      hp: cfg.hp, maxHp: cfg.hp, trailHp: cfg.hp,
-      state: 'IDLE', stateFrame: 0, hitUsed: false, hasBall: false, combo: 0, comboTimer: 0,
+      hp: cfg.hp, maxHp: cfg.hp, trailHp: cfg.hp, stun: 0,
+      state: 'IDLE', stateFrame: 0, stateTotal: 1, hitUsed: false, hasBall: false, combo: 0, comboTimer: 0,
     };
+  }
+
+  private setState(f: Fighter, st: FState, duration = 1) {
+    f.state = st;
+    f.stateFrame = duration;
+    f.stateTotal = Math.max(1, duration);
+    f.hitUsed = false;
   }
 
   update(_time: number, delta: number) {
@@ -160,12 +172,8 @@ export class FightScene extends Phaser.Scene {
       this.scene.start('SelectScene');
       return;
     }
-    if (Phaser.Input.Keyboard.JustDown(this.keyMute)) {
-      nesAudio.muted = !nesAudio.muted;
-    }
-    if (Phaser.Input.Keyboard.JustDown(this.keyDebug)) {
-      this.toggleFrameInspector();
-    }
+    if (Phaser.Input.Keyboard.JustDown(this.keyMute)) nesAudio.muted = !nesAudio.muted;
+    if (Phaser.Input.Keyboard.JustDown(this.keyDebug)) this.toggleFrameInspector();
 
     this.acc += Math.min(50, delta);
     while (this.acc >= 1000 / 60) {
@@ -176,19 +184,14 @@ export class FightScene extends Phaser.Scene {
   }
 
   private step60Hz() {
-    // 联机 P2 / 观战：发送 P2 按键并直接同步房主快照
+    // 联机 P2 / 观战模式
     if (onlineManager.role === 'p2' || onlineManager.role === 'spec') {
       if (onlineManager.role === 'p2') {
         const cmd = this.nesInput.poll(this.p2.facing, this.time.now);
         onlineManager.sendP2Input({
-          left: cmd.left,
-          right: cmd.right,
-          up: cmd.up,
-          down: cmd.down,
-          punch: cmd.punchJustDown,
-          kick: cmd.kickJustDown,
-          sp: cmd.spJustDown || cmd.qcbKick,
-          dash: cmd.dashForward,
+          left: cmd.left, right: cmd.right, up: cmd.up, down: cmd.down,
+          punch: cmd.punchJustDown, kick: cmd.kickJustDown,
+          sp: cmd.spJustDown || cmd.qcbKick, dash: cmd.dashForward,
         });
       }
       const snap = onlineManager.latestSnap;
@@ -199,22 +202,10 @@ export class FightScene extends Phaser.Scene {
         this.txtTimer.setText(String(Math.ceil(this.roundTimer / 60)).padStart(2, '0'));
         this.txtStars.setText(`P1:${'★'.repeat(snap.p1Wins)}   P2:${'★'.repeat(snap.p2Wins)}`);
         this.txtBanner.setText(snap.banner).setVisible(snap.bannerFrames > 0);
-        if (snap.ball) {
-          if (!this.energyBall) {
-            const spr = this.add.circle(snap.ball.x, snap.ball.y, 7, 0xfcee0a).setStrokeStyle(2, 0xff4500).setDepth(24);
-            this.energyBall = { spr, x: snap.ball.x, y: snap.ball.y, vy: 0 };
-          } else {
-            this.energyBall.x = snap.ball.x;
-            this.energyBall.y = snap.ball.y;
-            this.energyBall.spr.setPosition(snap.ball.x, snap.ball.y);
-          }
-        } else if (this.energyBall) {
-          this.energyBall.spr.destroy();
-          this.energyBall = undefined;
-        }
       }
       return;
     }
+
     if (this.hitstop > 0) { this.hitstop--; return; }
     if (this.slowMo > 0) { this.slowMo--; if (this.slowMo % 2 === 0) return; }
     if (this.bannerFrames > 0) {
@@ -246,7 +237,6 @@ export class FightScene extends Phaser.Scene {
       return;
     }
 
-    // 斯普林特空投能量球
     if (!this.energyBall && !this.p1.hasBall && !this.p2.hasBall) {
       this.ballTimer--;
       if (this.ballTimer <= 0) {
@@ -259,37 +249,21 @@ export class FightScene extends Phaser.Scene {
     }
 
     const cmd = this.nesInput.poll(this.p1.facing, this.time.now);
-    const spTriggered = cmd.qcbKick || cmd.chargeForwardPunch || cmd.chargeDownUpKick || Phaser.Input.Keyboard.JustDown(this.keyQuickSp);
-
-    this.stepFighter(this.p1, this.p2, {
-      left: cmd.left, right: cmd.right, up: cmd.up, down: cmd.down,
-      punch: cmd.punchJustDown, kick: cmd.kickJustDown, sp: spTriggered, dash: cmd.dashForward,
-    });
+    const spTriggered = cmd.qcbKick || cmd.chargeForwardPunch || cmd.chargeDownUpKick || cmd.spJustDown;
+    const p1Inp = { left: cmd.left, right: cmd.right, up: cmd.up, down: cmd.down, punch: cmd.punchJustDown, kick: cmd.kickJustDown, sp: spTriggered, dash: cmd.dashForward };
     const p2Inp = onlineManager.role === 'p1' ? onlineManager.p2Input : this.computeAI(this.p2, this.p1);
-    this.stepFighter(this.p2, this.p1, p2Inp);
-    this.stepProjectiles();
+
+    this.stepFighter(this.p1, this.p2, p1Inp, p2Inp);
+    this.stepFighter(this.p2, this.p1, p2Inp, p1Inp);
+    this.stepProjectiles(p1Inp, p2Inp);
 
     if (onlineManager.role === 'p1' && this.roundTimer % 2 === 0) {
       onlineManager.sendSnap({
-        p1Idx: this.p1Idx,
-        p2Idx: this.p2Idx,
-        stageIdx: this.stageIdx,
-        p1: {
-          x: this.p1.x, y: this.p1.y, facing: this.p1.facing,
-          hp: this.p1.hp, maxHp: this.p1.maxHp, trailHp: this.p1.trailHp,
-          state: this.p1.state, hasBall: this.p1.hasBall, combo: this.p1.combo,
-        },
-        p2: {
-          x: this.p2.x, y: this.p2.y, facing: this.p2.facing,
-          hp: this.p2.hp, maxHp: this.p2.maxHp, trailHp: this.p2.trailHp,
-          state: this.p2.state, hasBall: this.p2.hasBall, combo: this.p2.combo,
-        },
-        timer: this.roundTimer,
-        p1Wins: this.p1Wins,
-        p2Wins: this.p2Wins,
-        roundNum: this.roundNum,
-        banner: this.txtBanner.text,
-        bannerFrames: this.bannerFrames,
+        p1Idx: this.p1Idx, p2Idx: this.p2Idx, stageIdx: this.stageIdx,
+        p1: { x: this.p1.x, y: this.p1.y, facing: this.p1.facing, hp: this.p1.hp, maxHp: this.p1.maxHp, trailHp: this.p1.trailHp, state: this.p1.state, hasBall: this.p1.hasBall, combo: this.p1.combo },
+        p2: { x: this.p2.x, y: this.p2.y, facing: this.p2.facing, hp: this.p2.hp, maxHp: this.p2.maxHp, trailHp: this.p2.trailHp, state: this.p2.state, hasBall: this.p2.hasBall, combo: this.p2.combo },
+        timer: this.roundTimer, p1Wins: this.p1Wins, p2Wins: this.p2Wins, roundNum: this.roundNum,
+        banner: this.txtBanner.text, bannerFrames: this.bannerFrames,
         ball: this.energyBall ? { x: this.energyBall.x, y: this.energyBall.y } : null,
       });
     }
@@ -315,11 +289,15 @@ export class FightScene extends Phaser.Scene {
   private stepFighter(
     f: Fighter,
     opp: Fighter,
-    inp: { left: boolean; right: boolean; up: boolean; down: boolean; punch: boolean; kick: boolean; sp: boolean; dash: boolean }
+    inp: { left: boolean; right: boolean; up: boolean; down: boolean; punch: boolean; kick: boolean; sp: boolean; dash: boolean },
+    oppInp: { left: boolean; right: boolean; down: boolean }
   ) {
     if (f.trailHp > f.hp) f.trailHp = Math.max(f.hp, f.trailHp - 0.5);
     if (f.comboTimer > 0) { f.comboTimer--; if (f.comboTimer === 0) f.combo = 0; }
-    if (f.state === 'IDLE' || f.state === 'WALK' || f.state === 'CROUCH') {
+    if (f.stun > 0 && f.state !== 'DIZZY') f.stun = Math.max(0, f.stun - 0.12);
+
+    const grounded = f.y >= FLOOR_Y;
+    if (grounded && (f.state === 'IDLE' || f.state === 'WALK' || f.state === 'RUN' || f.state === 'CROUCH')) {
       f.facing = opp.x >= f.x ? 1 : -1;
     }
 
@@ -332,74 +310,99 @@ export class FightScene extends Phaser.Scene {
       nesAudio.playSfx('ball');
     }
 
-    const canCancel = (f.state === 'PUNCH' || f.state === 'KICK') && f.hitUsed && inp.sp;
-    const locked = ['PUNCH', 'KICK', 'SPECIAL', 'HIT', 'BLOCK', 'DOWN'].includes(f.state);
+    const isAttacking = ['PUNCH_FAR', 'PUNCH_CLOSE', 'KICK_FAR', 'KICK_CLOSE', 'CROUCH_PUNCH', 'CROUCH_KICK', 'JUMP_ATK', 'SPECIAL'].includes(f.state);
+    const locked = isAttacking || ['HIT', 'BLOCK', 'CROUCH_BLOCK', 'DIZZY', 'DOWN'].includes(f.state);
+    const canCancel = isAttacking && f.state !== 'SPECIAL' && f.hitUsed && inp.sp;
 
     if (!locked || canCancel) {
-      if (inp.sp) {
-        this.castSpecial(f);
-      } else if (inp.punch) {
-        // 近身按拳触发原版过肩摔投技！
-        const holdingDir = inp.left || inp.right;
-        if (holdingDir && Math.abs(f.x - opp.x) < 28 && Math.abs(f.y - opp.y) < 16 && opp.state !== 'DOWN') {
-          f.state = 'PUNCH'; f.stateFrame = 18; f.hitUsed = true;
-          this.applyHit(f, opp, Math.round(15 * f.cfg.dmgScale), true, true);
-        } else {
-          f.state = 'PUNCH'; f.stateFrame = 13; f.hitUsed = false; f.vx = 0;
+      const dist = Math.abs(f.x - opp.x);
+      const forwardHeld = (f.facing === 1 && inp.right) || (f.facing === -1 && inp.left);
+
+      if (!grounded) {
+        // 空中跳攻（原版高段压制）
+        if (inp.punch || inp.kick) {
+          this.setState(f, 'JUMP_ATK', 18);
           nesAudio.playSfx('whiff');
         }
-      } else if (inp.kick) {
-        f.state = 'KICK'; f.stateFrame = 18; f.hitUsed = false;
-        f.vx = inp.down ? f.facing * 3.6 : f.facing * 0.9; // 下蹲滑铲
+      } else if (inp.sp) {
+        this.castSpecial(f);
+      } else if (inp.punch) {
+        if (inp.down) {
+          this.setState(f, 'CROUCH_PUNCH', 13); f.vx = 0;
+        } else if (forwardHeld && dist < 28 && opp.state !== 'DOWN') {
+          // 近身前+拳：过肩摔投技（不可防御）
+          this.setState(f, 'PUNCH_CLOSE', 18); f.hitUsed = true;
+          this.applyHit(f, opp, oppInp, Math.round(16 * f.cfg.dmgScale), 'MID', true, true);
+        } else {
+          this.setState(f, dist < 34 ? 'PUNCH_CLOSE' : 'PUNCH_FAR', 14); f.vx = 0;
+        }
         nesAudio.playSfx('whiff');
-      } else if (inp.up && f.y >= FLOOR_Y) {
-        f.vy = -8.6; f.state = 'JUMP';
-      } else if (inp.down && f.y >= FLOOR_Y) {
+      } else if (inp.kick) {
+        if (inp.down) {
+          // 下段扫堂腿（必须蹲防，命中倒地）
+          this.setState(f, 'CROUCH_KICK', 20); f.vx = f.facing * 2.8;
+        } else {
+          this.setState(f, dist < 34 ? 'KICK_CLOSE' : 'KICK_FAR', 17); f.vx = f.facing * 0.6;
+        }
+        nesAudio.playSfx('whiff');
+      } else if (inp.up) {
+        f.vy = -8.8;
+        f.vx = inp.left ? -f.cfg.speed * 1.15 : (inp.right ? f.cfg.speed * 1.15 : 0);
+        this.setState(f, 'JUMP', 1);
+      } else if (inp.down) {
         f.state = 'CROUCH'; f.vx = 0;
-      } else if (inp.dash && f.y >= FLOOR_Y) {
-        f.vx = f.facing * (f.cfg.speed * 2.1); f.state = 'WALK';
+      } else if (inp.dash || (f.state === 'RUN' && forwardHeld)) {
+        // 双击前冲刺奔跑
+        f.state = 'RUN'; f.vx = f.facing * f.cfg.runSpeed;
       } else if (inp.left) {
-        f.vx = -f.cfg.speed; if (f.y >= FLOOR_Y) f.state = 'WALK';
+        f.state = 'WALK'; f.vx = -f.cfg.speed;
       } else if (inp.right) {
-        f.vx = f.cfg.speed; if (f.y >= FLOOR_Y) f.state = 'WALK';
+        f.state = 'WALK'; f.vx = f.cfg.speed;
       } else {
-        f.vx = 0; if (f.y >= FLOOR_Y) f.state = 'IDLE';
+        f.state = 'IDLE'; f.vx = 0;
       }
     } else {
       f.stateFrame--;
-      f.vx *= f.state === 'SPECIAL' ? 0.94 : 0.82;
-      if (f.stateFrame <= 0) f.state = f.y < FLOOR_Y ? 'JUMP' : 'IDLE';
+      if (grounded) f.vx *= f.state === 'SPECIAL' ? 0.93 : 0.82;
+      if (f.stateFrame <= 0) {
+        if (f.state === 'DIZZY') f.stun = 0;
+        f.state = f.y < FLOOR_Y ? 'JUMP' : 'IDLE';
+      }
     }
 
     f.x = Phaser.Math.Clamp(f.x + f.vx, 20, WORLD_W - 20);
     f.y += f.vy;
-    if (f.y < FLOOR_Y) f.vy += 0.5;
-    else { f.y = FLOOR_Y; f.vy = 0; if (f.state === 'JUMP') f.state = 'IDLE'; }
+    if (f.y < FLOOR_Y) f.vy += 0.48;
+    else {
+      f.y = FLOOR_Y; f.vy = 0;
+      if (f.state === 'JUMP' || f.state === 'JUMP_ATK') f.state = 'IDLE';
+    }
 
     if (Math.abs(f.x - opp.x) < 20 && Math.abs(f.y - opp.y) < 32) {
       f.x += f.x < opp.x ? -1 : 1;
     }
 
-    if (!f.hitUsed && (f.state === 'PUNCH' || f.state === 'KICK' || f.state === 'SPECIAL')) {
-      const range = f.state === 'PUNCH' ? 32 : (f.state === 'KICK' ? 38 : 36);
-      const inFront = (f.facing === 1 && opp.x >= f.x && opp.x - f.x < range) || (f.facing === -1 && opp.x <= f.x && f.x - opp.x < range);
-      if (inFront && Math.abs(f.y - opp.y) < 34) {
+    // 攻击判定窗口（前摇结束后的 Active 帧才生效）
+    const elapsed = f.stateTotal - f.stateFrame;
+    if (!f.hitUsed && isAttacking && elapsed >= 3 && elapsed <= f.stateTotal - 3) {
+      const range = f.state.includes('KICK') ? 40 : (f.state === 'SPECIAL' ? 38 : 33);
+      const inFront = (f.facing === 1 && opp.x >= f.x - 4 && opp.x - f.x < range) || (f.facing === -1 && opp.x <= f.x + 4 && f.x - opp.x < range);
+      if (inFront && Math.abs(f.y - opp.y) < 36 && opp.state !== 'DOWN') {
         f.hitUsed = true;
-        const base = f.state === 'PUNCH' ? 8 : (f.state === 'KICK' ? 12 : 16);
-        this.applyHit(f, opp, Math.round(base * f.cfg.dmgScale), f.state === 'SPECIAL', false);
+        const level: HitLevel = f.state === 'CROUCH_KICK' ? 'LOW' : (f.state === 'JUMP_ATK' ? 'HIGH' : 'MID');
+        const heavy = f.state === 'CROUCH_KICK' || f.state === 'SPECIAL';
+        const base = f.state === 'SPECIAL' ? 16 : (f.state.includes('KICK') ? 11 : 8);
+        this.applyHit(f, opp, oppInp, Math.round(base * f.cfg.dmgScale), level, heavy, false);
       }
     }
   }
 
   private castSpecial(f: Fighter) {
-    f.state = 'SPECIAL';
-    f.stateFrame = 24;
-    f.hitUsed = false;
+    this.setState(f, 'SPECIAL', 24);
     nesAudio.playSfx('special');
 
     if (f.hasBall) {
-      f.hasBall = false;
-      f.hitUsed = true;
+      f.hasBall = false; f.hitUsed = true;
       const ball = this.add.circle(f.x + f.facing * 20, f.y - 24, 10, 0xfcee0a).setStrokeStyle(2, 0xff2a55).setDepth(28);
       this.projectiles.push({ spr: ball, owner: f, vx: f.facing * 5.2, dmg: 28, life: 70, heavy: true });
       return;
@@ -407,9 +410,9 @@ export class FightScene extends Phaser.Scene {
 
     const sp = f.cfg.spType;
     if (sp === 'spin' || sp === 'drill' || sp === 'rocket') {
-      f.vx = f.facing * (sp === 'rocket' ? 5.6 : 4.6);
+      f.vx = f.facing * (sp === 'rocket' ? 5.6 : 4.5);
     } else if (sp === 'upper') {
-      f.vy = -7.5; f.vx = f.facing * 2.2;
+      f.vy = -7.5; f.vx = f.facing * 2.0;
     } else if (sp === 'wave' || sp === 'fire') {
       f.hitUsed = true;
       const col = sp === 'fire' ? 0xff4500 : 0x38bdf8;
@@ -428,14 +431,15 @@ export class FightScene extends Phaser.Scene {
     }
   }
 
-  private stepProjectiles() {
+  private stepProjectiles(p1Inp: { left: boolean; right: boolean; down: boolean }, p2Inp: { left: boolean; right: boolean; down: boolean }) {
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
       p.spr.x += p.vx;
       p.life--;
       const target = p.owner === this.p1 ? this.p2 : this.p1;
+      const targetInp = target === this.p1 ? p1Inp : p2Inp;
       if (target.state !== 'DOWN' && Math.abs(p.spr.x - target.x) < 18 && Math.abs(p.spr.y - (target.y - 16)) < 26) {
-        this.applyHit(p.owner, target, p.dmg, p.heavy, false);
+        this.applyHit(p.owner, target, targetInp, p.dmg, 'MID', p.heavy, false);
         p.spr.destroy();
         this.projectiles.splice(i, 1);
         continue;
@@ -447,42 +451,60 @@ export class FightScene extends Phaser.Scene {
     }
   }
 
-  private applyHit(atk: Fighter, def: Fighter, dmg: number, heavy: boolean, unblockable: boolean) {
-    const holdingBack = def === this.p1
-      ? (def.facing === 1 ? this.input.keyboard!.addKey('A').isDown : this.input.keyboard!.addKey('D').isDown)
-      : Math.random() < 0.28;
+  private applyHit(
+    atk: Fighter,
+    def: Fighter,
+    defInp: { left: boolean; right: boolean; down: boolean },
+    dmg: number,
+    level: HitLevel,
+    heavy: boolean,
+    unblockable: boolean
+  ) {
+    const holdingBack = def.facing === 1 ? defInp.left : defInp.right;
+    const canGuard = !unblockable && def.y >= FLOOR_Y && ['IDLE', 'WALK', 'CROUCH', 'BLOCK', 'CROUCH_BLOCK'].includes(def.state);
+    const blocked = canGuard && holdingBack && (
+      (level === 'MID') ||
+      (level === 'LOW' && defInp.down) ||
+      (level === 'HIGH' && !defInp.down)
+    );
 
-    if (!unblockable && (def.state === 'IDLE' || def.state === 'WALK' || def.state === 'CROUCH' || def.state === 'BLOCK') && def.y >= FLOOR_Y && holdingBack) {
-      def.hp = Math.max(1, def.hp - Math.max(1, Math.round(dmg * 0.2)));
-      def.state = 'BLOCK'; def.stateFrame = 10; def.vx = atk.facing * 2.5;
+    if (blocked) {
+      def.hp = Math.max(1, def.hp - Math.max(1, Math.round(dmg * 0.18)));
+      this.setState(def, defInp.down ? 'CROUCH_BLOCK' : 'BLOCK', 11);
+      def.vx = atk.facing * 2.4;
       this.hitstop = 3;
       nesAudio.playSfx('block');
       return;
     }
 
     def.hp = Math.max(0, def.hp - dmg);
-    def.state = heavy || def.hp <= 0 ? 'DOWN' : 'HIT';
-    def.stateFrame = heavy ? 22 : 12;
-    def.vx = atk.facing * (heavy ? 5 : 3);
-    if (heavy || def.hp <= 0) def.vy = -4.5;
-
+    def.stun += heavy ? 32 : 18;
     atk.combo++; atk.comboTimer = 70;
-    this.hitstop = heavy ? 6 : 4;
-    this.cameras.main.shake(heavy ? 160 : 80, heavy ? 0.015 : 0.007);
-    nesAudio.playSfx(def.hp <= 0 ? 'ko' : (heavy ? 'heavy' : 'hit'));
-
-    for (let i = 0; i < 8; i++) {
-      const r = this.add.rectangle(def.x, def.y - 24, 3, 3, heavy ? 0xfcee0a : 0xff2a55).setDepth(35);
-      const a = Math.random() * Math.PI * 2;
-      this.tweens.add({ targets: r, x: def.x + Math.cos(a) * 18, y: def.y - 24 + Math.sin(a) * 18, alpha: 0, duration: 180, onComplete: () => r.destroy() });
-    }
 
     if (def.hp <= 0) {
+      this.setState(def, 'DOWN', 99);
+      def.vx = atk.facing * 4.5; def.vy = -5.2;
       this.slowMo = 40;
       this.roundOverTimer = 110;
       this.txtBanner.setText(`K.O.! ${atk.cfg.cnName} 胜出`).setVisible(true);
       this.bannerFrames = 110;
+      nesAudio.playSfx('ko');
+    } else if (def.stun >= 100 && def.state !== 'DIZZY') {
+      // 原版连击眩晕（Dizzy）
+      this.setState(def, 'DIZZY', 95);
+      def.vx = atk.facing * 2.2;
+      this.txtBanner.setText('DIZZY!').setVisible(true);
+      this.bannerFrames = 55;
+      nesAudio.playSfx('heavy');
+    } else {
+      this.setState(def, heavy ? 'DOWN' : 'HIT', heavy ? 24 : 13);
+      def.vx = atk.facing * (heavy ? 4.6 : 2.8);
+      if (heavy) def.vy = -4.2;
+      nesAudio.playSfx(heavy ? 'heavy' : 'hit');
     }
+
+    this.hitstop = heavy ? 6 : 4;
+    this.cameras.main.shake(heavy ? 150 : 75, heavy ? 0.014 : 0.006);
   }
 
   private computeAI(ai: Fighter, target: Fighter) {
@@ -494,14 +516,14 @@ export class FightScene extends Phaser.Scene {
       return out;
     }
     const dx = target.x - ai.x, dist = Math.abs(dx);
-    if (dist > 44) {
+    if (dist > 42) {
       if (dx > 0) out.right = true; else out.left = true;
-      if (dist > 58 && dist < 135 && this.aiCd === 0 && Math.random() < 0.03) { out.sp = true; this.aiCd = 70; }
+      if (dist > 60 && dist < 135 && this.aiCd === 0 && Math.random() < 0.025) { out.sp = true; this.aiCd = 70; }
     } else if (this.aiCd === 0) {
       const r = Math.random();
-      if (r < 0.055) { out.punch = true; this.aiCd = 20; }
-      else if (r < 0.1) { out.kick = true; this.aiCd = 28; }
-      else if (r < 0.12) { out.sp = true; this.aiCd = 65; }
+      if (r < 0.05) { out.punch = true; this.aiCd = 20; }
+      else if (r < 0.09) { out.kick = true; out.down = Math.random() < 0.35; this.aiCd = 28; }
+      else if (r < 0.11) { out.sp = true; this.aiCd = 65; }
     }
     return out;
   }
@@ -510,21 +532,27 @@ export class FightScene extends Phaser.Scene {
     for (const f of [this.p1, this.p2]) {
       f.sprite.setPosition(Math.round(f.x), Math.round(f.y));
       f.sprite.setFlipX(f.facing < 0);
-      f.sprite.setTint(f.hasBall ? 0xfef08a : 0xffffff);
+      f.sprite.setTint(f.state === 'DIZZY' ? 0xfef08a : (f.hasBall ? 0x99f6e4 : 0xffffff));
 
       const a = f.cfg.anims;
-      const pick = (arr: number[], ms = 180) => Math.min(f.frameCount - 1, arr[Math.floor(this.time.now / ms) % arr.length]);
-      let frame = pick(a.idle, 260);
-      if (f.state === 'WALK') frame = pick(a.walk, 100);
-      else if (f.state === 'CROUCH') frame = pick(a.crouch);
-      else if (f.state === 'JUMP') frame = pick(a.jump, 160);
-      else if (f.state === 'PUNCH') frame = pick(a.punch, 90);
-      else if (f.state === 'KICK') frame = pick(a.kick, 100);
-      else if (f.state === 'SPECIAL') frame = pick(a.special, 70);
-      else if (f.state === 'BLOCK') frame = pick(a.block);
-      else if (f.state === 'HIT') frame = pick(a.hit);
-      else if (f.state === 'DOWN') frame = pick(a.down);
-      f.sprite.setFrame(frame);
+      const map: Record<FState, number[]> = {
+        IDLE: a.idle, WALK: a.walk, RUN: a.run, CROUCH: a.crouch, JUMP: a.jump,
+        PUNCH_FAR: a.punchFar, PUNCH_CLOSE: a.punchClose, KICK_FAR: a.kickFar, KICK_CLOSE: a.kickClose,
+        CROUCH_PUNCH: a.crouchPunch, CROUCH_KICK: a.crouchKick, JUMP_ATK: a.jumpAttack,
+        SPECIAL: a.special, BLOCK: a.block, CROUCH_BLOCK: a.crouchBlock,
+        HIT: a.hit, DIZZY: a.dizzy, DOWN: a.down,
+      };
+      const arr = map[f.state] ?? a.idle;
+      let idx = 0;
+      if (['IDLE', 'WALK', 'RUN', 'DIZZY', 'JUMP'].includes(f.state)) {
+        const ms = f.state === 'RUN' ? 75 : (f.state === 'WALK' ? 115 : 220);
+        idx = Math.floor(this.time.now / ms) % arr.length;
+      } else {
+        // 攻击/受击动作按进度依次播放 前摇 -> 判定 -> 收招
+        const progress = 1 - f.stateFrame / f.stateTotal;
+        idx = Math.min(arr.length - 1, Math.floor(progress * arr.length));
+      }
+      f.sprite.setFrame(Math.min(f.frameCount - 1, arr[idx]));
     }
 
     const midX = (this.p1.x + this.p2.x) / 2;

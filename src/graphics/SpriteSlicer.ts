@@ -8,16 +8,16 @@ export interface FrameRect {
 }
 
 /**
- * 泛洪去底 + 连通域自动切帧（彻底兼容 casey.png 等带边框/文字的复杂图集）
+ * 泛洪去底 + 自动擦除 1~2px 辅助分割线（修复 casey.png / hothead.gif）+ 连通域精确切帧
  */
 export function buildTransparentSpriteSheet(
   scene: Phaser.Scene,
   rawKey: string,
   targetKey: string,
   minW = 14,
-  minH = 22,
-  maxW = 76,
-  maxH = 76
+  minH = 20,
+  maxW = 98,
+  maxH = 98
 ): FrameRect[] {
   if (scene.textures.exists(targetKey)) {
     scene.textures.remove(targetKey);
@@ -68,9 +68,44 @@ export function buildTransparentSpriteSheet(
     if (y < h - 1) pushBg(x, y + 1);
   }
 
+  // 2. 擦除长水平/垂直细分割线（如 casey.png 脚底紫色基线、hothead.gif 连线）
+  for (let y = 0; y < h; y++) {
+    let run = 0;
+    for (let x = 0; x <= w; x++) {
+      const solid = x < w && data[(y * w + x) * 4 + 3] > 20;
+      if (solid) {
+        run++;
+      } else {
+        if (run >= 95) {
+          // 连续超过 95px 的水平线视为辅助线，直接擦除
+          for (let rx = x - run; rx < x; rx++) {
+            data[(y * w + rx) * 4 + 3] = 0;
+          }
+        }
+        run = 0;
+      }
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    let run = 0;
+    for (let y = 0; y <= h; y++) {
+      const solid = y < h && data[(y * w + x) * 4 + 3] > 20;
+      if (solid) {
+        run++;
+      } else {
+        if (run >= 95) {
+          for (let ry = y - run; ry < y; ry++) {
+            data[(ry * w + x) * 4 + 3] = 0;
+          }
+        }
+        run = 0;
+      }
+    }
+  }
+
   ctx.putImageData(imgData, 0, 0);
 
-  // 2. 连通域聚类（允许 1px 间隙合并，防止人物手脚断片）
+  // 3. 连通域聚类
   const compVisited = new Uint8Array(w * h);
   const rawBoxes: FrameRect[] = [];
 
@@ -109,7 +144,12 @@ export function buildTransparentSpriteSheet(
 
       const bw = maxX - minX + 1;
       const bh = maxY - minY + 1;
+      // 过滤掉小文字碎片和超大头像框
       if (bw >= minW && bh >= minH && bw <= maxW && bh <= maxH) {
+        // 对于对称图集（don / raph），只保留右半边朝右的帧，避免左右鬼畜翻转
+        if ((rawKey === 'don_raw' || rawKey === 'raph_raw') && (minX + bw / 2) < w * 0.48) {
+          continue;
+        }
         rawBoxes.push({ x: minX, y: minY, w: bw, h: bh });
       }
     }
