@@ -27,8 +27,8 @@ export class SelectScene extends Phaser.Scene {
     for (const r of ROSTER) {
       if (!this.textures.exists(`${r.key}_raw`)) this.load.image(`${r.key}_raw`, r.file);
     }
-    if (!this.textures.exists('stages_raw')) this.load.image('stages_raw', '/assets/stages.gif');
-    if (!this.textures.exists('splinter_raw')) this.load.image('splinter_raw', '/assets/splinter.gif');
+    if (!this.textures.exists('stages_raw')) this.load.image('stages_raw', 'assets/stages.gif');
+    if (!this.textures.exists('splinter_raw')) this.load.image('splinter_raw', 'assets/splinter.gif');
   }
 
   create() {
