@@ -45,7 +45,7 @@ interface FighterRuntime {
 
 interface ProjectileRuntime {
   owner: 1 | 2;
-  obj: Phaser.GameObjects.GameObject;
+  obj: Phaser.GameObjects.Sprite | Phaser.GameObjects.Arc;
   x: number;
   y: number;
   vx: number;
@@ -412,7 +412,7 @@ export class FightScene extends Phaser.Scene {
     const startX = f.x + f.facing * 24;
     const startY = f.y - 30;
     const fxKey = `${f.cfg.key}_fx`;
-    let obj: Phaser.GameObjects.GameObject;
+    let obj: Phaser.GameObjects.Sprite | Phaser.GameObjects.Arc;
     if (this.anims.exists(`${fxKey}:play`)) {
       const sp = this.add.sprite(startX, startY, fxKey, '0').setDepth(22);
       sp.setScale(f.state === 'SUPER' ? 1.25 : 0.9);
@@ -714,7 +714,7 @@ export class FightScene extends Phaser.Scene {
       const p = this.projectiles[i];
       p.life -= dt;
       p.x += p.vx * dt;
-      (p.obj as Phaser.GameObjects.Components.Transform).setPosition(p.x, p.y);
+      p.obj.setPosition(p.x, p.y);
 
       const att = p.owner === 1 ? this.p1 : this.p2;
       const foe = p.owner === 1 ? this.p2 : this.p1;
