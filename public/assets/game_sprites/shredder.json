@@ -1,0 +1,832 @@
+{ "frames": [
+   {
+    "filename": "shredder 0.aseprite",
+    "frame": { "x": 1, "y": 1, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 1.aseprite",
+    "frame": { "x": 82, "y": 1, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 2.aseprite",
+    "frame": { "x": 163, "y": 1, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 3.aseprite",
+    "frame": { "x": 244, "y": 1, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 4.aseprite",
+    "frame": { "x": 325, "y": 1, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 5.aseprite",
+    "frame": { "x": 406, "y": 1, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 6.aseprite",
+    "frame": { "x": 487, "y": 1, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 7.aseprite",
+    "frame": { "x": 163, "y": 1, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 8.aseprite",
+    "frame": { "x": 568, "y": 1, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 9.aseprite",
+    "frame": { "x": 649, "y": 1, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 10.aseprite",
+    "frame": { "x": 1, "y": 82, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 11.aseprite",
+    "frame": { "x": 82, "y": 82, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 12.aseprite",
+    "frame": { "x": 163, "y": 82, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 13.aseprite",
+    "frame": { "x": 244, "y": 82, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 14.aseprite",
+    "frame": { "x": 325, "y": 82, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 15.aseprite",
+    "frame": { "x": 406, "y": 82, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 16.aseprite",
+    "frame": { "x": 487, "y": 82, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 17.aseprite",
+    "frame": { "x": 568, "y": 82, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 18.aseprite",
+    "frame": { "x": 649, "y": 82, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 19.aseprite",
+    "frame": { "x": 1, "y": 163, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 20.aseprite",
+    "frame": { "x": 82, "y": 163, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 21.aseprite",
+    "frame": { "x": 649, "y": 82, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 22.aseprite",
+    "frame": { "x": 163, "y": 163, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 23.aseprite",
+    "frame": { "x": 244, "y": 163, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 24.aseprite",
+    "frame": { "x": 325, "y": 163, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 25.aseprite",
+    "frame": { "x": 406, "y": 163, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 26.aseprite",
+    "frame": { "x": 487, "y": 163, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 27.aseprite",
+    "frame": { "x": 568, "y": 163, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 28.aseprite",
+    "frame": { "x": 325, "y": 163, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 29.aseprite",
+    "frame": { "x": 649, "y": 163, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 30.aseprite",
+    "frame": { "x": 1, "y": 244, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 31.aseprite",
+    "frame": { "x": 82, "y": 244, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 32.aseprite",
+    "frame": { "x": 163, "y": 244, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 33.aseprite",
+    "frame": { "x": 82, "y": 244, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 34.aseprite",
+    "frame": { "x": 244, "y": 244, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 35.aseprite",
+    "frame": { "x": 325, "y": 244, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 36.aseprite",
+    "frame": { "x": 406, "y": 244, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 37.aseprite",
+    "frame": { "x": 487, "y": 244, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 38.aseprite",
+    "frame": { "x": 568, "y": 244, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 39.aseprite",
+    "frame": { "x": 649, "y": 244, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 40.aseprite",
+    "frame": { "x": 1, "y": 325, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 41.aseprite",
+    "frame": { "x": 82, "y": 325, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 42.aseprite",
+    "frame": { "x": 163, "y": 325, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 43.aseprite",
+    "frame": { "x": 244, "y": 325, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 44.aseprite",
+    "frame": { "x": 406, "y": 244, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 45.aseprite",
+    "frame": { "x": 325, "y": 325, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 46.aseprite",
+    "frame": { "x": 406, "y": 325, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 47.aseprite",
+    "frame": { "x": 487, "y": 325, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 48.aseprite",
+    "frame": { "x": 568, "y": 325, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 49.aseprite",
+    "frame": { "x": 649, "y": 325, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 50.aseprite",
+    "frame": { "x": 1, "y": 406, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 51.aseprite",
+    "frame": { "x": 1, "y": 244, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 52.aseprite",
+    "frame": { "x": 487, "y": 163, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 53.aseprite",
+    "frame": { "x": 82, "y": 406, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 54.aseprite",
+    "frame": { "x": 163, "y": 406, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 55.aseprite",
+    "frame": { "x": 244, "y": 406, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 56.aseprite",
+    "frame": { "x": 325, "y": 406, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 57.aseprite",
+    "frame": { "x": 406, "y": 406, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 58.aseprite",
+    "frame": { "x": 406, "y": 406, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 59.aseprite",
+    "frame": { "x": 244, "y": 406, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 60.aseprite",
+    "frame": { "x": 406, "y": 406, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 61.aseprite",
+    "frame": { "x": 325, "y": 406, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 62.aseprite",
+    "frame": { "x": 406, "y": 406, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 63.aseprite",
+    "frame": { "x": 244, "y": 406, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 64.aseprite",
+    "frame": { "x": 406, "y": 406, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 65.aseprite",
+    "frame": { "x": 406, "y": 406, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 66.aseprite",
+    "frame": { "x": 244, "y": 244, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 67.aseprite",
+    "frame": { "x": 325, "y": 244, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 68.aseprite",
+    "frame": { "x": 163, "y": 1, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 69.aseprite",
+    "frame": { "x": 406, "y": 406, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 70.aseprite",
+    "frame": { "x": 487, "y": 406, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 71.aseprite",
+    "frame": { "x": 568, "y": 406, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 72.aseprite",
+    "frame": { "x": 649, "y": 406, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 73.aseprite",
+    "frame": { "x": 1, "y": 487, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 74.aseprite",
+    "frame": { "x": 82, "y": 487, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 75.aseprite",
+    "frame": { "x": 163, "y": 487, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 76.aseprite",
+    "frame": { "x": 244, "y": 487, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 77.aseprite",
+    "frame": { "x": 325, "y": 487, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 78.aseprite",
+    "frame": { "x": 82, "y": 406, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 79.aseprite",
+    "frame": { "x": 406, "y": 487, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 80.aseprite",
+    "frame": { "x": 487, "y": 487, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 81.aseprite",
+    "frame": { "x": 568, "y": 487, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 82.aseprite",
+    "frame": { "x": 649, "y": 487, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 83.aseprite",
+    "frame": { "x": 1, "y": 568, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 84.aseprite",
+    "frame": { "x": 244, "y": 487, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 85.aseprite",
+    "frame": { "x": 325, "y": 487, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 86.aseprite",
+    "frame": { "x": 82, "y": 568, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 87.aseprite",
+    "frame": { "x": 163, "y": 568, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 88.aseprite",
+    "frame": { "x": 244, "y": 568, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 89.aseprite",
+    "frame": { "x": 325, "y": 568, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   },
+   {
+    "filename": "shredder 90.aseprite",
+    "frame": { "x": 406, "y": 568, "w": 80, "h": 80 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 80, "h": 80 },
+    "sourceSize": { "w": 80, "h": 80 },
+    "duration": 120
+   }
+ ],
+ "meta": {
+  "app": "https://www.aseprite.org/",
+  "version": "1.3.17-x64",
+  "image": "shredder.png",
+  "format": "RGBA8888",
+  "size": { "w": 730, "h": 649 },
+  "scale": "1",
+  "frameTags": [
+  ]
+ }
+}

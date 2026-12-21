@@ -1,110 +1,344 @@
-export type SpecialType = 'spin' | 'drill' | 'rocket' | 'upper' | 'wave' | 'fire' | 'ice';
+import type { FighterConfig, ManifestData, ManifestFighter, SkillDef, StageConfig } from '../types';
 
-export interface AnimMap {
-  idle: number[];
-  walk: number[];
-  run: number[];
-  crouch: number[];
-  jump: number[];
-  punchFar: number[];
-  punchClose: number[];
-  kickFar: number[];
-  kickClose: number[];
-  crouchPunch: number[];
-  crouchKick: number[];
-  jumpAttack: number[];
-  special: number[];
-  block: number[];
-  crouchBlock: number[];
-  hit: number[];
-  dizzy: number[];
-  down: number[];
-}
-
-export interface FighterConfig {
-  key: string;
-  name: string;
-  cnName: string;
-  file: string;
-  color: string;
+interface FighterPreset {
+  displayName: string;
+  gameTag: string;
+  color: number;
   hp: number;
-  speed: number;
+  walkSpeed: number;
   runSpeed: number;
-  dmgScale: number;
-  spName: string;
-  spType: SpecialType;
-  anims: AnimMap;
+  jumpVy: number;
+  targetHeight: number;
+  skills: {
+    special_1: SkillDef;
+    special_2: SkillDef;
+    super: SkillDef;
+  };
 }
 
-export const ROSTER: FighterConfig[] = [
-  {
-    key: 'leo', name: 'LEONARDO', cnName: '莱昂纳多', file: 'assets/leo.gif', color: '#38bdf8',
-    hp: 100, speed: 2.2, runSpeed: 4.0, dmgScale: 1.0, spName: '旋风腿', spType: 'spin',
-    anims: {
-      idle: [0, 1, 2], walk: [9, 10, 11], run: [15, 16, 17, 18], crouch: [20], jump: [4, 5, 6],
-      punchFar: [21, 22], punchClose: [26, 27], kickFar: [28, 29], kickClose: [28, 29],
-      crouchPunch: [23], crouchKick: [32, 33], jumpAttack: [24, 25],
-      special: [41, 42, 43], block: [19], crouchBlock: [20], hit: [44, 45], dizzy: [52, 53], down: [49, 50],
+const mkProj = (name: string, dmg: number, color: number, speed = 225, animTag = 'special_1'): SkillDef => ({
+  name, animTag, type: 'projectile', dmg, color, speed,
+});
+const mkDash = (name: string, dmg: number, color: number, speed = 235, duration = 0.28, animTag = 'special_1'): SkillDef => ({
+  name, animTag, type: 'dash_strike', dmg, color, speed, duration,
+});
+const mkAnti = (name: string, dmg: number, color: number, jumpVy = -225, speed = 95, animTag = 'special_2'): SkillDef => ({
+  name, animTag, type: 'anti_air', dmg, color, jumpVy, speed,
+});
+const mkWave = (name: string, dmg: number, color: number, count = 4, spacing = 26, delayMs = 90, animTag = 'special_1'): SkillDef => ({
+  name, animTag, type: 'ground_wave', dmg, color, count, spacing, delayMs,
+});
+const mkGrab = (name: string, dmg: number, color: number, range = 36, animTag = 'special_2'): SkillDef => ({
+  name, animTag, type: 'grab', dmg, color, range,
+});
+
+const FIGHTER_PRESETS: Record<string, FighterPreset> = {
+  // === TMNT 激龟快打 ===
+  shredder: {
+    displayName: '施莱德', gameTag: '激龟', color: 0xe63946,
+    hp: 108, walkSpeed: 76, runSpeed: 136, jumpVy: -245, targetHeight: 58,
+    skills: {
+      special_1: mkWave('极寒地冰', 14, 0x6ce5ff, 4, 26, 95, 'special_1'),
+      special_2: mkProj('赤影气波', 12, 0xff8a3d, 235, 'special_2'),
+      super: mkWave('绝对零度风暴', 22, 0x99f3ff, 6, 26, 65, 'special_1'),
     },
   },
-  {
-    key: 'raph', name: 'RAPHAEL', cnName: '拉斐尔', file: 'assets/raph.gif', color: '#fb7185',
-    hp: 100, speed: 2.35, runSpeed: 4.3, dmgScale: 1.08, spName: '铁头钻', spType: 'drill',
-    anims: {
-      idle: [0, 1, 2], walk: [24, 25, 26], run: [18, 19, 20, 21], crouch: [9], jump: [7, 8],
-      punchFar: [6, 7], punchClose: [31, 32], kickFar: [3, 4], kickClose: [4, 5],
-      crouchPunch: [13, 14], crouchKick: [15, 16], jumpAttack: [10, 11],
-      special: [36, 37, 38], block: [27], crouchBlock: [9], hit: [42, 43], dizzy: [48, 49], down: [45, 46],
+  leo: {
+    displayName: '莱昂纳多', gameTag: '激龟', color: 0x2b9dff,
+    hp: 100, walkSpeed: 82, runSpeed: 145, jumpVy: -252, targetHeight: 56,
+    skills: {
+      special_1: mkDash('旋风回旋踢', 12, 0x4cc9ff, 225, 0.30, 'special_1'),
+      special_2: mkProj('苍蓝气功弹', 11, 0x70d6ff, 220, 'special_2'),
+      super: mkDash('疾风龙卷斩', 21, 0xa8e8ff, 285, 0.38, 'special_1'),
     },
   },
-  {
-    key: 'mikey', name: 'MICHELANGELO', cnName: '米开朗基罗', file: 'assets/mikey.png', color: '#fb923c',
-    hp: 96, speed: 2.55, runSpeed: 4.6, dmgScale: 0.96, spName: '火箭飞腿', spType: 'rocket',
-    anims: {
-      idle: [0, 1, 2], walk: [6, 7, 8, 9], run: [10, 11, 12], crouch: [26], jump: [13, 14, 15],
-      punchFar: [20, 21], punchClose: [22, 23], kickFar: [24, 25], kickClose: [25, 26],
-      crouchPunch: [40, 41], crouchKick: [42], jumpAttack: [18, 19],
-      special: [52, 53, 54], block: [43], crouchBlock: [44], hit: [45, 46], dizzy: [60, 61], down: [48, 49],
+  raph: {
+    displayName: '拉斐尔', gameTag: '激龟', color: 0xff4b4b,
+    hp: 98, walkSpeed: 88, runSpeed: 156, jumpVy: -256, targetHeight: 56,
+    skills: {
+      special_1: mkDash('烈焰叉突刺', 12, 0xff6b57, 250, 0.25, 'special_1'),
+      special_2: mkGrab('锁喉狂咬', 15, 0xff9f1c, 38, 'special_2'),
+      super: mkDash('猩红连环刺', 22, 0xffd166, 295, 0.36, 'special_1'),
     },
   },
-  {
-    key: 'don', name: 'DONATELLO', cnName: '多纳泰罗', file: 'assets/don.gif', color: '#c084fc',
-    hp: 100, speed: 2.2, runSpeed: 4.0, dmgScale: 1.05, spName: '回旋斩', spType: 'upper',
-    anims: {
-      idle: [0, 1, 2], walk: [24, 25, 26], run: [18, 19, 20, 21], crouch: [9], jump: [7, 8],
-      punchFar: [6, 7], punchClose: [31, 32], kickFar: [3, 4], kickClose: [4, 5],
-      crouchPunch: [13, 14], crouchKick: [15, 16], jumpAttack: [10, 11],
-      special: [36, 37, 38], block: [27], crouchBlock: [9], hit: [42, 43], dizzy: [48, 49], down: [45, 46],
+  mikey: {
+    displayName: '米开朗基罗', gameTag: '激龟', color: 0xff9f1c,
+    hp: 96, walkSpeed: 90, runSpeed: 162, jumpVy: -260, targetHeight: 56,
+    skills: {
+      special_1: mkDash('火焰水平飞冲', 13, 0xffb703, 258, 0.29, 'special_1'),
+      special_2: mkProj('橙光月牙波', 11, 0xffcf70, 235, 'special_2'),
+      super: mkDash('彗星超冲撞', 22, 0xffe69a, 305, 0.38, 'special_1'),
     },
   },
-  {
-    key: 'casey', name: 'CASEY JONES', cnName: '凯西·琼斯', file: 'assets/casey.png', color: '#e2e8f0',
-    hp: 106, speed: 2.3, runSpeed: 4.2, dmgScale: 1.08, spName: '旋风球棍', spType: 'wave',
-    anims: {
-      idle: [0, 1], walk: [2, 3, 4], run: [8, 9, 10, 11, 12, 13], crouch: [29], jump: [14, 15, 16, 17],
-      punchFar: [30, 31, 32], punchClose: [34, 35, 36], kickFar: [37, 38, 39], kickClose: [42, 43, 44],
-      crouchPunch: [46, 47], crouchKick: [49, 50], jumpAttack: [57, 58, 60, 61],
-      special: [70, 71, 72, 73], block: [28], crouchBlock: [29], hit: [92, 93, 94], dizzy: [90, 91], down: [96, 97],
+  don: {
+    displayName: '多纳泰罗', gameTag: '激龟', color: 0xb14dff,
+    hp: 102, walkSpeed: 76, runSpeed: 138, jumpVy: -246, targetHeight: 56,
+    skills: {
+      special_1: mkDash('紫光滑铲突', 12, 0xc77dff, 220, 0.28, 'special_1'),
+      special_2: mkAnti('腾空震棍击', 13, 0xe0aaff, -230, 90, 'special_2'),
+      super: mkWave('震荡地波', 21, 0xd8b4fe, 5, 28, 75, 'special_1'),
     },
   },
-  {
-    key: 'hothead', name: 'HOTHEAD', cnName: '火龙', file: 'assets/hothead.gif', color: '#facc15',
-    hp: 132, speed: 1.75, runSpeed: 3.1, dmgScale: 1.24, spName: '烈焰喷射', spType: 'fire',
-    anims: {
-      idle: [0, 1, 2], walk: [6, 7, 8, 9], run: [14, 15, 16, 17], crouch: [10], jump: [11],
-      punchFar: [20, 21, 22], punchClose: [25, 26], kickFar: [32, 33, 34], kickClose: [36, 37],
-      crouchPunch: [23, 24], crouchKick: [38, 39], jumpAttack: [30, 31],
-      special: [46, 47, 48], block: [12], crouchBlock: [13], hit: [56, 57], dizzy: [52, 53], down: [58, 59],
+  casey: {
+    displayName: '凯西琼斯', gameTag: '激龟', color: 0xf1f5f9,
+    hp: 102, walkSpeed: 80, runSpeed: 142, jumpVy: -248, targetHeight: 58,
+    skills: {
+      special_1: mkProj('高能曲棍球', 12, 0x38bdf8, 250, 'special_1'),
+      special_2: mkAnti('翻身棒击', 14, 0xfb923c, -230, 105, 'special_2'),
+      super: mkWave('全垒打冲击', 22, 0x7dd3fc, 5, 26, 75, 'special_1'),
     },
   },
-  {
-    key: 'shredder', name: 'SHREDDER', cnName: '施莱德', file: 'assets/shredder.gif', color: '#f43f5e',
-    hp: 118, speed: 2.45, runSpeed: 4.5, dmgScale: 1.15, spName: '地冰波动', spType: 'ice',
-    anims: {
-      idle: [0, 1, 2], walk: [4, 5, 6, 7], run: [12, 13, 14, 15, 16, 17], crouch: [8], jump: [9, 10, 11],
-      punchFar: [20, 21], punchClose: [22, 23], kickFar: [32, 33, 34], kickClose: [38, 39],
-      crouchPunch: [24, 25], crouchKick: [37], jumpAttack: [26, 27],
-      special: [46, 47, 48], block: [18], crouchBlock: [19], hit: [62, 63], dizzy: [58, 59], down: [65, 66],
+  hothead: {
+    displayName: '火龙', gameTag: '激龟', color: 0xf97316,
+    hp: 118, walkSpeed: 68, runSpeed: 120, jumpVy: -228, targetHeight: 64,
+    skills: {
+      special_1: mkProj('熔岩龙息波', 14, 0xff5a1f, 210, 'special_1'),
+      special_2: mkWave('地狱火柱', 15, 0xffbe0b, 4, 28, 95, 'special_2'),
+      super: mkWave('天火燎原', 24, 0xff7b00, 6, 26, 65, 'special_2'),
     },
   },
-];
+  splinter: {
+    displayName: '斯普林特', gameTag: '激龟', color: 0xd4a373,
+    hp: 94, walkSpeed: 80, runSpeed: 138, jumpVy: -248, targetHeight: 55,
+    skills: {
+      special_1: mkDash('宗师步法突', 12, 0xe9c46a, 235, 0.25, 'special_1'),
+      special_2: mkGrab('太极过肩摔', 15, 0xf4a261, 36, 'special_2'),
+      super: mkDash('影鼠疾风连', 21, 0xffe6a7, 290, 0.34, 'special_1'),
+    },
+  },
+
+  // === AV Bishoujo ===
+  chunli: {
+    displayName: '春丽', gameTag: '美少女', color: 0x38bdf8,
+    hp: 96, walkSpeed: 90, runSpeed: 158, jumpVy: -260, targetHeight: 59,
+    skills: {
+      special_1: mkDash('百裂闪电脚', 13, 0x7dd3fc, 195, 0.30, 'special_1'),
+      special_2: mkAnti('回旋鹤脚蹴', 14, 0xc084fc, -238, 120, 'special_2'),
+      super: mkDash('千裂凤翼脚', 22, 0xbae6fd, 280, 0.38, 'special_1'),
+    },
+  },
+  janifer: {
+    displayName: '珍妮弗', gameTag: '美少女', color: 0xf472b6,
+    hp: 94, walkSpeed: 84, runSpeed: 146, jumpVy: -252, targetHeight: 59,
+    skills: {
+      special_1: mkProj('烈焰火球', 13, 0xfb7185, 225, 'special_1'),
+      special_2: mkAnti('倒立旋踢', 12, 0xf9a8d4, -232, 95, 'special_2'),
+      super: mkWave('红莲爆炎柱', 22, 0xfda4af, 5, 28, 70, 'special_1'),
+    },
+  },
+  jean: {
+    displayName: '琴', gameTag: '美少女', color: 0x4ade80,
+    hp: 94, walkSpeed: 84, runSpeed: 148, jumpVy: -254, targetHeight: 59,
+    skills: {
+      special_1: mkProj('绯红冲击波', 13, 0xfca5a5, 230, 'special_1'),
+      special_2: mkDash('长发旋风踢', 12, 0x86efac, 230, 0.27, 'special_2'),
+      super: mkProj('满月双炎弹', 22, 0xfecaca, 290, 'special_1'),
+    },
+  },
+  marry: {
+    displayName: '玛丽', gameTag: '美少女', color: 0xe879f9,
+    hp: 96, walkSpeed: 86, runSpeed: 150, jumpVy: -255, targetHeight: 59,
+    skills: {
+      special_1: mkProj('幻影飞牌', 11, 0xf5d0fe, 255, 'special_1'),
+      special_2: mkAnti('空翻剪刀脚', 13, 0xc084fc, -236, 108, 'special_2'),
+      super: mkProj('魔术大火球', 22, 0xf0abfc, 260, 'special_1'),
+    },
+  },
+  niny: {
+    displayName: '妮妮', gameTag: '美少女', color: 0xfacc15,
+    hp: 96, walkSpeed: 86, runSpeed: 150, jumpVy: -252, targetHeight: 59,
+    skills: {
+      special_1: mkProj('龙炎吐息', 13, 0xfb923c, 228, 'special_1'),
+      special_2: mkWave('烈火升柱', 14, 0xfde047, 4, 26, 85, 'special_2'),
+      super: mkWave('真·龙炎领域', 23, 0xfef08a, 6, 26, 65, 'special_2'),
+    },
+  },
+  ramma: {
+    displayName: '兰玛', gameTag: '美少女', color: 0x2dd4bf,
+    hp: 96, walkSpeed: 88, runSpeed: 154, jumpVy: -254, targetHeight: 59,
+    skills: {
+      special_1: mkProj('青龙火焰波', 13, 0x5eead4, 232, 'special_1'),
+      special_2: mkDash('翻滚冲击拳', 12, 0xfda4af, 240, 0.28, 'special_2'),
+      super: mkAnti('翔天火月斩', 22, 0x99f6e4, -245, 130, 'special_2'),
+    },
+  },
+  sugico: {
+    displayName: '杉子', gameTag: '美少女', color: 0x34d399,
+    hp: 95, walkSpeed: 84, runSpeed: 146, jumpVy: -250, targetHeight: 59,
+    skills: {
+      special_1: mkProj('水色炎弹', 13, 0x6ee7b7, 225, 'special_1'),
+      special_2: mkAnti('月光倒立踢', 13, 0xa7f3d0, -230, 96, 'special_2'),
+      super: mkWave('碧波星涌', 22, 0xd1fae5, 5, 28, 70, 'special_1'),
+    },
+  },
+  vivian: {
+    displayName: '薇薇安', gameTag: '美少女', color: 0xfb7185,
+    hp: 95, walkSpeed: 86, runSpeed: 148, jumpVy: -252, targetHeight: 59,
+    skills: {
+      special_1: mkProj('绯光能量球', 13, 0xfecdd3, 235, 'special_1'),
+      special_2: mkDash('急速幻影拳', 12, 0xfda4af, 230, 0.28, 'special_2'),
+      super: mkProj('超新星光球', 23, 0xfff1f2, 275, 'special_1'),
+    },
+  },
+
+  // === Street Fighter 改版 ===
+  sf_guile: {
+    displayName: '古烈', gameTag: '街霸', color: 0x84cc16,
+    hp: 106, walkSpeed: 76, runSpeed: 132, jumpVy: -242, targetHeight: 60,
+    skills: {
+      special_1: mkProj('音速手刀波', 13, 0xd9f99d, 255, 'special_1'),
+      special_2: mkAnti('倒跃脚刀', 15, 0xfef08a, -242, 85, 'special_2'),
+      super: mkWave('音速飓风阵', 22, 0xbef264, 5, 28, 70, 'special_1'),
+    },
+  },
+  sf_viga: {
+    displayName: '维加', gameTag: '街霸', color: 0xef4444,
+    hp: 112, walkSpeed: 82, runSpeed: 148, jumpVy: -248, targetHeight: 61,
+    skills: {
+      special_1: mkDash('精神火焰突', 15, 0xff7043, 275, 0.34, 'special_1'),
+      special_2: mkAnti('恶魔双膝压', 14, 0xfbbf24, -225, 130, 'special_2'),
+      super: mkDash('终极精神粉碎', 25, 0xfca5a5, 315, 0.40, 'special_1'),
+    },
+  },
+
+  // === TMNT 3 ===
+  tmnt3_don: {
+    displayName: '多纳(3代)', gameTag: 'TMNT3', color: 0xa855f7,
+    hp: 104, walkSpeed: 78, runSpeed: 140, jumpVy: -248, targetHeight: 57,
+    skills: {
+      special_1: mkDash('木棍回旋突', 13, 0xc084fc, 232, 0.28, 'special_1'),
+      special_2: mkAnti('凌空棍击', 13, 0xd8b4fe, -225, 95, 'special_2'),
+      super: mkWave('晶体震波', 22, 0x60a5fa, 5, 28, 75, 'special_1'),
+    },
+  },
+  tmnt3_leo: {
+    displayName: '莱昂(3代)', gameTag: 'TMNT3', color: 0x3b82f6,
+    hp: 102, walkSpeed: 84, runSpeed: 148, jumpVy: -252, targetHeight: 57,
+    skills: {
+      special_1: mkDash('双刀旋风斩', 13, 0x60a5fa, 240, 0.28, 'special_1'),
+      special_2: mkAnti('飞天剑舞', 14, 0x93c5fd, -230, 105, 'special_2'),
+      super: mkWave('苍冰裂空', 22, 0xbae6fd, 5, 28, 75, 'special_1'),
+    },
+  },
+  tmnt3_mikey: {
+    displayName: '米开(3代)', gameTag: 'TMNT3', color: 0xf59e0b,
+    hp: 100, walkSpeed: 88, runSpeed: 158, jumpVy: -258, targetHeight: 57,
+    skills: {
+      special_1: mkDash('双节棍飞踢', 13, 0xfbbf24, 248, 0.29, 'special_1'),
+      special_2: mkAnti('旋空飞蹬', 13, 0xfde68a, -235, 110, 'special_2'),
+      super: mkWave('烈焰爆冲', 22, 0xfdba74, 5, 28, 75, 'special_1'),
+    },
+  },
+  tmnt3_raph: {
+    displayName: '拉斐(3代)', gameTag: 'TMNT3', color: 0xf43f5e,
+    hp: 100, walkSpeed: 88, runSpeed: 158, jumpVy: -256, targetHeight: 57,
+    skills: {
+      special_1: mkDash('铁叉螺旋钻', 14, 0xfb7185, 255, 0.29, 'special_1'),
+      special_2: mkGrab('擒拿背摔', 15, 0xfda4af, 36, 'special_2'),
+      super: mkDash('绯红旋钻', 23, 0xfecdd3, 305, 0.38, 'special_1'),
+    },
+  },
+  tmnt3_rahzar: {
+    displayName: '拉扎尔', gameTag: 'TMNT3', color: 0xf97316,
+    hp: 118, walkSpeed: 72, runSpeed: 126, jumpVy: -234, targetHeight: 62,
+    skills: {
+      special_1: mkProj('寒霜月牙波', 13, 0xe2e8f0, 238, 'special_1'),
+      special_2: mkDash('巨狼猛扑', 15, 0xfb923c, 240, 0.30, 'special_2'),
+      super: mkWave('狂兽咆哮波', 23, 0xfdba74, 5, 28, 75, 'special_1'),
+    },
+  },
+  tmnt3_slash: {
+    displayName: '斯拉什', gameTag: 'TMNT3', color: 0x06b6d4,
+    hp: 112, walkSpeed: 76, runSpeed: 138, jumpVy: -236, targetHeight: 58,
+    skills: {
+      special_1: mkDash('尖刺陀螺撞', 14, 0x22d3ee, 250, 0.34, 'special_1'),
+      special_2: mkAnti('狂刃斜斩', 13, 0xfb923c, -210, 100, 'special_2'),
+      super: mkDash('暴走刺球风暴', 23, 0x67e8f9, 305, 0.42, 'special_1'),
+    },
+  },
+  tmnt3_super_shredder: {
+    displayName: '超级施莱德', gameTag: 'BOSS', color: 0x10b981,
+    hp: 128, walkSpeed: 80, runSpeed: 146, jumpVy: -246, targetHeight: 65,
+    skills: {
+      special_1: mkWave('灭世雷霆柱', 16, 0xfde047, 4, 30, 80, 'special_1'),
+      special_2: mkProj('暗炎火球', 14, 0xff5a1f, 245, 'special_2'),
+      super: mkWave('超神天罚闪电', 26, 0x67e8f9, 6, 26, 60, 'special_1'),
+    },
+  },
+};
+
+const STAGE_NAMES: Record<string, string> = {
+  stage_tmnt_1_downtown: '激龟 · 市区街道',
+  stage_tmnt_2_sewer: '激龟 · 地下水道',
+  stage_tmnt_3_pirate: '激龟 · 海盗船舱',
+  stage_tmnt_4_waterfront: '激龟 · 月夜码头',
+  stage_tmnt_5_dojo: '激龟 · 和风道场',
+  stage_mk2_kombat_tomb_clean: 'MK2 · 阴阳古墓',
+  stage_mk2_pit2_clean: 'MK2 · 深渊断桥',
+  stage_mk2_tower_clean: 'MK2 · 虚空高塔',
+  stage_tmnt3_beach_clean: 'TMNT3 · 阳光海滩',
+};
+
+function prettifyKey(key: string): string {
+  return key.replace(/_/g, ' ').toUpperCase();
+}
+
+export function buildRosterFromManifest(manifest: ManifestData): FighterConfig[] {
+  const order = Object.keys(FIGHTER_PRESETS);
+  const sorted = [...manifest.fighters].sort((a, b) => {
+    const ia = order.indexOf(a.key);
+    const ib = order.indexOf(b.key);
+    if (ia >= 0 && ib >= 0) return ia - ib;
+    if (ia >= 0) return -1;
+    if (ib >= 0) return 1;
+    return a.key.localeCompare(b.key);
+  });
+
+  return sorted.map((mf: ManifestFighter) => {
+    const preset: FighterPreset = FIGHTER_PRESETS[mf.key] ?? {
+      displayName: prettifyKey(mf.key),
+      gameTag: '新角色',
+      color: 0x94a3b8,
+      hp: 100,
+      walkSpeed: 82,
+      runSpeed: 145,
+      jumpVy: -250,
+      targetHeight: 58,
+      skills: {
+        special_1: mkProj('能量波', 12, 0x38bdf8, 230, 'special_1'),
+        special_2: mkDash('疾风突进', 13, 0xfbbf24, 240, 0.28, 'special_2'),
+        super: mkWave('超能震荡', 22, 0x67e8f9, 5, 26, 75, 'special_1'),
+      },
+    };
+
+    const rawH = mf.avgBodyH >= 18 ? mf.avgBodyH : Math.max(36, mf.height * 0.72);
+    const scale = Math.max(0.55, Math.min(1.35, preset.targetHeight / rawH));
+
+    return {
+      key: mf.key,
+      displayName: preset.displayName,
+      gameTag: preset.gameTag,
+      color: preset.color,
+      hp: preset.hp,
+      walkSpeed: preset.walkSpeed,
+      runSpeed: preset.runSpeed,
+      jumpVy: preset.jumpVy,
+      targetHeight: preset.targetHeight,
+      skills: preset.skills,
+      manifest: mf,
+      scale,
+      availableAnims: {},
+    };
+  });
+}
+
+export function buildStagesFromManifest(manifest: ManifestData): StageConfig[] {
+  return (manifest.stages || []).map((file) => {
+    const base = file.replace(/\.[^.]+$/, '');
+    return {
+      key: `stg_${base}`,
+      file,
+      displayName: STAGE_NAMES[base] ?? prettifyKey(base),
+    };
+  });
+}

@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "fighters": [
+    {"key":"casey","width":96,"height":96,"frameCount":166,"avgBodyH":25,"hasFx":true,"tags":[]},
+    {"key":"chunli","width":112,"height":112,"frameCount":99,"avgBodyH":61,"hasFx":true,"tags":[]},
+    {"key":"don","width":64,"height":64,"frameCount":56,"avgBodyH":47,"hasFx":false,"tags":[]},
+    {"key":"hothead","width":96,"height":96,"frameCount":65,"avgBodyH":71,"hasFx":true,"tags":[]},
+    {"key":"janifer","width":112,"height":112,"frameCount":53,"avgBodyH":85,"hasFx":false,"tags":[]},
+    {"key":"jean","width":112,"height":112,"frameCount":50,"avgBodyH":69,"hasFx":true,"tags":[]},
+    {"key":"leo","width":64,"height":64,"frameCount":63,"avgBodyH":48,"hasFx":true,"tags":[]},
+    {"key":"marry","width":96,"height":96,"frameCount":160,"avgBodyH":52,"hasFx":true,"tags":[]},
+    {"key":"mikey","width":64,"height":64,"frameCount":69,"avgBodyH":48,"hasFx":true,"tags":[]},
+    {"key":"niny","width":112,"height":112,"frameCount":105,"avgBodyH":64,"hasFx":true,"tags":[]},
+    {"key":"ramma","width":96,"height":96,"frameCount":63,"avgBodyH":52,"hasFx":true,"tags":[]},
+    {"key":"raph","width":64,"height":64,"frameCount":56,"avgBodyH":47,"hasFx":false,"tags":[]},
+    {"key":"sf_guile","width":80,"height":80,"frameCount":123,"avgBodyH":57,"hasFx":true,"tags":[]},
+    {"key":"sf_viga","width":96,"height":96,"frameCount":66,"avgBodyH":46,"hasFx":true,"tags":[]},
+    {"key":"shredder","width":80,"height":80,"frameCount":91,"avgBodyH":59,"hasFx":true,"tags":[]},
+    {"key":"sugico","width":112,"height":112,"frameCount":58,"avgBodyH":64,"hasFx":true,"tags":[]},
+    {"key":"tmnt3_don","width":80,"height":80,"frameCount":69,"avgBodyH":45,"hasFx":true,"tags":[]},
+    {"key":"tmnt3_leo","width":80,"height":80,"frameCount":62,"avgBodyH":45,"hasFx":true,"tags":[]},
+    {"key":"tmnt3_mikey","width":80,"height":80,"frameCount":66,"avgBodyH":31,"hasFx":true,"tags":[]},
+    {"key":"tmnt3_rahzar","width":80,"height":80,"frameCount":18,"avgBodyH":60,"hasFx":true,"tags":[]},
+    {"key":"tmnt3_raph","width":80,"height":80,"frameCount":67,"avgBodyH":36,"hasFx":true,"tags":[]},
+    {"key":"tmnt3_slash","width":80,"height":80,"frameCount":37,"avgBodyH":47,"hasFx":false,"tags":[]},
+    {"key":"tmnt3_super_shredder","width":96,"height":96,"frameCount":29,"avgBodyH":59,"hasFx":true,"tags":[]},
+    {"key":"vivian","width":112,"height":112,"frameCount":62,"avgBodyH":67,"hasFx":true,"tags":[]}
+  ],
+  "stages": [
+    "stage_mk2_kombat_tomb_clean.png",
+    "stage_mk2_pit2_clean.png",
+    "stage_mk2_tower_clean.png",
+    "stage_tmnt_1_downtown.png",
+    "stage_tmnt_2_sewer.png",
+    "stage_tmnt_3_pirate.png",
+    "stage_tmnt_4_waterfront.png",
+    "stage_tmnt_5_dojo.png",
+    "stage_tmnt3_beach_clean.png"
+  ]
+}

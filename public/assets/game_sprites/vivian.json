@@ -1,0 +1,571 @@
+{ "frames": [
+   {
+    "filename": "vivian 0.aseprite",
+    "frame": { "x": 1, "y": 1, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 1.aseprite",
+    "frame": { "x": 114, "y": 1, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 2.aseprite",
+    "frame": { "x": 227, "y": 1, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 3.aseprite",
+    "frame": { "x": 340, "y": 1, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 4.aseprite",
+    "frame": { "x": 453, "y": 1, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 5.aseprite",
+    "frame": { "x": 566, "y": 1, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 6.aseprite",
+    "frame": { "x": 679, "y": 1, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 7.aseprite",
+    "frame": { "x": 1, "y": 114, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 8.aseprite",
+    "frame": { "x": 114, "y": 114, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 9.aseprite",
+    "frame": { "x": 227, "y": 114, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 10.aseprite",
+    "frame": { "x": 1, "y": 114, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 11.aseprite",
+    "frame": { "x": 340, "y": 114, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 12.aseprite",
+    "frame": { "x": 453, "y": 114, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 13.aseprite",
+    "frame": { "x": 566, "y": 114, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 14.aseprite",
+    "frame": { "x": 340, "y": 114, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 15.aseprite",
+    "frame": { "x": 679, "y": 114, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 16.aseprite",
+    "frame": { "x": 1, "y": 227, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 17.aseprite",
+    "frame": { "x": 114, "y": 227, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 18.aseprite",
+    "frame": { "x": 227, "y": 227, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 19.aseprite",
+    "frame": { "x": 340, "y": 227, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 20.aseprite",
+    "frame": { "x": 453, "y": 227, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 21.aseprite",
+    "frame": { "x": 566, "y": 227, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 22.aseprite",
+    "frame": { "x": 679, "y": 227, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 23.aseprite",
+    "frame": { "x": 1, "y": 340, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 24.aseprite",
+    "frame": { "x": 114, "y": 340, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 25.aseprite",
+    "frame": { "x": 227, "y": 340, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 26.aseprite",
+    "frame": { "x": 340, "y": 340, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 27.aseprite",
+    "frame": { "x": 453, "y": 340, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 28.aseprite",
+    "frame": { "x": 566, "y": 340, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 29.aseprite",
+    "frame": { "x": 453, "y": 340, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 30.aseprite",
+    "frame": { "x": 679, "y": 340, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 31.aseprite",
+    "frame": { "x": 1, "y": 453, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 32.aseprite",
+    "frame": { "x": 566, "y": 227, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 33.aseprite",
+    "frame": { "x": 114, "y": 453, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 34.aseprite",
+    "frame": { "x": 227, "y": 453, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 35.aseprite",
+    "frame": { "x": 340, "y": 453, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 36.aseprite",
+    "frame": { "x": 453, "y": 453, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 37.aseprite",
+    "frame": { "x": 566, "y": 453, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 38.aseprite",
+    "frame": { "x": 340, "y": 340, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 39.aseprite",
+    "frame": { "x": 453, "y": 340, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 40.aseprite",
+    "frame": { "x": 340, "y": 340, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 41.aseprite",
+    "frame": { "x": 679, "y": 453, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 42.aseprite",
+    "frame": { "x": 679, "y": 453, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 43.aseprite",
+    "frame": { "x": 1, "y": 566, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 44.aseprite",
+    "frame": { "x": 1, "y": 340, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 45.aseprite",
+    "frame": { "x": 114, "y": 340, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 46.aseprite",
+    "frame": { "x": 340, "y": 340, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 47.aseprite",
+    "frame": { "x": 453, "y": 340, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 48.aseprite",
+    "frame": { "x": 114, "y": 566, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 49.aseprite",
+    "frame": { "x": 227, "y": 566, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 50.aseprite",
+    "frame": { "x": 679, "y": 453, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 51.aseprite",
+    "frame": { "x": 340, "y": 114, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 52.aseprite",
+    "frame": { "x": 114, "y": 227, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 53.aseprite",
+    "frame": { "x": 227, "y": 227, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 54.aseprite",
+    "frame": { "x": 114, "y": 227, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 55.aseprite",
+    "frame": { "x": 340, "y": 566, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 56.aseprite",
+    "frame": { "x": 453, "y": 566, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 57.aseprite",
+    "frame": { "x": 566, "y": 566, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 58.aseprite",
+    "frame": { "x": 679, "y": 566, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 59.aseprite",
+    "frame": { "x": 1, "y": 679, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 60.aseprite",
+    "frame": { "x": 114, "y": 679, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   },
+   {
+    "filename": "vivian 61.aseprite",
+    "frame": { "x": 227, "y": 679, "w": 112, "h": 112 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 112, "h": 112 },
+    "sourceSize": { "w": 112, "h": 112 },
+    "duration": 120
+   }
+ ],
+ "meta": {
+  "app": "https://www.aseprite.org/",
+  "version": "1.3.17-x64",
+  "image": "vivian.png",
+  "format": "RGBA8888",
+  "size": { "w": 792, "h": 792 },
+  "scale": "1",
+  "frameTags": [
+  ]
+ }
+}

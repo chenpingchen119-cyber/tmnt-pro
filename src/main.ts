@@ -1,21 +1,34 @@
 import Phaser from 'phaser';
-import { SelectScene } from './scenes/SelectScene';
+import './style.css';
+import { sfx } from './audio/Sfx';
+import { BootScene } from './scenes/BootScene';
 import { FightScene } from './scenes/FightScene';
-import { onlineManager } from './net/OnlineManager';
+import { SelectScene } from './scenes/SelectScene';
+import { touchControls } from './ui/TouchControls';
 
-onlineManager.initUI();
+touchControls.init();
+
+// iOS Safari / 移动端首次点击自动解锁音效
+window.addEventListener('pointerdown', () => sfx.unlock(), { once: false, passive: true });
+window.addEventListener('keydown', () => sfx.unlock(), { once: false, passive: true });
 
 new Phaser.Game({
   type: Phaser.AUTO,
-  parent: 'app',
-  width: 256,
+  parent: 'game-container',
+  width: 426,
   height: 240,
+  backgroundColor: '#06070d',
   pixelArt: true,
   roundPixels: true,
   antialias: false,
+  input: {
+    activePointers: 4,
+  },
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
+    width: 426,
+    height: 240,
   },
-  scene: [SelectScene, FightScene],
+  scene: [BootScene, SelectScene, FightScene],
 });

@@ -1,127 +1,41 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>激龟快打 PRO // 联机全端版</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
-    html, body {
-      width: 100%; height: 100dvh; overflow: hidden;
-      background: #05070d; color: #f0faff;
-      font-family: 'Consolas', 'Microsoft YaHei', monospace;
-      user-select: none; -webkit-user-select: none; touch-action: none;
-    }
-    input { user-select: text; -webkit-user-select: text; }
-
-    .topbar {
-      height: 38px; padding: 0 10px;
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      background: rgba(8, 12, 24, 0.96); border-bottom: 1px solid rgba(0, 243, 255, 0.3);
-      font-size: 11px; position: relative; z-index: 40;
-    }
-    .top-left, .top-right { display: flex; align-items: center; gap: 6px; }
-    .badge { padding: 2px 6px; border-radius: 3px; background: rgba(0, 243, 255, 0.12); border: 1px solid rgba(0, 243, 255, 0.4); color: #00f3ff; white-space: nowrap; }
-    .badge.live { border-color: #00ff9d; color: #00ff9d; background: rgba(0, 255, 157, 0.12); }
-    .inp { width: 88px; padding: 3px 6px; background: rgba(255,255,255,0.08); border: 1px solid rgba(0,243,255,0.4); color: #fff; font-size: 11px; border-radius: 3px; outline: none; }
-    .btn {
-      padding: 4px 8px; background: rgba(0, 243, 255, 0.15); border: 1px solid rgba(0, 243, 255, 0.5);
-      color: #00f3ff; font-size: 11px; font-weight: 700; cursor: pointer; border-radius: 3px; white-space: nowrap;
-    }
-    .btn.warn { border-color: #fcee0a; color: #fcee0a; background: rgba(252, 238, 10, 0.12); }
-
-    #app {
-      width: 100vw; height: calc(100dvh - 38px);
-      display: flex; align-items: center; justify-content: center;
-    }
-    canvas {
-      image-rendering: pixelated; image-rendering: crisp-edges;
-      box-shadow: 0 0 36px rgba(0, 243, 255, 0.2); border: 2px solid #1e293b;
-    }
-
-    /* 手机/平板虚拟手柄 */
-    .touch-pad {
-      display: none; position: fixed; inset: auto 0 max(12px, env(safe-area-inset-bottom)) 0; z-index: 35;
-      padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
-      justify-content: space-between; align-items: flex-end; pointer-events: none;
-    }
-    body.touch-on .touch-pad { display: flex; }
-
-    .dpad { position: relative; width: 132px; height: 132px; pointer-events: auto; }
-    .d-btn {
-      position: absolute; width: 44px; height: 44px; border-radius: 8px;
-      background: rgba(0, 243, 255, 0.18); border: 2px solid rgba(0, 243, 255, 0.55);
-      color: #fff; font-size: 16px; font-weight: 900; display: flex; align-items: center; justify-content: center;
-    }
-    .d-btn:active, .d-btn.active { background: rgba(0, 243, 255, 0.65); color: #000; }
-    .d-up { left: 44px; top: 0; }
-    .d-down { left: 44px; bottom: 0; }
-    .d-left { left: 0; top: 44px; }
-    .d-right { right: 0; top: 44px; }
-
-    .ab-pad { position: relative; width: 168px; height: 130px; pointer-events: auto; }
-    .a-btn {
-      position: absolute; border-radius: 50%; color: #fff; font-weight: 900; font-size: 13px;
-      display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,0,0,0.5);
-    }
-    .a-btn:active, .a-btn.active { transform: scale(0.92); filter: brightness(1.3); }
-    .btn-b { left: 0; bottom: 8px; width: 58px; height: 58px; background: rgba(0, 168, 255, 0.65); border: 2px solid #66d9ff; }
-    .btn-a { right: 4px; bottom: 20px; width: 62px; height: 62px; background: rgba(255, 42, 85, 0.72); border: 2px solid #ff7597; }
-    .btn-sp { right: 56px; top: 0; width: 56px; height: 56px; background: rgba(255, 140, 0, 0.78); border: 2px solid #fcee0a; color: #fcee0a; }
-  </style>
-</head>
-<body>
-  <header class="topbar">
-    <div class="top-left">
-      <span class="badge" id="net-status">单人模式</span>
-      <input class="inp" id="room-inp" value="TMNT-01" maxlength="16" placeholder="房间号" />
-      <button class="btn warn" id="btn-online">联机</button>
-      <button class="btn" id="btn-invite">邀请</button>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <title>激龟快打 PRO · 全明星像素格斗</title>
+  </head>
+  <body>
+    <div id="game-wrap">
+      <div id="game-container"></div>
     </div>
-    <div class="top-right">
-      <button class="btn" id="btn-touch">手柄</button>
+
+    <!-- 移动端 / iPad 360° 虚拟摇杆 + 多点触控按键层 -->
+    <div id="touch-layer" class="hidden" aria-hidden="true">
+      <div id="joy-zone">
+        <div id="joy-base">
+          <div id="joy-knob"></div>
+        </div>
+      </div>
+      <div id="btn-zone">
+        <button class="act-btn btn-sp2" data-btn="sp2">技</button>
+        <button class="act-btn btn-sp1" data-btn="sp1">必</button>
+        <button class="act-btn btn-p" data-btn="punch">拳</button>
+        <button class="act-btn btn-k" data-btn="kick">脚</button>
+      </div>
     </div>
-  </header>
 
-  <div id="app"></div>
+    <button id="touch-toggle" title="切换触控手柄">手柄</button>
 
-  <div class="touch-pad">
-    <div class="dpad">
-      <div class="d-btn d-up" data-k="up">▲</div>
-      <div class="d-btn d-down" data-k="down">▼</div>
-      <div class="d-btn d-left" data-k="left">◀</div>
-      <div class="d-btn d-right" data-k="right">▶</div>
+    <div id="rotate-hint">
+      <div>📱 建议横屏游玩，手感更接近街机 / FC 原版</div>
     </div>
-    <div class="ab-pad">
-      <div class="a-btn btn-sp" data-k="sp">必杀</div>
-      <div class="a-btn btn-b" data-k="punch">拳</div>
-      <div class="a-btn btn-a" data-k="kick">脚</div>
-    </div>
-  </div>
 
-  <script>
-    window.__TMNT_TOUCH__ = { left: false, right: false, up: false, down: false, punch: false, kick: false, sp: false };
-    const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-    let touchOn = isTouch;
-    const syncTouch = () => {
-      document.body.classList.toggle('touch-on', touchOn);
-      document.getElementById('btn-touch').textContent = touchOn ? '手柄:开' : '手柄:关';
-    };
-    syncTouch();
-    document.getElementById('btn-touch').addEventListener('click', () => { touchOn = !touchOn; syncTouch(); });
-
-    document.querySelectorAll('[data-k]').forEach((el) => {
-      const k = el.getAttribute('data-k');
-      const down = (e) => { e.preventDefault(); window.__TMNT_TOUCH__[k] = true; el.classList.add('active'); };
-      const up = (e) => { e.preventDefault(); window.__TMNT_TOUCH__[k] = false; el.classList.remove('active'); };
-      el.addEventListener('touchstart', down, { passive: false });
-      el.addEventListener('touchend', up, { passive: false });
-      el.addEventListener('touchcancel', up, { passive: false });
-      el.addEventListener('mousedown', down);
-      el.addEventListener('mouseup', up);
-      el.addEventListener('mouseleave', up);
-    });
-  </script>
-  <script type="module" src="/src/main.ts"></script>
-</body>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
 </html>

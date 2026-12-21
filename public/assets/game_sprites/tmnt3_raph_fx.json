@@ -1,0 +1,40 @@
+{ "frames": [
+   {
+    "filename": "tmnt3_raph_fx 0.aseprite",
+    "frame": { "x": 1, "y": 1, "w": 48, "h": 48 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 48, "h": 48 },
+    "sourceSize": { "w": 48, "h": 48 },
+    "duration": 120
+   },
+   {
+    "filename": "tmnt3_raph_fx 1.aseprite",
+    "frame": { "x": 50, "y": 1, "w": 48, "h": 48 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 48, "h": 48 },
+    "sourceSize": { "w": 48, "h": 48 },
+    "duration": 120
+   },
+   {
+    "filename": "tmnt3_raph_fx 2.aseprite",
+    "frame": { "x": 1, "y": 50, "w": 48, "h": 48 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 48, "h": 48 },
+    "sourceSize": { "w": 48, "h": 48 },
+    "duration": 120
+   }
+ ],
+ "meta": {
+  "app": "https://www.aseprite.org/",
+  "version": "1.3.17-x64",
+  "image": "tmnt3_raph_fx.png",
+  "format": "RGBA8888",
+  "size": { "w": 99, "h": 99 },
+  "scale": "1",
+  "frameTags": [
+  ]
+ }
+}

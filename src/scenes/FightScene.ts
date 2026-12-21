@@ -1,589 +1,856 @@
 import Phaser from 'phaser';
-import { ROSTER, type FighterConfig } from '../data/RosterData';
-import { NESInput } from '../input/NESInput';
-import { nesAudio } from '../audio/NESAudio';
-import { onlineManager } from '../net/OnlineManager';
+import { sfx } from '../audio/Sfx';
+import { touchControls } from '../ui/TouchControls';
+import { GAME_REGISTRY } from './BootScene';
+import type { FighterConfig, FightInitData, FState, SkillDef } from '../types';
+import { resolveAnimKey } from '../utils/SpriteLoader';
 
-type FState =
-  | 'IDLE' | 'WALK' | 'RUN' | 'CROUCH' | 'JUMP'
-  | 'PUNCH_FAR' | 'PUNCH_CLOSE' | 'KICK_FAR' | 'KICK_CLOSE'
-  | 'CROUCH_PUNCH' | 'CROUCH_KICK' | 'JUMP_ATK' | 'SPECIAL'
-  | 'BLOCK' | 'CROUCH_BLOCK' | 'HIT' | 'DIZZY' | 'DOWN';
+const STAGE_W = 426;
+const STAGE_H = 240;
+const FLOOR_Y = 208;
+const LEFT_WALL = 22;
+const RIGHT_WALL = 404;
+const GRAVITY = 680;
+const ROUND_TIME = 99;
 
-type HitLevel = 'HIGH' | 'MID' | 'LOW';
-
-interface Fighter {
+interface FighterRuntime {
+  id: 1 | 2;
   cfg: FighterConfig;
-  texKey: string;
-  frameCount: number;
   sprite: Phaser.GameObjects.Sprite;
+  shadow: Phaser.GameObjects.Ellipse;
   x: number;
   y: number;
   vx: number;
   vy: number;
-  facing: number;
+  facing: 1 | -1;
   hp: number;
   maxHp: number;
   trailHp: number;
-  stun: number;
+  meter: number;
+  roundsWon: number;
   state: FState;
-  stateFrame: number;
+  stateTimer: number;
   stateTotal: number;
-  hitUsed: boolean;
-  hasBall: boolean;
+  hitDone: boolean;
+  invulnTimer: number;
   combo: number;
   comboTimer: number;
+  activeSkill: SkillDef | null;
+  flashTimer: number;
+  dashLastTap: number;
+  dashLastDir: -1 | 0 | 1;
+  aiTimer: number;
+  aiPlan: 'approach' | 'retreat' | 'idle' | 'guard';
 }
 
-const WORLD_W = 320;
-const FLOOR_Y = 216;
+interface ProjectileRuntime {
+  owner: 1 | 2;
+  obj: Phaser.GameObjects.GameObject;
+  x: number;
+  y: number;
+  vx: number;
+  dmg: number;
+  radius: number;
+  life: number;
+  color: number;
+}
+
+interface InputSnap {
+  left: boolean;
+  right: boolean;
+  up: boolean;
+  down: boolean;
+  punchJust: boolean;
+  kickJust: boolean;
+  sp1Just: boolean;
+  sp2Just: boolean;
+}
 
 export class FightScene extends Phaser.Scene {
-  private p1Idx = 0;
-  private p2Idx = 6;
-  private stageIdx = 0;
-  private stageCount = 1;
-  private frameCounts: Record<string, number> = {};
-
-  private p1!: Fighter;
-  private p2!: Fighter;
-  private nesInput!: NESInput;
-
-  private stageBg!: Phaser.GameObjects.Image;
-  private hudGfx!: Phaser.GameObjects.Graphics;
-  private txtTimer!: Phaser.GameObjects.Text;
-  private txtBanner!: Phaser.GameObjects.Text;
-  private txtCombo!: Phaser.GameObjects.Text;
-  private txtStars!: Phaser.GameObjects.Text;
-
-  private keyBack!: Phaser.Input.Keyboard.Key;
-  private keyDebug!: Phaser.Input.Keyboard.Key;
-  private keyMute!: Phaser.Input.Keyboard.Key;
-  private debugGroup?: Phaser.GameObjects.Container;
-
-  private splinterSpr?: Phaser.GameObjects.Sprite;
-  private projectiles: { spr: Phaser.GameObjects.Arc | Phaser.GameObjects.Image; owner: Fighter; vx: number; dmg: number; life: number; heavy: boolean }[] = [];
-  private energyBall?: { spr: Phaser.GameObjects.Arc; x: number; y: number; vy: number };
-  private ballTimer = 60 * 11;
-
+  private initData!: FightInitData;
+  private p1!: FighterRuntime;
+  private p2!: FighterRuntime;
+  private projectiles: ProjectileRuntime[] = [];
+  private hitstopTimer = 0;
+  private roundTimer = ROUND_TIME;
   private roundNum = 1;
-  private p1Wins = 0;
-  private p2Wins = 0;
-  private roundOverTimer = 0;
-  private hitstop = 0;
-  private slowMo = 0;
-  private roundTimer = 99 * 60;
-  private aiCd = 0;
-  private bannerFrames = 85;
-  private acc = 0;
+  private phase: 'INTRO' | 'FIGHT' | 'KO' | 'MATCH_END' = 'INTRO';
+  private phaseTimer = 0;
+
+  private p1HpBar!: Phaser.GameObjects.Rectangle;
+  private p1TrailBar!: Phaser.GameObjects.Rectangle;
+  private p2HpBar!: Phaser.GameObjects.Rectangle;
+  private p2TrailBar!: Phaser.GameObjects.Rectangle;
+  private p1MeterBar!: Phaser.GameObjects.Rectangle;
+  private p2MeterBar!: Phaser.GameObjects.Rectangle;
+  private p1Pips: Phaser.GameObjects.Arc[] = [];
+  private p2Pips: Phaser.GameObjects.Arc[] = [];
+  private timerTxt!: Phaser.GameObjects.Text;
+  private bannerTxt!: Phaser.GameObjects.Text;
+  private combo1Txt!: Phaser.GameObjects.Text;
+  private combo2Txt!: Phaser.GameObjects.Text;
+  private backBtn!: Phaser.GameObjects.Text;
+
+  private p1Keys!: Record<string, Phaser.Input.Keyboard.Key>;
+  private p2Keys!: Record<string, Phaser.Input.Keyboard.Key>;
+  private escKey!: Phaser.Input.Keyboard.Key;
 
   constructor() {
     super('FightScene');
   }
 
-  init(data: { p1Idx?: number; p2Idx?: number; stageIdx?: number; stageCount?: number; frameCounts?: Record<string, number> }) {
-    this.p1Idx = data.p1Idx ?? 0;
-    this.p2Idx = data.p2Idx ?? 6;
-    this.stageIdx = data.stageIdx ?? 0;
-    this.stageCount = data.stageCount ?? 1;
-    this.frameCounts = data.frameCounts ?? {};
-    this.roundNum = 1;
-    this.p1Wins = 0;
-    this.p2Wins = 0;
+  init(data: FightInitData): void {
+    this.initData = data;
   }
 
-  create() {
-    this.stageBg = this.add.image(160, 120, 'stages_nes', this.stageIdx % Math.max(1, this.stageCount)).setDepth(0);
-    this.stageBg.setScale(Math.max(WORLD_W / this.stageBg.width, 240 / this.stageBg.height));
-
-    this.cameras.main.setBounds(0, 0, WORLD_W, 240);
-    this.nesInput = new NESInput(this);
-
-    const kb = this.input.keyboard!;
-    this.keyBack = kb.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
-    this.keyDebug = kb.addKey(Phaser.Input.Keyboard.KeyCodes.F1);
-    this.keyMute = kb.addKey(Phaser.Input.Keyboard.KeyCodes.M);
-
-    const c1 = ROSTER[this.p1Idx], c2 = ROSTER[this.p2Idx];
-    this.hudGfx = this.add.graphics().setScrollFactor(0).setDepth(50);
-    this.add.text(10, 22, c1.name, { fontSize: '8px', color: c1.color, fontFamily: 'Consolas', stroke: '#000', strokeThickness: 2 }).setScrollFactor(0).setDepth(51);
-    this.add.text(246, 22, c2.name, { fontSize: '8px', color: c2.color, fontFamily: 'Consolas', stroke: '#000', strokeThickness: 2 }).setOrigin(1, 0).setScrollFactor(0).setDepth(51);
-    this.add.text(128, 233, 'WASD移动(双击前跑) J拳 K脚 L必杀 ESC选人', {
-      fontSize: '7px', color: '#ffffff', fontFamily: 'Consolas', stroke: '#000', strokeThickness: 2,
-    }).setOrigin(0.5).setScrollFactor(0).setDepth(51);
-
-    this.txtTimer = this.add.text(128, 14, '99', { fontSize: '12px', color: '#fcee0a', fontStyle: 'bold', fontFamily: 'Consolas', stroke: '#000', strokeThickness: 2 })
-      .setOrigin(0.5).setScrollFactor(0).setDepth(51);
-    this.txtStars = this.add.text(128, 28, '', { fontSize: '8px', color: '#fcee0a', fontFamily: 'Consolas', stroke: '#000', strokeThickness: 2 })
-      .setOrigin(0.5).setScrollFactor(0).setDepth(51);
-    this.txtCombo = this.add.text(12, 38, '', { fontSize: '10px', color: '#fcee0a', fontStyle: 'bold', fontFamily: 'Consolas', stroke: '#000', strokeThickness: 2 })
-      .setScrollFactor(0).setDepth(51);
-    this.txtBanner = this.add.text(128, 108, '', {
-      fontSize: '14px', color: '#fcee0a', fontStyle: 'bold', stroke: '#000000', strokeThickness: 3, fontFamily: 'Consolas',
-    }).setOrigin(0.5).setScrollFactor(0).setDepth(60);
-
-    this.startRound();
-  }
-
-  private startRound() {
-    this.p1?.sprite.destroy();
-    this.p2?.sprite.destroy();
-    this.projectiles.forEach((p) => p.spr.destroy());
+  create(): void {
     this.projectiles = [];
-    this.energyBall?.spr.destroy();
-    this.energyBall = undefined;
+    this.hitstopTimer = 0;
+    this.roundNum = 1;
+    this.roundTimer = ROUND_TIME;
+    this.phase = 'INTRO';
+    this.phaseTimer = 1.25;
 
-    this.p1 = this.spawnFighter(ROSTER[this.p1Idx], 90, 1);
-    this.p2 = this.spawnFighter(ROSTER[this.p2Idx], 230, -1);
+    this.drawStage();
 
-    this.roundTimer = 99 * 60;
-    this.ballTimer = 60 * 11;
-    this.roundOverTimer = 0;
-    this.hitstop = 0;
-    this.slowMo = 0;
-    this.txtBanner.setText(`ROUND ${this.roundNum} - FIGHT!`).setVisible(true);
-    this.bannerFrames = 80;
-    this.txtStars.setText(`P1:${'★'.repeat(this.p1Wins)}   P2:${'★'.repeat(this.p2Wins)}`);
-    nesAudio.playSfx('ball');
+    const roster: FighterConfig[] = this.registry.get(GAME_REGISTRY.ROSTER) ?? [];
+    const c1 = roster.find((r) => r.key === this.initData.p1Key) ?? roster[0];
+    const c2 = roster.find((r) => r.key === this.initData.p2Key) ?? roster[Math.min(1, roster.length - 1)];
+
+    this.p1 = this.spawnFighter(1, c1, 118, 1);
+    this.p2 = this.spawnFighter(2, c2, 308, -1);
+
+    this.buildHud();
+    this.bindKeyboard();
+
+    this.showBanner(`ROUND ${this.roundNum}`, '#ffd166');
+    sfx.roundStart();
   }
 
-  private spawnFighter(cfg: FighterConfig, x: number, facing: number): Fighter {
-    const texKey = `${cfg.key}_nes`;
-    const fc = Math.max(1, this.frameCounts[cfg.key] ?? 1);
-    const spr = this.add.sprite(x, FLOOR_Y, texKey, Math.min(fc - 1, cfg.anims.idle[0])).setOrigin(0.5, 1).setDepth(20);
+  private drawStage(): void {
+    const stKey = this.initData.stageKey;
+    if (stKey && this.textures.exists(stKey)) {
+      const bg = this.add.image(STAGE_W / 2, STAGE_H / 2, stKey);
+      const scaleX = STAGE_W / bg.width;
+      const scaleY = STAGE_H / bg.height;
+      const sc = Math.max(scaleX, scaleY);
+      bg.setScale(sc).setDepth(0);
+    } else {
+      // 复古霓虹道场兜底背景
+      const g = this.add.graphics().setDepth(0);
+      g.fillGradientStyle(0x0f172a, 0x0f172a, 0x3b1d5e, 0x3b1d5e, 1);
+      g.fillRect(0, 0, STAGE_W, FLOOR_Y - 12);
+      g.fillStyle(0x1f2937, 1);
+      g.fillRect(0, FLOOR_Y - 12, STAGE_W, STAGE_H - FLOOR_Y + 12);
+      g.lineStyle(1, 0x475569, 0.65);
+      for (let x = 0; x < STAGE_W; x += 28) g.lineBetween(x, FLOOR_Y - 12, x, STAGE_H);
+      g.lineBetween(0, FLOOR_Y, STAGE_W, FLOOR_Y);
+    }
+    // 顶部暗角提升血条对比度
+    this.add.rectangle(STAGE_W / 2, 20, STAGE_W, 40, 0x000000, 0.34).setDepth(1);
+    this.add.rectangle(STAGE_W / 2, FLOOR_Y + 18, STAGE_W, 38, 0x000000, 0.16).setDepth(1);
+  }
+
+  private spawnFighter(id: 1 | 2, cfg: FighterConfig, x: number, facing: 1 | -1): FighterRuntime {
+    const shadow = this.add.ellipse(x, FLOOR_Y - 1, 30, 7, 0x000000, 0.42).setDepth(8);
+    const sprite = this.add.sprite(x, FLOOR_Y, cfg.key, '0').setOrigin(0.5, 1).setDepth(id === 1 ? 12 : 11);
+    sprite.setScale(cfg.scale);
+    sprite.setFlipX(facing === -1);
+    sprite.play(resolveAnimKey(cfg, 'IDLE'), true);
+
     return {
-      cfg, texKey, frameCount: fc, sprite: spr,
-      x, y: FLOOR_Y, vx: 0, vy: 0, facing,
-      hp: cfg.hp, maxHp: cfg.hp, trailHp: cfg.hp, stun: 0,
-      state: 'IDLE', stateFrame: 0, stateTotal: 1, hitUsed: false, hasBall: false, combo: 0, comboTimer: 0,
+      id,
+      cfg,
+      sprite,
+      shadow,
+      x,
+      y: FLOOR_Y,
+      vx: 0,
+      vy: 0,
+      facing,
+      hp: cfg.hp,
+      maxHp: cfg.hp,
+      trailHp: cfg.hp,
+      meter: 0,
+      roundsWon: 0,
+      state: 'IDLE',
+      stateTimer: 0,
+      stateTotal: 0.2,
+      hitDone: false,
+      invulnTimer: 0,
+      combo: 0,
+      comboTimer: 0,
+      activeSkill: null,
+      flashTimer: 0,
+      dashLastTap: 0,
+      dashLastDir: 0,
+      aiTimer: 0.3,
+      aiPlan: 'approach',
     };
   }
 
-  private setState(f: Fighter, st: FState, duration = 1) {
-    f.state = st;
-    f.stateFrame = duration;
-    f.stateTotal = Math.max(1, duration);
-    f.hitUsed = false;
-  }
+  private buildHud(): void {
+    const barW = 158;
+    // P1 血条（从右向左掉血）
+    this.add.rectangle(20 + barW / 2, 16, barW + 2, 11, 0x000000).setStrokeStyle(1, 0xe2e8f0).setDepth(30);
+    this.p1TrailBar = this.add.rectangle(20 + barW, 16, barW, 7, 0xfacc15).setOrigin(1, 0.5).setDepth(31);
+    this.p1HpBar = this.add.rectangle(20 + barW, 16, barW, 7, 0x22c55e).setOrigin(1, 0.5).setDepth(32);
 
-  update(_time: number, delta: number) {
-    if (Phaser.Input.Keyboard.JustDown(this.keyBack)) {
-      nesAudio.stopBgm();
+    // P2 血条（从左向右掉血）
+    this.add.rectangle(406 - barW / 2, 16, barW + 2, 11, 0x000000).setStrokeStyle(1, 0xe2e8f0).setDepth(30);
+    this.p2TrailBar = this.add.rectangle(406 - barW, 16, barW, 7, 0xfacc15).setOrigin(0, 0.5).setDepth(31);
+    this.p2HpBar = this.add.rectangle(406 - barW, 16, barW, 7, 0xef4444).setOrigin(0, 0.5).setDepth(32);
+
+    // 能量条
+    this.add.rectangle(20 + 62, 26, 124, 5, 0x111827).setStrokeStyle(1, 0x475569).setDepth(30);
+    this.p1MeterBar = this.add.rectangle(20, 26, 0, 3, 0x38bdf8).setOrigin(0, 0.5).setDepth(31);
+
+    this.add.rectangle(406 - 62, 26, 124, 5, 0x111827).setStrokeStyle(1, 0x475569).setDepth(30);
+    this.p2MeterBar = this.add.rectangle(406, 26, 0, 3, 0xf472b6).setOrigin(1, 0.5).setDepth(31);
+
+    // 名字
+    this.add.text(20, 4, this.p1.cfg.displayName, { fontFamily: 'monospace', fontSize: '8px', color: '#fff', stroke: '#000', strokeThickness: 2 }).setDepth(33);
+    this.add.text(406, 4, this.p2.cfg.displayName, { fontFamily: 'monospace', fontSize: '8px', color: '#fff', stroke: '#000', strokeThickness: 2 }).setOrigin(1, 0).setDepth(33);
+
+    // 局数点
+    this.p1Pips = [
+      this.add.circle(162, 26, 3, 0x1e293b).setStrokeStyle(1, 0xffffff).setDepth(32),
+      this.add.circle(172, 26, 3, 0x1e293b).setStrokeStyle(1, 0xffffff).setDepth(32),
+    ];
+    this.p2Pips = [
+      this.add.circle(264, 26, 3, 0x1e293b).setStrokeStyle(1, 0xffffff).setDepth(32),
+      this.add.circle(254, 26, 3, 0x1e293b).setStrokeStyle(1, 0xffffff).setDepth(32),
+    ];
+
+    // 计时器
+    this.add.rectangle(213, 18, 32, 22, 0x090d1a, 0.9).setStrokeStyle(1, 0xfacc15).setDepth(30);
+    this.timerTxt = this.add.text(213, 18, '99', { fontFamily: 'monospace', fontSize: '14px', fontStyle: 'bold', color: '#fef08a' }).setOrigin(0.5).setDepth(33);
+
+    // 提示横幅 & 连击
+    this.bannerTxt = this.add.text(213, 98, '', {
+      fontFamily: 'monospace',
+      fontSize: '20px',
+      fontStyle: 'bold',
+      color: '#ffd166',
+      stroke: '#000000',
+      strokeThickness: 4,
+    }).setOrigin(0.5).setDepth(45);
+
+    this.combo1Txt = this.add.text(30, 56, '', { fontFamily: 'monospace', fontSize: '11px', fontStyle: 'bold', color: '#fde047', stroke: '#000', strokeThickness: 2 }).setDepth(35);
+    this.combo2Txt = this.add.text(396, 56, '', { fontFamily: 'monospace', fontSize: '11px', fontStyle: 'bold', color: '#fde047', stroke: '#000', strokeThickness: 2 }).setOrigin(1, 0).setDepth(35);
+
+    // 左上角返回选人按钮（方便手机直接点）
+    this.backBtn = this.add.text(8, 228, '← 选人', {
+      fontFamily: 'monospace',
+      fontSize: '8px',
+      color: '#cbd5e1',
+      backgroundColor: '#00000088',
+      padding: { x: 4, y: 2 },
+    }).setOrigin(0, 1).setDepth(40).setInteractive({ useHandCursor: true });
+    this.backBtn.on('pointerdown', () => {
+      sfx.unlock();
       this.scene.start('SelectScene');
-      return;
-    }
-    if (Phaser.Input.Keyboard.JustDown(this.keyMute)) nesAudio.muted = !nesAudio.muted;
-    if (Phaser.Input.Keyboard.JustDown(this.keyDebug)) this.toggleFrameInspector();
-
-    this.acc += Math.min(50, delta);
-    while (this.acc >= 1000 / 60) {
-      this.step60Hz();
-      this.acc -= 1000 / 60;
-    }
-    this.syncVisuals();
+    });
   }
 
-  private step60Hz() {
-    // 联机 P2 / 观战模式
-    if (onlineManager.role === 'p2' || onlineManager.role === 'spec') {
-      if (onlineManager.role === 'p2') {
-        const cmd = this.nesInput.poll(this.p2.facing, this.time.now);
-        onlineManager.sendP2Input({
-          left: cmd.left, right: cmd.right, up: cmd.up, down: cmd.down,
-          punch: cmd.punchJustDown, kick: cmd.kickJustDown,
-          sp: cmd.spJustDown || cmd.qcbKick, dash: cmd.dashForward,
+  private bindKeyboard(): void {
+    const kb = this.input.keyboard!;
+    const KC = Phaser.Input.Keyboard.KeyCodes;
+    this.p1Keys = {
+      left: kb.addKey(KC.A),
+      right: kb.addKey(KC.D),
+      up: kb.addKey(KC.W),
+      down: kb.addKey(KC.S),
+      punch: kb.addKey(KC.J),
+      kick: kb.addKey(KC.K),
+      sp1: kb.addKey(KC.L),
+      sp2: kb.addKey(KC.U),
+    };
+    this.p2Keys = {
+      left: kb.addKey(KC.LEFT),
+      right: kb.addKey(KC.RIGHT),
+      up: kb.addKey(KC.UP),
+      down: kb.addKey(KC.DOWN),
+      punch: kb.addKey(KC.NUMPAD_ONE),
+      kick: kb.addKey(KC.NUMPAD_TWO),
+      sp1: kb.addKey(KC.NUMPAD_THREE),
+      sp2: kb.addKey(KC.NUMPAD_ZERO),
+    };
+    this.escKey = kb.addKey(KC.ESC);
+  }
+
+  private showBanner(text: string, color: string): void {
+    this.bannerTxt.setText(text).setColor(color).setAlpha(1).setScale(1.2);
+    this.tweens.add({ targets: this.bannerTxt, scale: 1, duration: 180, ease: 'Back.easeOut' });
+  }
+
+  private readP1Input(): InputSnap {
+    const t = touchControls.state;
+    const tj = touchControls.consumeJust();
+    return {
+      left: this.p1Keys.left.isDown || t.left,
+      right: this.p1Keys.right.isDown || t.right,
+      up: this.p1Keys.up.isDown || t.up,
+      down: this.p1Keys.down.isDown || t.down,
+      punchJust: Phaser.Input.Keyboard.JustDown(this.p1Keys.punch) || tj.punch,
+      kickJust: Phaser.Input.Keyboard.JustDown(this.p1Keys.kick) || tj.kick,
+      sp1Just: Phaser.Input.Keyboard.JustDown(this.p1Keys.sp1) || tj.sp1,
+      sp2Just: Phaser.Input.Keyboard.JustDown(this.p1Keys.sp2) || tj.sp2,
+    };
+  }
+
+  private readP2HumanInput(): InputSnap {
+    return {
+      left: this.p2Keys.left.isDown,
+      right: this.p2Keys.right.isDown,
+      up: this.p2Keys.up.isDown,
+      down: this.p2Keys.down.isDown,
+      punchJust: Phaser.Input.Keyboard.JustDown(this.p2Keys.punch),
+      kickJust: Phaser.Input.Keyboard.JustDown(this.p2Keys.kick),
+      sp1Just: Phaser.Input.Keyboard.JustDown(this.p2Keys.sp1),
+      sp2Just: Phaser.Input.Keyboard.JustDown(this.p2Keys.sp2),
+    };
+  }
+
+  private readAiInput(f: FighterRuntime, foe: FighterRuntime, dt: number): InputSnap {
+    const inp: InputSnap = {
+      left: false, right: false, up: false, down: false,
+      punchJust: false, kickJust: false, sp1Just: false, sp2Just: false,
+    };
+    const dist = Math.abs(foe.x - f.x);
+    const aggr = [0.42, 0.72, 0.96][this.initData.difficulty];
+
+    f.aiTimer -= dt;
+    if (f.aiTimer <= 0) {
+      f.aiTimer = 0.18 + Math.random() * 0.25;
+      const r = Math.random();
+      if (dist > 135) f.aiPlan = r < 0.75 ? 'approach' : 'idle';
+      else if (dist < 42) f.aiPlan = r < 0.28 ? 'guard' : r < 0.46 ? 'retreat' : 'idle';
+      else f.aiPlan = r < 0.52 ? 'approach' : r < 0.72 ? 'retreat' : 'guard';
+    }
+
+    const towardRight = foe.x > f.x;
+    if (f.aiPlan === 'approach') {
+      if (towardRight) inp.right = true; else inp.left = true;
+    } else if (f.aiPlan === 'retreat' || f.aiPlan === 'guard') {
+      if (towardRight) inp.left = true; else inp.right = true;
+      if (f.aiPlan === 'guard' && Math.random() < 0.35) inp.down = true;
+    }
+
+    // 攻击与必杀决策
+    if (dist <= 52 && Math.random() < aggr * dt * 4.2) {
+      const k = Math.random();
+      if (k < 0.42) inp.punchJust = true;
+      else if (k < 0.78) inp.kickJust = true;
+      else if (k < 0.90) inp.sp2Just = true;
+      else inp.sp1Just = true;
+    } else if (dist > 78 && dist < 210 && Math.random() < aggr * dt * 1.45) {
+      if (Math.random() < 0.65) inp.sp1Just = true;
+      else inp.sp2Just = true;
+    } else if (dist > 45 && dist < 130 && Math.random() < aggr * dt * 0.55) {
+      inp.up = true;
+    }
+    return inp;
+  }
+
+  private setState(f: FighterRuntime, st: FState, total = 0.25): void {
+    f.state = st;
+    f.stateTimer = 0;
+    f.stateTotal = total;
+    f.hitDone = false;
+    if (st !== 'SPECIAL_1' && st !== 'SPECIAL_2' && st !== 'SUPER') {
+      f.activeSkill = null;
+    }
+  }
+
+  private startSkill(f: FighterRuntime, slot: 'special_1' | 'special_2' | 'super'): void {
+    const sk = f.cfg.skills[slot];
+    f.activeSkill = sk;
+    const st: FState = slot === 'super' ? 'SUPER' : slot === 'special_1' ? 'SPECIAL_1' : 'SPECIAL_2';
+    const dur = sk.type === 'dash_strike' ? (sk.duration ?? 0.30) + 0.08 : sk.type === 'anti_air' ? 0.52 : 0.38;
+    this.setState(f, st, dur);
+    sfx.special();
+
+    if (slot === 'super') {
+      f.meter = 0;
+      this.cameras.main.flash(180, 255, 255, 255, false);
+      this.showFloatingText(f.x, f.y - 68, sk.name + '!', '#ffe66d');
+    } else {
+      this.showFloatingText(f.x, f.y - 62, sk.name, '#7de8ff');
+    }
+
+    if (sk.type === 'anti_air') {
+      f.vy = sk.jumpVy ?? -230;
+      f.vx = f.facing * (sk.speed ?? 100);
+    } else if (sk.type === 'dash_strike') {
+      f.vx = f.facing * (sk.speed ?? 240);
+      f.vy = -40;
+    } else {
+      f.vx = 0;
+    }
+  }
+
+  private showFloatingText(x: number, y: number, txt: string, color: string): void {
+    const t = this.add.text(x, y, txt, {
+      fontFamily: 'monospace',
+      fontSize: '9px',
+      fontStyle: 'bold',
+      color,
+      stroke: '#000',
+      strokeThickness: 2,
+    }).setOrigin(0.5).setDepth(50);
+    this.tweens.add({
+      targets: t,
+      y: y - 22,
+      alpha: 0,
+      duration: 580,
+      onComplete: () => t.destroy(),
+    });
+  }
+
+  private spawnFxProjectile(f: FighterRuntime, sk: SkillDef): void {
+    const startX = f.x + f.facing * 24;
+    const startY = f.y - 30;
+    const fxKey = `${f.cfg.key}_fx`;
+    let obj: Phaser.GameObjects.GameObject;
+    if (this.anims.exists(`${fxKey}:play`)) {
+      const sp = this.add.sprite(startX, startY, fxKey, '0').setDepth(22);
+      sp.setScale(f.state === 'SUPER' ? 1.25 : 0.9);
+      sp.setFlipX(f.facing === -1);
+      sp.play(`${fxKey}:play`);
+      obj = sp;
+    } else {
+      const orb = this.add.circle(startX, startY, f.state === 'SUPER' ? 11 : 7, sk.color, 0.95)
+        .setStrokeStyle(2, 0xffffff).setDepth(22);
+      obj = orb;
+    }
+
+    this.projectiles.push({
+      owner: f.id,
+      obj,
+      x: startX,
+      y: startY,
+      vx: f.facing * (sk.speed ?? 230),
+      dmg: sk.dmg,
+      radius: f.state === 'SUPER' ? 16 : 12,
+      life: 1.8,
+      color: sk.color,
+    });
+  }
+
+  private spawnGroundWave(f: FighterRuntime, foe: FighterRuntime, sk: SkillDef): void {
+    const count = sk.count ?? 4;
+    const spacing = sk.spacing ?? 26;
+    const delay = sk.delayMs ?? 90;
+    const facing = f.facing;
+    const baseX = f.x;
+
+    for (let i = 1; i <= count; i++) {
+      this.time.delayedCall(i * delay, () => {
+        if (this.phase !== 'FIGHT') return;
+        const sx = baseX + facing * (i * spacing);
+        if (sx < LEFT_WALL - 10 || sx > RIGHT_WALL + 10) return;
+
+        const spike = this.add.rectangle(sx, FLOOR_Y - 12, 14, 24, sk.color, 0.9)
+          .setStrokeStyle(1, 0xffffff).setDepth(21);
+        this.tweens.add({
+          targets: spike,
+          scaleY: 1.6,
+          alpha: 0,
+          duration: 240,
+          onComplete: () => spike.destroy(),
         });
-      }
-      const snap = onlineManager.latestSnap;
-      if (snap) {
-        Object.assign(this.p1, snap.p1);
-        Object.assign(this.p2, snap.p2);
-        this.roundTimer = snap.timer;
-        this.txtTimer.setText(String(Math.ceil(this.roundTimer / 60)).padStart(2, '0'));
-        this.txtStars.setText(`P1:${'★'.repeat(snap.p1Wins)}   P2:${'★'.repeat(snap.p2Wins)}`);
-        this.txtBanner.setText(snap.banner).setVisible(snap.bannerFrames > 0);
-      }
-      return;
-    }
 
-    if (this.hitstop > 0) { this.hitstop--; return; }
-    if (this.slowMo > 0) { this.slowMo--; if (this.slowMo % 2 === 0) return; }
-    if (this.bannerFrames > 0) {
-      this.bannerFrames--;
-      this.txtBanner.setVisible(this.bannerFrames > 0);
-    }
-
-    if (this.roundOverTimer > 0) {
-      this.roundOverTimer--;
-      if (this.roundOverTimer === 0) {
-        if (this.p1.hp >= this.p2.hp) this.p1Wins++; else this.p2Wins++;
-        if (this.p1Wins >= 2 || this.p2Wins >= 2) {
-          nesAudio.stopBgm();
-          this.scene.start('SelectScene');
-        } else {
-          this.roundNum++;
-          this.startRound();
+        if (Math.abs(foe.x - sx) <= 22 && foe.y >= FLOOR_Y - 26 && foe.invulnTimer <= 0) {
+          this.applyHit(f, foe, Math.ceil(sk.dmg * 0.6), true, 105);
         }
-      }
-      return;
-    }
-
-    this.roundTimer = Math.max(0, this.roundTimer - 1);
-    this.txtTimer.setText(String(Math.ceil(this.roundTimer / 60)).padStart(2, '0'));
-    if (this.roundTimer === 0) {
-      this.txtBanner.setText('TIME OVER!').setVisible(true);
-      this.bannerFrames = 90;
-      this.roundOverTimer = 95;
-      return;
-    }
-
-    if (!this.energyBall && !this.p1.hasBall && !this.p2.hasBall) {
-      this.ballTimer--;
-      if (this.ballTimer <= 0) {
-        this.spawnSplinterDrop(70 + Math.random() * (WORLD_W - 140));
-        this.ballTimer = 60 * 16;
-      }
-    } else if (this.energyBall && this.energyBall.y < FLOOR_Y - 8) {
-      this.energyBall.y = Math.min(FLOOR_Y - 8, this.energyBall.y + this.energyBall.vy);
-      this.energyBall.spr.setPosition(this.energyBall.x, this.energyBall.y);
-    }
-
-    const cmd = this.nesInput.poll(this.p1.facing, this.time.now);
-    const spTriggered = cmd.qcbKick || cmd.chargeForwardPunch || cmd.chargeDownUpKick || cmd.spJustDown;
-    const p1Inp = { left: cmd.left, right: cmd.right, up: cmd.up, down: cmd.down, punch: cmd.punchJustDown, kick: cmd.kickJustDown, sp: spTriggered, dash: cmd.dashForward };
-    const p2Inp = onlineManager.role === 'p1' ? onlineManager.p2Input : this.computeAI(this.p2, this.p1);
-
-    this.stepFighter(this.p1, this.p2, p1Inp, p2Inp);
-    this.stepFighter(this.p2, this.p1, p2Inp, p1Inp);
-    this.stepProjectiles(p1Inp, p2Inp);
-
-    if (onlineManager.role === 'p1' && this.roundTimer % 2 === 0) {
-      onlineManager.sendSnap({
-        p1Idx: this.p1Idx, p2Idx: this.p2Idx, stageIdx: this.stageIdx,
-        p1: { x: this.p1.x, y: this.p1.y, facing: this.p1.facing, hp: this.p1.hp, maxHp: this.p1.maxHp, trailHp: this.p1.trailHp, state: this.p1.state, hasBall: this.p1.hasBall, combo: this.p1.combo },
-        p2: { x: this.p2.x, y: this.p2.y, facing: this.p2.facing, hp: this.p2.hp, maxHp: this.p2.maxHp, trailHp: this.p2.trailHp, state: this.p2.state, hasBall: this.p2.hasBall, combo: this.p2.combo },
-        timer: this.roundTimer, p1Wins: this.p1Wins, p2Wins: this.p2Wins, roundNum: this.roundNum,
-        banner: this.txtBanner.text, bannerFrames: this.bannerFrames,
-        ball: this.energyBall ? { x: this.energyBall.x, y: this.energyBall.y } : null,
       });
     }
   }
 
-  private spawnSplinterDrop(dropX: number) {
-    this.splinterSpr?.destroy();
-    this.splinterSpr = this.add.sprite(-20, 48, 'splinter_nes', 0).setDepth(30);
-    this.tweens.add({
-      targets: this.splinterSpr, x: WORLD_W + 30, duration: 2400,
-      onComplete: () => { this.splinterSpr?.destroy(); this.splinterSpr = undefined; },
-    });
-    this.time.delayedCall(900, () => {
-      if (!this.scene.isActive() || this.energyBall) return;
-      const spr = this.add.circle(dropX, 52, 7, 0xfcee0a).setStrokeStyle(2, 0xff4500).setDepth(24);
-      this.energyBall = { spr, x: dropX, y: 52, vy: 1.6 };
-      this.txtBanner.setText('SPLINTER DROP!').setVisible(true);
-      this.bannerFrames = 60;
-      nesAudio.playSfx('ball');
-    });
-  }
-
-  private stepFighter(
-    f: Fighter,
-    opp: Fighter,
-    inp: { left: boolean; right: boolean; up: boolean; down: boolean; punch: boolean; kick: boolean; sp: boolean; dash: boolean },
-    oppInp: { left: boolean; right: boolean; down: boolean }
-  ) {
-    if (f.trailHp > f.hp) f.trailHp = Math.max(f.hp, f.trailHp - 0.5);
-    if (f.comboTimer > 0) { f.comboTimer--; if (f.comboTimer === 0) f.combo = 0; }
-    if (f.stun > 0 && f.state !== 'DIZZY') f.stun = Math.max(0, f.stun - 0.12);
-
-    const grounded = f.y >= FLOOR_Y;
-    if (grounded && (f.state === 'IDLE' || f.state === 'WALK' || f.state === 'RUN' || f.state === 'CROUCH')) {
-      f.facing = opp.x >= f.x ? 1 : -1;
-    }
-
-    if (this.energyBall && this.energyBall.y >= FLOOR_Y - 12 && Math.abs(f.x - this.energyBall.x) < 22 && Math.abs(f.y - FLOOR_Y) < 15) {
-      f.hasBall = true;
-      this.energyBall.spr.destroy();
-      this.energyBall = undefined;
-      this.txtBanner.setText(`${f.cfg.cnName} 超必杀就绪!`).setVisible(true);
-      this.bannerFrames = 55;
-      nesAudio.playSfx('ball');
-    }
-
-    const isAttacking = ['PUNCH_FAR', 'PUNCH_CLOSE', 'KICK_FAR', 'KICK_CLOSE', 'CROUCH_PUNCH', 'CROUCH_KICK', 'JUMP_ATK', 'SPECIAL'].includes(f.state);
-    const locked = isAttacking || ['HIT', 'BLOCK', 'CROUCH_BLOCK', 'DIZZY', 'DOWN'].includes(f.state);
-    const canCancel = isAttacking && f.state !== 'SPECIAL' && f.hitUsed && inp.sp;
-
-    if (!locked || canCancel) {
-      const dist = Math.abs(f.x - opp.x);
-      const forwardHeld = (f.facing === 1 && inp.right) || (f.facing === -1 && inp.left);
-
-      if (!grounded) {
-        // 空中跳攻（原版高段压制）
-        if (inp.punch || inp.kick) {
-          this.setState(f, 'JUMP_ATK', 18);
-          nesAudio.playSfx('whiff');
-        }
-      } else if (inp.sp) {
-        this.castSpecial(f);
-      } else if (inp.punch) {
-        if (inp.down) {
-          this.setState(f, 'CROUCH_PUNCH', 13); f.vx = 0;
-        } else if (forwardHeld && dist < 28 && opp.state !== 'DOWN') {
-          // 近身前+拳：过肩摔投技（不可防御）
-          this.setState(f, 'PUNCH_CLOSE', 18); f.hitUsed = true;
-          this.applyHit(f, opp, oppInp, Math.round(16 * f.cfg.dmgScale), 'MID', true, true);
-        } else {
-          this.setState(f, dist < 34 ? 'PUNCH_CLOSE' : 'PUNCH_FAR', 14); f.vx = 0;
-        }
-        nesAudio.playSfx('whiff');
-      } else if (inp.kick) {
-        if (inp.down) {
-          // 下段扫堂腿（必须蹲防，命中倒地）
-          this.setState(f, 'CROUCH_KICK', 20); f.vx = f.facing * 2.8;
-        } else {
-          this.setState(f, dist < 34 ? 'KICK_CLOSE' : 'KICK_FAR', 17); f.vx = f.facing * 0.6;
-        }
-        nesAudio.playSfx('whiff');
-      } else if (inp.up) {
-        f.vy = -8.8;
-        f.vx = inp.left ? -f.cfg.speed * 1.15 : (inp.right ? f.cfg.speed * 1.15 : 0);
-        this.setState(f, 'JUMP', 1);
-      } else if (inp.down) {
-        f.state = 'CROUCH'; f.vx = 0;
-      } else if (inp.dash || (f.state === 'RUN' && forwardHeld)) {
-        // 双击前冲刺奔跑
-        f.state = 'RUN'; f.vx = f.facing * f.cfg.runSpeed;
-      } else if (inp.left) {
-        f.state = 'WALK'; f.vx = -f.cfg.speed;
-      } else if (inp.right) {
-        f.state = 'WALK'; f.vx = f.cfg.speed;
-      } else {
-        f.state = 'IDLE'; f.vx = 0;
-      }
-    } else {
-      f.stateFrame--;
-      if (grounded) f.vx *= f.state === 'SPECIAL' ? 0.93 : 0.82;
-      if (f.stateFrame <= 0) {
-        if (f.state === 'DIZZY') f.stun = 0;
-        f.state = f.y < FLOOR_Y ? 'JUMP' : 'IDLE';
-      }
-    }
-
-    f.x = Phaser.Math.Clamp(f.x + f.vx, 20, WORLD_W - 20);
-    f.y += f.vy;
-    if (f.y < FLOOR_Y) f.vy += 0.48;
-    else {
-      f.y = FLOOR_Y; f.vy = 0;
-      if (f.state === 'JUMP' || f.state === 'JUMP_ATK') f.state = 'IDLE';
-    }
-
-    if (Math.abs(f.x - opp.x) < 20 && Math.abs(f.y - opp.y) < 32) {
-      f.x += f.x < opp.x ? -1 : 1;
-    }
-
-    // 攻击判定窗口（前摇结束后的 Active 帧才生效）
-    const elapsed = f.stateTotal - f.stateFrame;
-    if (!f.hitUsed && isAttacking && elapsed >= 3 && elapsed <= f.stateTotal - 3) {
-      const range = f.state.includes('KICK') ? 40 : (f.state === 'SPECIAL' ? 38 : 33);
-      const inFront = (f.facing === 1 && opp.x >= f.x - 4 && opp.x - f.x < range) || (f.facing === -1 && opp.x <= f.x + 4 && f.x - opp.x < range);
-      if (inFront && Math.abs(f.y - opp.y) < 36 && opp.state !== 'DOWN') {
-        f.hitUsed = true;
-        const level: HitLevel = f.state === 'CROUCH_KICK' ? 'LOW' : (f.state === 'JUMP_ATK' ? 'HIGH' : 'MID');
-        const heavy = f.state === 'CROUCH_KICK' || f.state === 'SPECIAL';
-        const base = f.state === 'SPECIAL' ? 16 : (f.state.includes('KICK') ? 11 : 8);
-        this.applyHit(f, opp, oppInp, Math.round(base * f.cfg.dmgScale), level, heavy, false);
-      }
-    }
-  }
-
-  private castSpecial(f: Fighter) {
-    this.setState(f, 'SPECIAL', 24);
-    nesAudio.playSfx('special');
-
-    if (f.hasBall) {
-      f.hasBall = false; f.hitUsed = true;
-      const ball = this.add.circle(f.x + f.facing * 20, f.y - 24, 10, 0xfcee0a).setStrokeStyle(2, 0xff2a55).setDepth(28);
-      this.projectiles.push({ spr: ball, owner: f, vx: f.facing * 5.2, dmg: 28, life: 70, heavy: true });
-      return;
-    }
-
-    const sp = f.cfg.spType;
-    if (sp === 'spin' || sp === 'drill' || sp === 'rocket') {
-      f.vx = f.facing * (sp === 'rocket' ? 5.6 : 4.5);
-    } else if (sp === 'upper') {
-      f.vy = -7.5; f.vx = f.facing * 2.0;
-    } else if (sp === 'wave' || sp === 'fire') {
-      f.hitUsed = true;
-      const col = sp === 'fire' ? 0xff4500 : 0x38bdf8;
-      const proj = this.add.circle(f.x + f.facing * 22, f.y - 24, sp === 'fire' ? 9 : 7, col).setStrokeStyle(2, 0xffffff).setDepth(26);
-      this.projectiles.push({ spr: proj, owner: f, vx: f.facing * 4.2, dmg: Math.round(14 * f.cfg.dmgScale), life: 60, heavy: true });
-    } else if (sp === 'ice') {
-      f.hitUsed = true;
-      for (let i = 1; i <= 4; i++) {
-        this.time.delayedCall(i * 95, () => {
-          if (!this.scene.isActive()) return;
-          const sx = Phaser.Math.Clamp(f.x + f.facing * (i * 26), 16, WORLD_W - 16);
-          const spr = this.add.image(sx, FLOOR_Y, 'ice_spike').setOrigin(0.5, 1).setScale(0.8).setDepth(25);
-          this.projectiles.push({ spr, owner: f, vx: 0, dmg: 14, life: 16, heavy: true });
-        });
-      }
-    }
-  }
-
-  private stepProjectiles(p1Inp: { left: boolean; right: boolean; down: boolean }, p2Inp: { left: boolean; right: boolean; down: boolean }) {
-    for (let i = this.projectiles.length - 1; i >= 0; i--) {
-      const p = this.projectiles[i];
-      p.spr.x += p.vx;
-      p.life--;
-      const target = p.owner === this.p1 ? this.p2 : this.p1;
-      const targetInp = target === this.p1 ? p1Inp : p2Inp;
-      if (target.state !== 'DOWN' && Math.abs(p.spr.x - target.x) < 18 && Math.abs(p.spr.y - (target.y - 16)) < 26) {
-        this.applyHit(p.owner, target, targetInp, p.dmg, 'MID', p.heavy, false);
-        p.spr.destroy();
-        this.projectiles.splice(i, 1);
-        continue;
-      }
-      if (p.life <= 0 || p.spr.x < -20 || p.spr.x > WORLD_W + 20) {
-        p.spr.destroy();
-        this.projectiles.splice(i, 1);
-      }
-    }
-  }
-
   private applyHit(
-    atk: Fighter,
-    def: Fighter,
-    defInp: { left: boolean; right: boolean; down: boolean },
+    att: FighterRuntime,
+    def: FighterRuntime,
     dmg: number,
-    level: HitLevel,
     heavy: boolean,
-    unblockable: boolean
-  ) {
-    const holdingBack = def.facing === 1 ? defInp.left : defInp.right;
-    const canGuard = !unblockable && def.y >= FLOOR_Y && ['IDLE', 'WALK', 'CROUCH', 'BLOCK', 'CROUCH_BLOCK'].includes(def.state);
-    const blocked = canGuard && holdingBack && (
-      (level === 'MID') ||
-      (level === 'LOW' && defInp.down) ||
-      (level === 'HIGH' && !defInp.down)
-    );
+    knockback: number,
+    unblockable = false
+  ): void {
+    if (this.phase !== 'FIGHT' || def.invulnTimer > 0 || def.state === 'DOWN') return;
 
-    if (blocked) {
-      def.hp = Math.max(1, def.hp - Math.max(1, Math.round(dmg * 0.18)));
-      this.setState(def, defInp.down ? 'CROUCH_BLOCK' : 'BLOCK', 11);
-      def.vx = atk.facing * 2.4;
-      this.hitstop = 3;
-      nesAudio.playSfx('block');
+    const isGuarding = !unblockable && (def.state === 'BLOCK' || def.state === 'CROUCH_BLOCK');
+    if (isGuarding) {
+      const chip = Math.max(1, Math.floor(dmg * 0.2));
+      def.hp = Math.max(1, def.hp - chip);
+      def.vx = att.facing * 55;
+      def.meter = Math.min(100, def.meter + 6);
+      att.meter = Math.min(100, att.meter + 5);
+      sfx.block();
+      this.showFloatingText(def.x, def.y - 42, '格挡', '#93c5fd');
       return;
     }
 
     def.hp = Math.max(0, def.hp - dmg);
-    def.stun += heavy ? 32 : 18;
-    atk.combo++; atk.comboTimer = 70;
+    def.flashTimer = 0.10;
+    att.meter = Math.min(100, att.meter + (heavy ? 16 : 10));
+    def.meter = Math.min(100, def.meter + 9);
+    att.combo += 1;
+    att.comboTimer = 1.1;
+
+    this.hitstopTimer = heavy ? 0.065 : 0.035;
+    if (heavy) this.cameras.main.shake(110, 0.009);
+    sfx.hit(heavy);
+
+    // 击中火花
+    const sparkX = (att.x + def.x) * 0.5;
+    const sparkY = def.y - 30;
+    const sp = this.add.star(sparkX, sparkY, 5, 4, heavy ? 13 : 8, heavy ? 0xffd166 : 0xffffff).setDepth(28);
+    this.tweens.add({ targets: sp, alpha: 0, scale: 1.5, duration: 130, onComplete: () => sp.destroy() });
+    this.showFloatingText(def.x, def.y - 52, `-${dmg}`, heavy ? '#fb923c' : '#fef08a');
 
     if (def.hp <= 0) {
-      this.setState(def, 'DOWN', 99);
-      def.vx = atk.facing * 4.5; def.vy = -5.2;
-      this.slowMo = 40;
-      this.roundOverTimer = 110;
-      this.txtBanner.setText(`K.O.! ${atk.cfg.cnName} 胜出`).setVisible(true);
-      this.bannerFrames = 110;
-      nesAudio.playSfx('ko');
-    } else if (def.stun >= 100 && def.state !== 'DIZZY') {
-      // 原版连击眩晕（Dizzy）
-      this.setState(def, 'DIZZY', 95);
-      def.vx = atk.facing * 2.2;
-      this.txtBanner.setText('DIZZY!').setVisible(true);
-      this.bannerFrames = 55;
-      nesAudio.playSfx('heavy');
+      this.triggerKo(att, def);
+      return;
+    }
+
+    if (heavy && dmg >= 10) {
+      this.setState(def, 'DOWN', 0.58);
+      def.vx = att.facing * Math.max(knockback, 125);
+      def.vy = -155;
+      def.invulnTimer = 0.48;
     } else {
-      this.setState(def, heavy ? 'DOWN' : 'HIT', heavy ? 24 : 13);
-      def.vx = atk.facing * (heavy ? 4.6 : 2.8);
-      if (heavy) def.vy = -4.2;
-      nesAudio.playSfx(heavy ? 'heavy' : 'hit');
+      this.setState(def, 'HIT', heavy ? 0.28 : 0.18);
+      def.vx = att.facing * knockback;
     }
-
-    this.hitstop = heavy ? 6 : 4;
-    this.cameras.main.shake(heavy ? 150 : 75, heavy ? 0.014 : 0.006);
   }
 
-  private computeAI(ai: Fighter, target: Fighter) {
-    const out = { left: false, right: false, up: false, down: false, punch: false, kick: false, sp: false, dash: false };
-    if (this.aiCd > 0) this.aiCd--;
-    if (this.energyBall && this.energyBall.y >= FLOOR_Y - 20) {
-      if (this.energyBall.x < ai.x - 10) out.left = true;
-      else if (this.energyBall.x > ai.x + 10) out.right = true;
-      return out;
-    }
-    const dx = target.x - ai.x, dist = Math.abs(dx);
-    if (dist > 42) {
-      if (dx > 0) out.right = true; else out.left = true;
-      if (dist > 60 && dist < 135 && this.aiCd === 0 && Math.random() < 0.025) { out.sp = true; this.aiCd = 70; }
-    } else if (this.aiCd === 0) {
-      const r = Math.random();
-      if (r < 0.05) { out.punch = true; this.aiCd = 20; }
-      else if (r < 0.09) { out.kick = true; out.down = Math.random() < 0.35; this.aiCd = 28; }
-      else if (r < 0.11) { out.sp = true; this.aiCd = 65; }
-    }
-    return out;
+  private triggerKo(winner: FighterRuntime, loser: FighterRuntime): void {
+    this.phase = 'KO';
+    this.phaseTimer = 1.9;
+    winner.roundsWon += 1;
+    this.setState(winner, 'WIN', 2.0);
+    this.setState(loser, 'LOSE', 2.0);
+    loser.vx = winner.facing * 120;
+    loser.vy = -175;
+    sfx.ko();
+    this.cameras.main.shake(260, 0.014);
+    this.showBanner('K.O.!', '#ff4d6d');
+    this.updatePips();
   }
 
-  private syncVisuals() {
+  private resetRound(): void {
+    this.projectiles.forEach((p) => p.obj.destroy());
+    this.projectiles = [];
+    this.roundNum += 1;
+    this.roundTimer = ROUND_TIME;
+
+    for (const [f, x, face] of [[this.p1, 118, 1], [this.p2, 308, -1]] as Array<[FighterRuntime, number, 1 | -1]>) {
+      f.x = x; f.y = FLOOR_Y; f.vx = 0; f.vy = 0; f.facing = face;
+      f.hp = f.maxHp; f.trailHp = f.maxHp; f.invulnTimer = 0; f.combo = 0;
+      this.setState(f, 'IDLE', 0.2);
+    }
+    this.phase = 'INTRO';
+    this.phaseTimer = 1.15;
+    this.showBanner(`ROUND ${this.roundNum}`, '#ffd166');
+    sfx.roundStart();
+  }
+
+  private updatePips(): void {
+    this.p1Pips.forEach((p, i) => p.setFillStyle(i < this.p1.roundsWon ? 0x38bdf8 : 0x1e293b));
+    this.p2Pips.forEach((p, i) => p.setFillStyle(i < this.p2.roundsWon ? 0xf87171 : 0x1e293b));
+  }
+
+  private updateFighterLogic(f: FighterRuntime, foe: FighterRuntime, inp: InputSnap, dt: number): void {
+    if (f.invulnTimer > 0) f.invulnTimer -= dt;
+    if (f.flashTimer > 0) f.flashTimer -= dt;
+    if (f.comboTimer > 0) {
+      f.comboTimer -= dt;
+      if (f.comboTimer <= 0) f.combo = 0;
+    }
+
+    const onGround = f.y >= FLOOR_Y - 0.5;
+    const lockStates: FState[] = [
+      'PUNCH_FAR', 'PUNCH_CLOSE', 'KICK_FAR', 'KICK_CLOSE',
+      'CROUCH_PUNCH', 'CROUCH_KICK', 'JUMP_ATK',
+      'SPECIAL_1', 'SPECIAL_2', 'SUPER', 'HIT', 'DIZZY', 'DOWN', 'GETUP', 'WIN', 'LOSE',
+    ];
+    const locked = lockStates.includes(f.state);
+
+    if (this.phase === 'FIGHT') {
+      if (!locked) {
+        f.facing = foe.x >= f.x ? 1 : -1;
+        const holdingBack = (f.facing === 1 && inp.left) || (f.facing === -1 && inp.right);
+        const holdingFwd = (f.facing === 1 && inp.right) || (f.facing === -1 && inp.left);
+        const dist = Math.abs(foe.x - f.x);
+
+        // 双击前跑检测
+        if (holdingFwd && f.dashLastDir === 0) {
+          const now = this.time.now;
+          f.dashLastDir = f.facing;
+          if (now - f.dashLastTap < 230) {
+            f.dashLastTap = -999;
+          } else {
+            f.dashLastTap = now;
+          }
+        } else if (!holdingFwd) {
+          f.dashLastDir = 0;
+        }
+
+        // 出招判定
+        if (inp.sp1Just) {
+          if (f.meter >= 100) this.startSkill(f, 'super');
+          else if (inp.down || holdingFwd) this.startSkill(f, 'special_2');
+          else this.startSkill(f, 'special_1');
+        } else if (inp.sp2Just) {
+          this.startSkill(f, 'special_2');
+        } else if (inp.punchJust) {
+          if (!onGround) this.setState(f, 'JUMP_ATK', 0.28);
+          else if (inp.down) this.setState(f, 'CROUCH_PUNCH', 0.20);
+          else if (holdingFwd && dist < 38) this.startSkill(f, 'special_2');
+          else this.setState(f, dist < 42 ? 'PUNCH_CLOSE' : 'PUNCH_FAR', 0.21);
+          sfx.whiff();
+        } else if (inp.kickJust) {
+          if (!onGround) this.setState(f, 'JUMP_ATK', 0.30);
+          else if (inp.down) this.setState(f, 'CROUCH_KICK', 0.26);
+          else this.setState(f, dist < 44 ? 'KICK_CLOSE' : 'KICK_FAR', 0.26);
+          sfx.whiff();
+        } else if (onGround) {
+          if (inp.up) {
+            f.vy = f.cfg.jumpVy;
+            f.vx = (inp.right ? 1 : inp.left ? -1 : 0) * f.cfg.walkSpeed * 1.15;
+            this.setState(f, 'JUMP', 0.6);
+            sfx.jump();
+          } else if (inp.down) {
+            f.vx = 0;
+            this.setState(f, holdingBack ? 'CROUCH_BLOCK' : 'CROUCH', 0.2);
+          } else if (holdingBack && foe.state !== 'IDLE' && dist < 130) {
+            f.vx = -f.facing * f.cfg.walkSpeed * 0.45;
+            this.setState(f, 'BLOCK', 0.2);
+          } else if (inp.left || inp.right) {
+            const moveDir = inp.right ? 1 : -1;
+            const fast = holdingFwd && f.dashLastTap === -999;
+            f.vx = moveDir * (fast ? f.cfg.runSpeed : f.cfg.walkSpeed);
+            f.state = fast ? 'RUN' : 'WALK';
+          } else {
+            f.vx = 0;
+            f.state = 'IDLE';
+          }
+        }
+      } else {
+        f.stateTimer += dt;
+        // 攻击判定帧触发
+        const dist = Math.abs(foe.x - f.x);
+        const yDiff = Math.abs(foe.y - f.y);
+        if (!f.hitDone && f.stateTimer >= f.stateTotal * 0.35) {
+          if (f.state === 'PUNCH_FAR' || f.state === 'PUNCH_CLOSE' || f.state === 'CROUCH_PUNCH') {
+            f.hitDone = true;
+            if (dist <= 52 && yDiff <= 38) this.applyHit(f, foe, 7, false, 68);
+          } else if (f.state === 'KICK_FAR' || f.state === 'KICK_CLOSE') {
+            f.hitDone = true;
+            if (dist <= 58 && yDiff <= 40) this.applyHit(f, foe, 10, true, 92);
+          } else if (f.state === 'CROUCH_KICK') {
+            f.hitDone = true;
+            if (dist <= 58 && yDiff <= 32) this.applyHit(f, foe, 10, true, 98);
+          } else if (f.state === 'JUMP_ATK') {
+            f.hitDone = true;
+            if (dist <= 56 && yDiff <= 48) this.applyHit(f, foe, 9, false, 80);
+          } else if ((f.state === 'SPECIAL_1' || f.state === 'SPECIAL_2' || f.state === 'SUPER') && f.activeSkill) {
+            const sk = f.activeSkill;
+            f.hitDone = true;
+            if (sk.type === 'projectile') {
+              this.spawnFxProjectile(f, sk);
+            } else if (sk.type === 'ground_wave') {
+              this.spawnGroundWave(f, foe, sk);
+            } else if (sk.type === 'grab') {
+              if (dist <= (sk.range ?? 42) + 12 && yDiff <= 36) {
+                this.applyHit(f, foe, sk.dmg, true, 160, true);
+              }
+            }
+          }
+        }
+
+        // 突进 / 升龙持续碰撞检测
+        if ((f.state === 'SPECIAL_1' || f.state === 'SPECIAL_2' || f.state === 'SUPER') && f.activeSkill) {
+          const sk = f.activeSkill;
+          if (!f.hitDone && (sk.type === 'dash_strike' || sk.type === 'anti_air') && dist <= 48 && yDiff <= 48 && foe.invulnTimer <= 0) {
+            f.hitDone = true;
+            this.applyHit(f, foe, sk.dmg, true, 125);
+            f.vx *= 0.35;
+          }
+        }
+
+        if (f.stateTimer >= f.stateTotal) {
+          if (f.state === 'DOWN') {
+            this.setState(f, 'GETUP', 0.22);
+            f.invulnTimer = 0.26;
+          } else if (f.state !== 'WIN' && f.state !== 'LOSE') {
+            this.setState(f, onGround ? 'IDLE' : 'JUMP', 0.2);
+          }
+        }
+      }
+    }
+
+    // 物理积分与地面边界
+    if (!onGround || f.vy < 0) {
+      f.vy += GRAVITY * dt;
+    }
+    f.x += f.vx * dt;
+    f.y += f.vy * dt;
+    if (f.y >= FLOOR_Y) {
+      f.y = FLOOR_Y;
+      f.vy = 0;
+      if (f.state === 'JUMP' || f.state === 'JUMP_ATK') {
+        this.setState(f, 'IDLE', 0.15);
+      }
+    }
+    if (f.state === 'HIT' || f.state === 'DOWN' || f.state === 'WIN' || f.state === 'LOSE') {
+      f.vx *= Math.pow(0.08, dt);
+    }
+    f.x = Phaser.Math.Clamp(f.x, LEFT_WALL, RIGHT_WALL);
+  }
+
+  private updateProjectiles(dt: number): void {
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const p = this.projectiles[i];
+      p.life -= dt;
+      p.x += p.vx * dt;
+      (p.obj as Phaser.GameObjects.Components.Transform).setPosition(p.x, p.y);
+
+      const att = p.owner === 1 ? this.p1 : this.p2;
+      const foe = p.owner === 1 ? this.p2 : this.p1;
+      const hit = Math.abs(foe.x - p.x) <= p.radius + 14 && Math.abs(foe.y - 26 - p.y) <= p.radius + 26;
+
+      if (hit && foe.invulnTimer <= 0 && this.phase === 'FIGHT') {
+        this.applyHit(att, foe, p.dmg, true, 105);
+        p.obj.destroy();
+        this.projectiles.splice(i, 1);
+      } else if (p.life <= 0 || p.x < -30 || p.x > STAGE_W + 30) {
+        p.obj.destroy();
+        this.projectiles.splice(i, 1);
+      }
+    }
+  }
+
+  private syncVisuals(dt: number): void {
     for (const f of [this.p1, this.p2]) {
       f.sprite.setPosition(Math.round(f.x), Math.round(f.y));
-      f.sprite.setFlipX(f.facing < 0);
-      f.sprite.setTint(f.state === 'DIZZY' ? 0xfef08a : (f.hasBall ? 0x99f6e4 : 0xffffff));
+      f.sprite.setFlipX(f.facing === -1);
+      f.shadow.setPosition(Math.round(f.x), FLOOR_Y - 1);
+      const airRatio = Math.max(0.45, 1 - (FLOOR_Y - f.y) / 140);
+      f.shadow.setScale(airRatio, 1);
 
-      const a = f.cfg.anims;
-      const map: Record<FState, number[]> = {
-        IDLE: a.idle, WALK: a.walk, RUN: a.run, CROUCH: a.crouch, JUMP: a.jump,
-        PUNCH_FAR: a.punchFar, PUNCH_CLOSE: a.punchClose, KICK_FAR: a.kickFar, KICK_CLOSE: a.kickClose,
-        CROUCH_PUNCH: a.crouchPunch, CROUCH_KICK: a.crouchKick, JUMP_ATK: a.jumpAttack,
-        SPECIAL: a.special, BLOCK: a.block, CROUCH_BLOCK: a.crouchBlock,
-        HIT: a.hit, DIZZY: a.dizzy, DOWN: a.down,
-      };
-      const arr = map[f.state] ?? a.idle;
-      let idx = 0;
-      if (['IDLE', 'WALK', 'RUN', 'DIZZY', 'JUMP'].includes(f.state)) {
-        const ms = f.state === 'RUN' ? 75 : (f.state === 'WALK' ? 115 : 220);
-        idx = Math.floor(this.time.now / ms) % arr.length;
-      } else {
-        // 攻击/受击动作按进度依次播放 前摇 -> 判定 -> 收招
-        const progress = 1 - f.stateFrame / f.stateTotal;
-        idx = Math.min(arr.length - 1, Math.floor(progress * arr.length));
+      if (f.flashTimer > 0) f.sprite.setTintFill(0xffffff);
+      else if (f.state === 'SUPER') f.sprite.setTint(0xfff08a);
+      else f.sprite.clearTint();
+
+      const animKey = resolveAnimKey(f.cfg, f.state);
+      if (this.anims.exists(animKey)) {
+        f.sprite.play(animKey, true);
       }
-      f.sprite.setFrame(Math.min(f.frameCount - 1, arr[idx]));
+
+      // 延迟残血黄条平滑追赶
+      f.trailHp = Phaser.Math.Linear(f.trailHp, f.hp, Math.min(1, dt * 6));
     }
 
-    const midX = (this.p1.x + this.p2.x) / 2;
-    this.cameras.main.scrollX = Phaser.Math.Linear(this.cameras.main.scrollX, Phaser.Math.Clamp(midX - 128, 0, WORLD_W - 256), 0.14);
+    this.p1HpBar.width = Math.max(0, 158 * (this.p1.hp / this.p1.maxHp));
+    this.p1TrailBar.width = Math.max(this.p1HpBar.width, 158 * (this.p1.trailHp / this.p1.maxHp));
+    this.p2HpBar.width = Math.max(0, 158 * (this.p2.hp / this.p2.maxHp));
+    this.p2TrailBar.width = Math.max(this.p2HpBar.width, 158 * (this.p2.trailHp / this.p2.maxHp));
 
-    const g = this.hudGfx;
-    g.clear();
-    const bw = 96, bh = 8, y = 10;
-    g.fillStyle(0x220a10).fillRect(10, y, bw, bh);
-    g.fillStyle(0xfcee0a).fillRect(10 + bw * (1 - this.p1.trailHp / this.p1.maxHp), y, bw * (this.p1.trailHp / this.p1.maxHp), bh);
-    g.fillStyle(0x00ff9d).fillRect(10 + bw * (1 - this.p1.hp / this.p1.maxHp), y, bw * (this.p1.hp / this.p1.maxHp), bh);
-    g.lineStyle(1, 0xffffff).strokeRect(10, y, bw, bh);
+    this.p1MeterBar.width = 122 * (this.p1.meter / 100);
+    this.p2MeterBar.width = 122 * (this.p2.meter / 100);
+    this.p1MeterBar.setFillStyle(this.p1.meter >= 100 ? 0xfacc15 : 0x38bdf8);
+    this.p2MeterBar.setFillStyle(this.p2.meter >= 100 ? 0xfacc15 : 0xf472b6);
 
-    g.fillStyle(0x220a10).fillRect(246 - bw, y, bw, bh);
-    g.fillStyle(0xfcee0a).fillRect(246 - bw, y, bw * (this.p2.trailHp / this.p2.maxHp), bh);
-    g.fillStyle(0xff2a55).fillRect(246 - bw, y, bw * (this.p2.hp / this.p2.maxHp), bh);
-    g.lineStyle(1, 0xffffff).strokeRect(246 - bw, y, bw, bh);
-
-    this.txtCombo.setText(this.p1.combo >= 2 ? `${this.p1.combo} HITS!` : '');
+    this.timerTxt.setText(String(Math.max(0, Math.ceil(this.roundTimer))).padStart(2, '0'));
+    this.combo1Txt.setText(this.p1.combo >= 2 ? `${this.p1.combo} 连击!` : '');
+    this.combo2Txt.setText(this.p2.combo >= 2 ? `${this.p2.combo} 连击!` : '');
   }
 
-  private toggleFrameInspector() {
-    if (this.debugGroup) { this.debugGroup.destroy(); this.debugGroup = undefined; return; }
-    const c = this.add.container(0, 0).setScrollFactor(0).setDepth(100);
-    c.add(this.add.rectangle(128, 120, 250, 210, 0x050814, 0.92).setStrokeStyle(1, 0x00f3ff));
-    const maxShow = Math.min(this.p1.frameCount, 30);
-    for (let i = 0; i < maxShow; i++) {
-      const sx = 24 + (i % 6) * 40, sy = 56 + Math.floor(i / 6) * 38;
-      c.add(this.add.image(sx, sy, this.p1.texKey, i).setOrigin(0.5, 1).setScale(0.65));
-      c.add(this.add.text(sx, sy + 2, String(i), { fontSize: '7px', color: '#fcee0a', fontFamily: 'Consolas' }).setOrigin(0.5, 0));
+  update(_time: number, deltaMs: number): void {
+    const dt = Math.min(0.05, deltaMs / 1000);
+    if (Phaser.Input.Keyboard.JustDown(this.escKey)) {
+      this.scene.start('SelectScene');
+      return;
     }
-    this.debugGroup = c;
+
+    if (this.hitstopTimer > 0) {
+      this.hitstopTimer -= dt;
+      return;
+    }
+
+    if (this.phase === 'INTRO') {
+      this.phaseTimer -= dt;
+      if (this.phaseTimer <= 0.45 && this.bannerTxt.text !== 'FIGHT!') {
+        this.showBanner('FIGHT!', '#22c55e');
+      }
+      if (this.phaseTimer <= 0) {
+        this.phase = 'FIGHT';
+        this.bannerTxt.setText('');
+      }
+      this.syncVisuals(dt);
+      return;
+    }
+
+    if (this.phase === 'FIGHT') {
+      this.roundTimer -= dt;
+      if (this.roundTimer <= 0) {
+        this.roundTimer = 0;
+        if (this.p1.hp >= this.p2.hp) this.triggerKo(this.p1, this.p2);
+        else this.triggerKo(this.p2, this.p1);
+      }
+
+      const i1 = this.readP1Input();
+      const i2 = this.initData.twoPlayer ? this.readP2HumanInput() : this.readAiInput(this.p2, this.p1, dt);
+
+      this.updateFighterLogic(this.p1, this.p2, i1, dt);
+      this.updateFighterLogic(this.p2, this.p1, i2, dt);
+
+      // 角色推开避免重叠
+      const minGap = 24;
+      const dx = this.p2.x - this.p1.x;
+      if (Math.abs(dx) < minGap && Math.abs(this.p1.y - this.p2.y) < 36) {
+        const push = (minGap - Math.abs(dx)) * 0.5 * (dx >= 0 ? 1 : -1);
+        this.p1.x = Phaser.Math.Clamp(this.p1.x - push, LEFT_WALL, RIGHT_WALL);
+        this.p2.x = Phaser.Math.Clamp(this.p2.x + push, LEFT_WALL, RIGHT_WALL);
+      }
+
+      this.updateProjectiles(dt);
+      this.syncVisuals(dt);
+      return;
+    }
+
+    if (this.phase === 'KO') {
+      this.phaseTimer -= dt;
+      this.updateFighterLogic(this.p1, this.p2, { left: false, right: false, up: false, down: false, punchJust: false, kickJust: false, sp1Just: false, sp2Just: false }, dt);
+      this.updateFighterLogic(this.p2, this.p1, { left: false, right: false, up: false, down: false, punchJust: false, kickJust: false, sp1Just: false, sp2Just: false }, dt);
+      this.syncVisuals(dt);
+
+      if (this.phaseTimer <= 0) {
+        if (this.p1.roundsWon >= 2 || this.p2.roundsWon >= 2) {
+          this.phase = 'MATCH_END';
+          const champ = this.p1.roundsWon >= 2 ? this.p1.cfg.displayName : this.p2.cfg.displayName;
+          this.showBanner(`${champ} 获胜!`, '#ffd166');
+          const retry = this.add.text(165, 138, '再来一局', {
+            fontFamily: 'monospace', fontSize: '10px', color: '#fff',
+            backgroundColor: '#ef4444', padding: { x: 8, y: 4 },
+          }).setOrigin(0.5).setDepth(50).setInteractive({ useHandCursor: true });
+          retry.on('pointerdown', () => this.scene.restart(this.initData));
+
+          const sel = this.add.text(262, 138, '返回选人', {
+            fontFamily: 'monospace', fontSize: '10px', color: '#fff',
+            backgroundColor: '#2563eb', padding: { x: 8, y: 4 },
+          }).setOrigin(0.5).setDepth(50).setInteractive({ useHandCursor: true });
+          sel.on('pointerdown', () => this.scene.start('SelectScene'));
+        } else {
+          this.resetRound();
+        }
+      }
+      return;
+    }
+
+    if (this.phase === 'MATCH_END') {
+      this.syncVisuals(dt);
+    }
   }
 }

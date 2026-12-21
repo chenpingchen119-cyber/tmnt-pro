@@ -1,128 +1,290 @@
 import Phaser from 'phaser';
-import { ROSTER } from '../data/RosterData';
-import { buildTransparentSpriteSheet, extractStageBackgrounds } from '../graphics/SpriteSlicer';
-import { generateAllPixelAssets } from '../graphics/PixelFactory';
-import { nesAudio } from '../audio/NESAudio';
-import { onlineManager } from '../net/OnlineManager';
+import { sfx } from '../audio/Sfx';
+import { GAME_REGISTRY } from './BootScene';
+import type { FighterConfig, FightInitData, StageConfig } from '../types';
+import { resolveAnimKey } from '../utils/SpriteLoader';
+
+const COLS = 9;
+const CELL_W = 24;
+const CELL_H = 22;
+const GAP = 2;
 
 export class SelectScene extends Phaser.Scene {
+  private roster: FighterConfig[] = [];
+  private stages: StageConfig[] = [];
   private p1Idx = 0;
-  private p2Idx = 6;
+  private p2Idx = 1;
   private stageIdx = 0;
-  private stageCount = 1;
-  private frameCounts: Record<string, number> = {};
+  private twoPlayer = false;
+  private difficulty: 0 | 1 | 2 = 1;
+  private pickingP2 = false;
 
-  private cards: Phaser.GameObjects.Rectangle[] = [];
-  private txtP1!: Phaser.GameObjects.Text;
-  private txtP2!: Phaser.GameObjects.Text;
-  private txtStage!: Phaser.GameObjects.Text;
-  private previewP1!: Phaser.GameObjects.Sprite;
-  private previewP2!: Phaser.GameObjects.Sprite;
+  private p1Preview!: Phaser.GameObjects.Sprite;
+  private p2Preview!: Phaser.GameObjects.Sprite;
+  private p1NameTxt!: Phaser.GameObjects.Text;
+  private p2NameTxt!: Phaser.GameObjects.Text;
+  private p1SkillTxt!: Phaser.GameObjects.Text;
+  private p2SkillTxt!: Phaser.GameObjects.Text;
+  private stageTxt!: Phaser.GameObjects.Text;
+  private modeTxt!: Phaser.GameObjects.Text;
+  private diffTxt!: Phaser.GameObjects.Text;
+  private p1Cursor!: Phaser.GameObjects.Rectangle;
+  private p2Cursor!: Phaser.GameObjects.Rectangle;
+  private cellPositions: Array<{ x: number; y: number }> = [];
+  private untaggedNote!: Phaser.GameObjects.Text;
+
+  private keys!: {
+    left: Phaser.Input.Keyboard.Key;
+    right: Phaser.Input.Keyboard.Key;
+    up: Phaser.Input.Keyboard.Key;
+    down: Phaser.Input.Keyboard.Key;
+    enter: Phaser.Input.Keyboard.Key;
+    j: Phaser.Input.Keyboard.Key;
+    space: Phaser.Input.Keyboard.Key;
+    q: Phaser.Input.Keyboard.Key;
+    e: Phaser.Input.Keyboard.Key;
+  };
 
   constructor() {
     super('SelectScene');
   }
 
-  preload() {
-    for (const r of ROSTER) {
-      if (!this.textures.exists(`${r.key}_raw`)) this.load.image(`${r.key}_raw`, r.file);
-    }
-    if (!this.textures.exists('stages_raw')) this.load.image('stages_raw', 'assets/stages.gif');
-    if (!this.textures.exists('splinter_raw')) this.load.image('splinter_raw', 'assets/splinter.gif');
-  }
+  create(): void {
+    this.cameras.main.setBackgroundColor('#090d1a');
+    this.roster = this.registry.get(GAME_REGISTRY.ROSTER) ?? [];
+    this.stages = this.registry.get(GAME_REGISTRY.STAGES) ?? [];
+    if (this.roster.length === 0) return;
 
-  create() {
-    generateAllPixelAssets(this);
-    for (const r of ROSTER) {
-      const rects = buildTransparentSpriteSheet(this, `${r.key}_raw`, `${r.key}_nes`);
-      this.frameCounts[r.key] = rects.length;
-    }
-    buildTransparentSpriteSheet(this, 'splinter_raw', 'splinter_nes', 10, 10, 64, 64);
-    this.stageCount = extractStageBackgrounds(this, 'stages_raw', 'stages_nes').length;
+    const leoIdx = this.roster.findIndex((r) => r.key === 'leo');
+    const shredIdx = this.roster.findIndex((r) => r.key === 'shredder');
+    if (leoIdx >= 0) this.p1Idx = leoIdx;
+    if (shredIdx >= 0) this.p2Idx = shredIdx;
+    else this.p2Idx = Math.min(1, this.roster.length - 1);
+    this.pickingP2 = false;
 
-    this.add.rectangle(128, 120, 256, 240, 0x090d1a);
-    this.add.text(128, 13, 'TMNT: TOURNAMENT FIGHTERS', {
-      fontSize: '10px', color: '#fcee0a', fontStyle: 'bold', fontFamily: 'Consolas',
+    // 像素网格背景装饰
+    const g = this.add.graphics();
+    g.fillStyle(0x111a33, 1);
+    g.fillRect(0, 0, 426, 240);
+    g.lineStyle(1, 0x1e2c52, 0.7);
+    for (let x = 0; x <= 426; x += 24) g.lineBetween(x, 0, x, 240);
+    for (let y = 0; y <= 240; y += 24) g.lineBetween(0, y, 426, y);
+
+    // 顶部标题
+    this.add.text(213, 12, '激龟快打 PRO · 全明星选人', {
+      fontFamily: 'monospace',
+      fontSize: '12px',
+      fontStyle: 'bold',
+      color: '#ffd166',
+      stroke: '#000',
+      strokeThickness: 2,
     }).setOrigin(0.5);
 
-    this.cards = [];
-    ROSTER.forEach((r, i) => {
-      const col = i % 4;
-      const row = Math.floor(i / 4);
-      const cx = row === 0 ? 38 + col * 60 : 68 + col * 60;
-      const cy = 50 + row * 46;
+    // 左右预览区
+    this.add.rectangle(49, 86, 86, 118, 0x0b1224, 0.9).setStrokeStyle(1, 0x38bdf8);
+    this.add.rectangle(377, 86, 86, 118, 0x0b1224, 0.9).setStrokeStyle(1, 0xf87171);
 
-      const box = this.add.rectangle(cx, cy, 48, 36, 0x162038).setStrokeStyle(2, 0x334155).setInteractive({ useHandCursor: true });
+    this.add.text(49, 34, 'P1', { fontFamily: 'monospace', fontSize: '10px', color: '#38bdf8', fontStyle: 'bold' }).setOrigin(0.5);
+    this.add.text(377, 34, 'P2 / CPU', { fontFamily: 'monospace', fontSize: '10px', color: '#f87171', fontStyle: 'bold' }).setOrigin(0.5);
+
+    this.p1Preview = this.add.sprite(49, 106, this.roster[this.p1Idx].key, this.textures.exists(this.roster[this.p1Idx].key) ? '0' : undefined).setOrigin(0.5, 1);
+    this.p2Preview = this.add.sprite(377, 106, this.roster[this.p2Idx].key, this.textures.exists(this.roster[this.p2Idx].key) ? '0' : undefined).setOrigin(0.5, 1).setFlipX(true);
+
+    this.p1NameTxt = this.add.text(49, 117, '', { fontFamily: 'monospace', fontSize: '9px', color: '#fff' }).setOrigin(0.5);
+    this.p2NameTxt = this.add.text(377, 117, '', { fontFamily: 'monospace', fontSize: '9px', color: '#fff' }).setOrigin(0.5);
+    this.p1SkillTxt = this.add.text(49, 132, '', { fontFamily: 'monospace', fontSize: '7px', color: '#93c5fd', align: 'center' }).setOrigin(0.5);
+    this.p2SkillTxt = this.add.text(377, 132, '', { fontFamily: 'monospace', fontSize: '7px', color: '#fca5a5', align: 'center' }).setOrigin(0.5);
+
+    // 中间选人网格
+    const rows = Math.ceil(this.roster.length / COLS);
+    const gridW = COLS * CELL_W + (COLS - 1) * GAP;
+    const startX = Math.floor((426 - gridW) / 2);
+    const startY = rows >= 4 ? 32 : 42;
+
+    this.cellPositions = [];
+    this.roster.forEach((cfg, idx) => {
+      const col = idx % COLS;
+      const row = Math.floor(idx / COLS);
+      const x = startX + col * (CELL_W + GAP) + CELL_W / 2;
+      const y = startY + row * (CELL_H + GAP) + CELL_H / 2;
+      this.cellPositions.push({ x, y });
+
+      const box = this.add.rectangle(x, y, CELL_W, CELL_H, 0x0f172a, 0.95)
+        .setStrokeStyle(1, cfg.color, 0.75)
+        .setInteractive({ useHandCursor: true });
+
+      const shortName = cfg.displayName.replace(/\(.*\)/, '').slice(0, 2);
+      const mini = this.add.sprite(x, y + 9, cfg.key, '0').setOrigin(0.5, 1);
+      mini.setScale(Math.min(0.32, 16 / Math.max(24, cfg.manifest.height)));
+
+      this.add.text(x, y + 9, shortName, {
+        fontFamily: 'monospace',
+        fontSize: '6px',
+        color: '#e2e8f0',
+        stroke: '#000',
+        strokeThickness: 1,
+      }).setOrigin(0.5, 1).setAlpha(0.88);
+
       box.on('pointerdown', () => {
-        if (onlineManager.role === 'p2') this.p2Idx = i;
-        else this.p1Idx = i;
-        nesAudio.playSfx('select');
-        this.refreshSelection();
+        sfx.unlock();
+        if (!this.pickingP2) {
+          this.p1Idx = idx;
+          sfx.cursor();
+        } else {
+          this.p2Idx = idx;
+          sfx.cursor();
+        }
+        this.refreshUI();
       });
-      this.cards.push(box);
-
-      const idleFrame = Math.min(this.frameCounts[r.key] - 1, r.anims.idle[0]);
-      this.add.sprite(cx, cy + 13, `${r.key}_nes`, idleFrame).setOrigin(0.5, 1).setScale(0.72);
-      this.add.text(cx, cy + 18, r.cnName, { fontSize: '7px', color: '#e2e8f0', fontFamily: 'Consolas' }).setOrigin(0.5);
     });
 
-    this.previewP1 = this.add.sprite(48, 190, 'leo_nes', 6).setOrigin(0.5, 1);
-    this.previewP2 = this.add.sprite(208, 190, 'shredder_nes', 13).setOrigin(0.5, 1).setFlipX(true);
+    this.p1Cursor = this.add.rectangle(0, 0, CELL_W + 2, CELL_H + 2).setStrokeStyle(2, 0x38bdf8).setFillStyle(0, 0);
+    this.p2Cursor = this.add.rectangle(0, 0, CELL_W + 2, CELL_H + 2).setStrokeStyle(2, 0xf87171).setFillStyle(0, 0);
 
-    // 可点击开战按钮（手机端直接点这里开打）
-    const fightBtn = this.add.rectangle(128, 174, 68, 22, 0xff2a55).setStrokeStyle(2, 0xfcee0a).setInteractive({ useHandCursor: true });
-    this.add.text(128, 174, 'FIGHT!', { fontSize: '11px', color: '#ffffff', fontStyle: 'bold', fontFamily: 'Consolas' }).setOrigin(0.5);
-
-    this.txtP1 = this.add.text(48, 197, '', { fontSize: '8px', color: '#38bdf8', fontFamily: 'Consolas' }).setOrigin(0.5);
-    this.txtP2 = this.add.text(208, 197, '', { fontSize: '8px', color: '#f43f5e', fontFamily: 'Consolas' }).setOrigin(0.5);
-
-    this.txtStage = this.add.text(128, 214, '', { fontSize: '8px', color: '#00ff9d', fontFamily: 'Consolas' })
-      .setOrigin(0.5).setInteractive({ useHandCursor: true });
-    this.txtStage.on('pointerdown', () => {
-      this.stageIdx = (this.stageIdx + 1) % Math.max(1, this.stageCount);
-      nesAudio.playSfx('select');
-      this.refreshSelection();
-    });
-
-    this.add.text(128, 230, '点头像选人 · 点场景换图 · 点FIGHT开战', { fontSize: '7px', color: '#94a3b8', fontFamily: 'Consolas' }).setOrigin(0.5);
-    this.refreshSelection();
-
-    const startFight = (override?: { p1Idx: number; p2Idx: number; stageIdx: number }) => {
-      const p1 = override ? override.p1Idx : this.p1Idx;
-      const p2 = override ? override.p2Idx : this.p2Idx;
-      const st = override ? override.stageIdx : this.stageIdx;
-      if (!override && onlineManager.role === 'p1') {
-        onlineManager.sendStartMatch(p1, p2, st);
-      }
-      nesAudio.playSfx('confirm');
-      nesAudio.startBgm();
-      this.scene.start('FightScene', { p1Idx: p1, p2Idx: p2, stageIdx: st, stageCount: this.stageCount, frameCounts: this.frameCounts });
+    // 底部控制台（场地 / 模式 / 难度 / 开始）
+    const barY = 176;
+    const mkBtn = (x: number, y: number, w: number, h: number, label: string, col: number, onClick: () => void) => {
+      const r = this.add.rectangle(x, y, w, h, 0x0f172a, 0.95)
+        .setStrokeStyle(1, col)
+        .setInteractive({ useHandCursor: true });
+      const t = this.add.text(x, y, label, {
+        fontFamily: 'monospace',
+        fontSize: '8px',
+        color: '#f8fafc',
+      }).setOrigin(0.5);
+      r.on('pointerdown', () => { sfx.unlock(); onClick(); });
+      return t;
     };
 
-    fightBtn.on('pointerdown', () => startFight());
-    onlineManager.onStartMatch = (data) => startFight(data);
+    this.stageTxt = mkBtn(122, barY, 152, 18, '', 0x34d399, () => {
+      if (this.stages.length > 0) {
+        this.stageIdx = (this.stageIdx + 1) % this.stages.length;
+        sfx.cursor();
+        this.refreshUI();
+      }
+    });
+
+    this.modeTxt = mkBtn(240, barY, 74, 18, '', 0x60a5fa, () => {
+      this.twoPlayer = !this.twoPlayer;
+      sfx.cursor();
+      this.refreshUI();
+    });
+
+    this.diffTxt = mkBtn(314, barY, 64, 18, '', 0xfbbf24, () => {
+      this.difficulty = ((this.difficulty + 1) % 3) as 0 | 1 | 2;
+      sfx.cursor();
+      this.refreshUI();
+    });
+
+    mkBtn(213, 206, 134, 24, '▶  开始战斗  (Enter/J)', 0xef4444, () => this.confirmStep());
+
+    // 切换当前选人目标 P1 / P2
+    mkBtn(49, 158, 72, 16, '点选 P1', 0x38bdf8, () => { this.pickingP2 = false; sfx.cursor(); this.refreshUI(); });
+    mkBtn(377, 158, 72, 16, '点选 P2', 0xf87171, () => { this.pickingP2 = true; sfx.cursor(); this.refreshUI(); });
+
+    this.untaggedNote = this.add.text(213, 230, '', {
+      fontFamily: 'monospace',
+      fontSize: '7px',
+      color: '#94a3b8',
+    }).setOrigin(0.5);
 
     const kb = this.input.keyboard!;
-    kb.on('keydown-A', () => { this.p1Idx = (this.p1Idx + ROSTER.length - 1) % ROSTER.length; nesAudio.playSfx('select'); this.refreshSelection(); });
-    kb.on('keydown-D', () => { this.p1Idx = (this.p1Idx + 1) % ROSTER.length; nesAudio.playSfx('select'); this.refreshSelection(); });
-    kb.on('keydown-Q', () => { this.p2Idx = (this.p2Idx + ROSTER.length - 1) % ROSTER.length; nesAudio.playSfx('select'); this.refreshSelection(); });
-    kb.on('keydown-E', () => { this.p2Idx = (this.p2Idx + 1) % ROSTER.length; nesAudio.playSfx('select'); this.refreshSelection(); });
-    kb.on('keydown-T', () => { this.stageIdx = (this.stageIdx + 1) % Math.max(1, this.stageCount); nesAudio.playSfx('select'); this.refreshSelection(); });
-    kb.on('keydown-J', () => startFight());
-    kb.on('keydown-ENTER', () => startFight());
+    this.keys = {
+      left: kb.addKey(Phaser.Input.Keyboard.KeyCodes.A),
+      right: kb.addKey(Phaser.Input.Keyboard.KeyCodes.D),
+      up: kb.addKey(Phaser.Input.Keyboard.KeyCodes.W),
+      down: kb.addKey(Phaser.Input.Keyboard.KeyCodes.S),
+      enter: kb.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER),
+      j: kb.addKey(Phaser.Input.Keyboard.KeyCodes.J),
+      space: kb.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE),
+      q: kb.addKey(Phaser.Input.Keyboard.KeyCodes.Q),
+      e: kb.addKey(Phaser.Input.Keyboard.KeyCodes.E),
+    };
+    kb.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT).on('down', () => this.moveCursor(-1, 0));
+    kb.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT).on('down', () => this.moveCursor(1, 0));
+    kb.addKey(Phaser.Input.Keyboard.KeyCodes.UP).on('down', () => this.moveCursor(0, -1));
+    kb.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN).on('down', () => this.moveCursor(0, 1));
+
+    this.refreshUI();
   }
 
-  private refreshSelection() {
-    this.cards.forEach((c, i) => {
-      if (i === this.p1Idx) c.setStrokeStyle(2, 0xfcee0a);
-      else if (i === this.p2Idx) c.setStrokeStyle(2, 0xff2a55);
-      else c.setStrokeStyle(1, 0x334155);
-    });
-    const r1 = ROSTER[this.p1Idx], r2 = ROSTER[this.p2Idx];
-    this.previewP1.setTexture(`${r1.key}_nes`, Math.min(this.frameCounts[r1.key] - 1, r1.anims.idle[0]));
-    this.previewP2.setTexture(`${r2.key}_nes`, Math.min(this.frameCounts[r2.key] - 1, r2.anims.idle[0]));
-    this.txtP1.setText(`P1:${r1.cnName}`);
-    this.txtP2.setText(`P2:${r2.cnName}`);
-    this.txtStage.setText(`场景: STAGE ${this.stageIdx + 1}/${this.stageCount} (点此换图)`);
+  private moveCursor(dx: number, dy: number): void {
+    sfx.unlock();
+    const cur = this.pickingP2 ? this.p2Idx : this.p1Idx;
+    let next = cur + dx + dy * COLS;
+    if (next < 0) next = (next + this.roster.length * 4) % this.roster.length;
+    if (next >= this.roster.length) next = next % this.roster.length;
+    if (this.pickingP2) this.p2Idx = next;
+    else this.p1Idx = next;
+    sfx.cursor();
+    this.refreshUI();
+  }
+
+  private confirmStep(): void {
+    sfx.unlock();
+    sfx.confirm();
+    const data: FightInitData = {
+      p1Key: this.roster[this.p1Idx].key,
+      p2Key: this.roster[this.p2Idx].key,
+      stageKey: this.stages[this.stageIdx]?.key ?? '',
+      twoPlayer: this.twoPlayer,
+      difficulty: this.difficulty,
+    };
+    this.scene.start('FightScene', data);
+  }
+
+  private refreshUI(): void {
+    const p1 = this.roster[this.p1Idx];
+    const p2 = this.roster[this.p2Idx];
+    const pos1 = this.cellPositions[this.p1Idx];
+    const pos2 = this.cellPositions[this.p2Idx];
+    if (pos1) this.p1Cursor.setPosition(pos1.x, pos1.y);
+    if (pos2) this.p2Cursor.setPosition(pos2.x, pos2.y);
+
+    if (this.textures.exists(p1.key)) this.p1Preview.setTexture(p1.key, '0').setScale(Math.min(1.05, p1.scale * 1.05));
+    this.p1Preview.play(resolveAnimKey(p1, 'IDLE'), true);
+    this.p1NameTxt.setText(p1.displayName);
+    this.p1SkillTxt.setText(`必:${p1.skills.special_1.name}\n技:${p1.skills.special_2.name}`);
+
+    if (this.textures.exists(p2.key)) this.p2Preview.setTexture(p2.key, '0').setScale(Math.min(1.05, p2.scale * 1.05));
+    this.p2Preview.play(resolveAnimKey(p2, 'IDLE'), true);
+    this.p2NameTxt.setText(p2.displayName);
+    this.p2SkillTxt.setText(`必:${p2.skills.special_1.name}\n技:${p2.skills.special_2.name}`);
+
+    const stName = this.stages[this.stageIdx]?.displayName ?? '默认道场';
+    this.stageTxt.setText(`◀ 场地: ${stName} ▶`);
+    this.modeTxt.setText(this.twoPlayer ? '双人同屏' : '单人 vs AI');
+    this.diffTxt.setText(['简单', '普通', '困难'][this.difficulty]);
+
+    const anyTagged = p1.manifest.tags.length > 0;
+    this.untaggedNote.setText(
+      anyTagged
+        ? '操作: WASD移动 · J拳 · K脚 · L必杀 · U第二技 · Q/E切场地'
+        : '当前角色未打Tag(已启用自动猜帧) · 可在 Aseprite 打Tag后重跑导出脚本精调'
+    );
+  }
+
+  update(): void {
+    if (Phaser.Input.Keyboard.JustDown(this.keys.left)) this.moveCursor(-1, 0);
+    if (Phaser.Input.Keyboard.JustDown(this.keys.right)) this.moveCursor(1, 0);
+    if (Phaser.Input.Keyboard.JustDown(this.keys.up)) this.moveCursor(0, -1);
+    if (Phaser.Input.Keyboard.JustDown(this.keys.down)) this.moveCursor(0, 1);
+    if (Phaser.Input.Keyboard.JustDown(this.keys.q) && this.stages.length > 0) {
+      this.stageIdx = (this.stageIdx - 1 + this.stages.length) % this.stages.length;
+      sfx.cursor();
+      this.refreshUI();
+    }
+    if (Phaser.Input.Keyboard.JustDown(this.keys.e) && this.stages.length > 0) {
+      this.stageIdx = (this.stageIdx + 1) % this.stages.length;
+      sfx.cursor();
+      this.refreshUI();
+    }
+    if (
+      Phaser.Input.Keyboard.JustDown(this.keys.enter) ||
+      Phaser.Input.Keyboard.JustDown(this.keys.j) ||
+      Phaser.Input.Keyboard.JustDown(this.keys.space)
+    ) {
+      this.confirmStep();
+    }
   }
 }
