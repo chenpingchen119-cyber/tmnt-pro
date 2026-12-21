@@ -739,7 +739,7 @@ export class FightScene extends Phaser.Scene {
       const airRatio = Math.max(0.45, 1 - (FLOOR_Y - f.y) / 140);
       f.shadow.setScale(airRatio, 1);
 
-      if (f.flashTimer > 0) f.sprite.setTintFill(0xffffff);
+      if (f.flashTimer > 0) f.sprite.setTintFill();
       else if (f.state === 'SUPER') f.sprite.setTint(0xfff08a);
       else f.sprite.clearTint();
 
