@@ -64,6 +64,9 @@ export interface SkillDef {
   delayMs?: number;
   range?: number;
   jumpVy?: number;
+  hits?: number;        // 多段连击段数（如拉斐尔咬 4 口、莱昂纳多旋风踢 3 段）
+  lifesteal?: number;   // 每次命中吸血回复量（拉斐尔锁喉狂咬！）
+  grabStyle?: 'slam' | 'bite'; // slam=过肩背摔砸地, bite=按住狂咬吸血
 }
 
 export type FState =
@@ -86,6 +89,7 @@ export type FState =
   | 'SPECIAL_2'
   | 'SUPER'
   | 'THROW'
+  | 'THROWN'
   | 'HIT'
   | 'DIZZY'
   | 'DOWN'

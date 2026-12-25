@@ -58,6 +58,16 @@ interface FighterRuntime {
   fdTickAccum: number;
   fdFrameIdx: number;
   cmdBuf: CommandBuffer;
+  // 抓投/锁喉狂咬吸血 (TargetBind) & 多段突进控制
+  grabActive: boolean;
+  grabStyle: 'slam' | 'bite';
+  grabHitsLeft: number;
+  grabTotalHits: number;
+  grabTimer: number;
+  grabPerHitDmg: number;
+  grabLifesteal: number;
+  dashHitsLeft: number;
+  dashHitCooldown: number;
 }
 
 interface ProjectileRuntime {
@@ -221,6 +231,15 @@ export class FightScene extends Phaser.Scene {
       fdTickAccum: 0,
       fdFrameIdx: 0,
       cmdBuf: new CommandBuffer(),
+      grabActive: false,
+      grabStyle: 'slam',
+      grabHitsLeft: 0,
+      grabTotalHits: 1,
+      grabTimer: 0,
+      grabPerHitDmg: 0,
+      grabLifesteal: 0,
+      dashHitsLeft: 0,
+      dashHitCooldown: 0,
     };
   }
 
@@ -478,6 +497,10 @@ export class FightScene extends Phaser.Scene {
     f.hitDone = false;
     if (st !== 'SPECIAL_1' && st !== 'SPECIAL_2' && st !== 'SUPER') {
       f.activeSkill = null;
+      f.dashHitsLeft = 0;
+    }
+    if (st !== 'THROW' && st !== 'SPECIAL_2' && st !== 'SUPER') {
+      f.grabActive = false;
     }
     if (st !== 'RUN') {
       f.isRunning = false;
@@ -486,7 +509,7 @@ export class FightScene extends Phaser.Scene {
     const forceRestartStates: FState[] = [
       'PUNCH_FAR', 'PUNCH_CLOSE', 'KICK_FAR', 'KICK_CLOSE',
       'CROUCH_PUNCH', 'CROUCH_KICK', 'JUMP_ATK',
-      'SPECIAL_1', 'SPECIAL_2', 'SUPER', 'THROW', 'HIT', 'DOWN', 'GETUP', 'WIN', 'LOSE', 'JUMP',
+      'SPECIAL_1', 'SPECIAL_2', 'SUPER', 'THROW', 'THROWN', 'HIT', 'DOWN', 'GETUP', 'WIN', 'LOSE', 'JUMP',
     ];
     if (this.anims.exists(animKey)) {
       if (forceRestartStates.includes(st) || prev !== st) {
@@ -527,20 +550,54 @@ export class FightScene extends Phaser.Scene {
       f.vx = f.facing * (sk.speed ?? 100);
     } else if (sk.type === 'dash_strike') {
       f.vx = f.facing * (sk.speed ?? 240);
-      f.vy = -40;
+      f.vy = -34;
+      f.dashHitsLeft = Math.max(1, sk.hits ?? 1);
+      f.dashHitCooldown = 0;
     } else {
       f.vx = 0;
     }
   }
 
-  private startThrow(att: FighterRuntime, foe: FighterRuntime): void {
-    if (foe.invulnTimer > 0 || foe.state === 'DOWN' || foe.y < FLOOR_Y - 12) return;
-    this.setState(att, 'THROW', 0.42);
+  private beginGrabSequence(
+    att: FighterRuntime,
+    foe: FighterRuntime,
+    style: 'slam' | 'bite',
+    totalDmg: number,
+    hits = 1,
+    lifesteal = 0,
+    keepState?: FState
+  ): boolean {
+    if (foe.invulnTimer > 0 || foe.state === 'DOWN' || foe.state === 'THROWN' || foe.y < FLOOR_Y - 18) return false;
+    const dur = style === 'bite' ? 0.16 * hits + 0.18 : 0.44;
+    if (!keepState) this.setState(att, 'THROW', dur);
+    else {
+      att.stateTimer = 0;
+      att.stateTotal = dur;
+    }
+    this.setState(foe, 'THROWN', dur + 0.1);
     att.vx = 0;
+    att.vy = 0;
+    foe.vx = 0;
+    foe.vy = 0;
+    att.grabActive = true;
+    att.grabStyle = style;
+    att.grabHitsLeft = Math.max(1, hits);
+    att.grabTotalHits = Math.max(1, hits);
+    att.grabTimer = 0.08;
+    att.grabPerHitDmg = Math.max(2, Math.round(totalDmg / Math.max(1, hits)));
+    att.grabLifesteal = lifesteal;
     sfx.special();
-    this.showFloatingText(att.x, att.y - 60, '投技!', '#f0abfc');
-    // 过肩摔：对方瞬间被抛起击倒
-    this.applyHit(att, foe, 13, true, 165, true);
+    this.showFloatingText(att.x, att.y - 62, style === 'bite' ? '锁喉狂咬!' : '过肩摔!', style === 'bite' ? '#fb7185' : '#f0abfc');
+    return true;
+  }
+
+  private startThrow(att: FighterRuntime, foe: FighterRuntime): void {
+    // 拉斐尔近身投技也触发招牌咬人吸血！
+    if (att.cfg.key === 'raph') {
+      this.beginGrabSequence(att, foe, 'bite', 16, 4, 3);
+    } else {
+      this.beginGrabSequence(att, foe, 'slam', 14, 1, 0);
+    }
   }
 
   private showFloatingText(x: number, y: number, txt: string, color: string): void {
@@ -693,6 +750,7 @@ export class FightScene extends Phaser.Scene {
       f.x = x; f.y = FLOOR_Y; f.vx = 0; f.vy = 0; f.facing = face;
       f.hp = f.maxHp; f.trailHp = f.maxHp; f.invulnTimer = 0; f.combo = 0;
       f.dizzyMeter = 0; f.isRunning = false; f.wasHoldingFwd = false;
+      f.grabActive = false; f.dashHitsLeft = 0;
       this.setState(f, 'IDLE', 0.2);
     }
     this.phase = 'INTRO';
@@ -723,7 +781,7 @@ export class FightScene extends Phaser.Scene {
     const lockStates: FState[] = [
       'PUNCH_FAR', 'PUNCH_CLOSE', 'KICK_FAR', 'KICK_CLOSE',
       'CROUCH_PUNCH', 'CROUCH_KICK', 'JUMP_ATK',
-      'SPECIAL_1', 'SPECIAL_2', 'SUPER', 'THROW', 'HIT', 'DIZZY', 'DOWN', 'GETUP', 'WIN', 'LOSE',
+      'SPECIAL_1', 'SPECIAL_2', 'SUPER', 'THROW', 'THROWN', 'HIT', 'DIZZY', 'DOWN', 'GETUP', 'WIN', 'LOSE',
     ];
     const locked = lockStates.includes(f.state);
     const hasIncomingProj = this.projectiles.some((p) => p.owner !== f.id && Math.abs(p.x - f.x) < 160);
@@ -827,6 +885,89 @@ export class FightScene extends Phaser.Scene {
           }
         }
       } else {
+        // 真实 TargetBind 抓投/锁喉狂咬吸血演出逻辑
+        if (f.grabActive) {
+          f.stateTimer += dt;
+          if (f.grabStyle === 'bite') {
+            // 将对手紧紧按在嘴前并连续啃咬吸血！
+            foe.x = Phaser.Math.Clamp(f.x + f.facing * 20, LEFT_WALL, RIGHT_WALL);
+            foe.y = FLOOR_Y - 2;
+            foe.facing = f.facing === 1 ? -1 : 1;
+            f.grabTimer -= dt;
+            if (f.grabTimer <= 0 && f.grabHitsLeft > 0) {
+              f.grabHitsLeft -= 1;
+              f.grabTimer = 0.14;
+              foe.hp = Math.max(0, foe.hp - f.grabPerHitDmg);
+              foe.flashTimer = 0.08;
+              f.combo += 1;
+              f.comboTimer = 1.2;
+              sfx.hit(true);
+              this.cameras.main.shake(70, 0.008);
+              this.showFloatingText(foe.x, foe.y - 46, `-${f.grabPerHitDmg}`, '#fb7185');
+              // 吸血回复效果！
+              if (f.grabLifesteal > 0 && f.hp < f.maxHp) {
+                const heal = Math.min(f.grabLifesteal, f.maxHp - f.hp);
+                f.hp += heal;
+                this.showFloatingText(f.x, f.y - 54, `+${heal} HP`, '#4ade80');
+              }
+              const sp = this.add.star(foe.x, foe.y - 26, 5, 3, 10, 0xf43f5e).setDepth(28);
+              this.tweens.add({ targets: sp, alpha: 0, scale: 1.4, duration: 110, onComplete: () => sp.destroy() });
+
+              if (foe.hp <= 0) {
+                f.grabActive = false;
+                this.triggerKo(f, foe);
+                return;
+              }
+              if (f.grabHitsLeft <= 0) {
+                f.grabActive = false;
+                this.setState(foe, 'DOWN', 0.54);
+                foe.vx = f.facing * 165;
+                foe.vy = -150;
+                foe.invulnTimer = 0.45;
+                this.spawnDust(foe.x, FLOOR_Y, 3);
+              }
+            }
+          } else {
+            // 过肩背摔：举过头顶 -> 弧线狠狠砸向身后地面！
+            const prog = Math.min(1, f.stateTimer / Math.max(0.2, f.stateTotal * 0.72));
+            const arcAngle = Math.PI * prog; // 0 (面前) -> PI/2 (头顶) -> PI (身后)
+            foe.x = Phaser.Math.Clamp(f.x + f.facing * Math.cos(arcAngle) * 32, LEFT_WALL, RIGHT_WALL);
+            foe.y = FLOOR_Y - Math.sin(arcAngle) * 44;
+            if (prog >= 1) {
+              f.grabActive = false;
+              foe.y = FLOOR_Y;
+              foe.hp = Math.max(0, foe.hp - f.grabPerHitDmg);
+              foe.flashTimer = 0.12;
+              f.combo += 1;
+              f.comboTimer = 1.2;
+              this.cameras.main.shake(150, 0.012);
+              this.spawnDust(foe.x, FLOOR_Y, 4);
+              sfx.hit(true);
+              this.showFloatingText(foe.x, foe.y - 42, `-${f.grabPerHitDmg}`, '#fb923c');
+              if (foe.hp <= 0) {
+                this.triggerKo(f, foe);
+                return;
+              }
+              this.setState(foe, 'DOWN', 0.58);
+              foe.vx = -f.facing * 125;
+              foe.vy = -130;
+              foe.invulnTimer = 0.46;
+            }
+          }
+          if (f.stateTimer >= f.stateTotal) {
+            f.grabActive = false;
+            this.setState(f, 'IDLE', 0.18);
+          }
+          return;
+        }
+        if (f.state === 'THROWN') {
+          f.stateTimer += dt;
+          if (f.stateTimer >= f.stateTotal && !foe.grabActive) {
+            this.setState(f, onGround ? 'IDLE' : 'JUMP', 0.18);
+          }
+          return;
+        }
+
         if (f.cfg.frameData) {
           const slot = resolveSlotForState(f.cfg, f.state);
           const list = f.cfg.frameData.actions[slot];
@@ -876,24 +1017,47 @@ export class FightScene extends Phaser.Scene {
               f.hitDone = true;
               this.spawnGroundWave(f, foe, sk);
             } else if (sk.type === 'grab') {
-              if (this.checkAttackHit(f, foe, (sk.range ?? 42) + 14, 36)) {
+              const signedDx = (foe.x - f.x) * f.facing;
+              if (signedDx >= -8 && signedDx <= (sk.range ?? 46) + 12 && yDiff <= 38) {
                 f.hitDone = true;
-                this.applyHit(f, foe, sk.dmg, true, 160, true);
+                const ok = this.beginGrabSequence(
+                  f,
+                  foe,
+                  sk.grabStyle ?? 'slam',
+                  sk.dmg,
+                  sk.hits ?? 1,
+                  sk.lifesteal ?? 0,
+                  f.state
+                );
+                if (ok) return;
               }
             }
           }
         }
 
-        // 突进 / 升龙持续碰撞检测（按朝向与角色真实身高缩放判定）
+        // 突进 / 升龙持续碰撞检测（支持原版多段连击如莱昂纳多旋风踢 / 火焰飞冲 / 闪电掌！）
         if ((f.state === 'SPECIAL_1' || f.state === 'SPECIAL_2' || f.state === 'SUPER') && f.activeSkill) {
           const sk = f.activeSkill;
+          if (f.dashHitCooldown > 0) f.dashHitCooldown -= dt;
           const signedDx = (foe.x - f.x) * f.facing;
-          const rangeX = sk.type === 'dash_strike' ? 54 : 50;
+          const rangeX = sk.type === 'dash_strike' ? 54 : 52;
           const rangeY = sk.type === 'anti_air' ? 62 : 50;
-          if (!f.hitDone && (sk.type === 'dash_strike' || sk.type === 'anti_air') && signedDx >= -10 && signedDx <= rangeX && yDiff <= rangeY && foe.invulnTimer <= 0) {
-            f.hitDone = true;
-            this.applyHit(f, foe, sk.dmg, true, 128);
-            f.vx *= 0.35;
+          if (sk.type === 'dash_strike') {
+            if (f.dashHitsLeft > 0 && f.dashHitCooldown <= 0 && signedDx >= -10 && signedDx <= rangeX && yDiff <= rangeY && foe.invulnTimer <= 0) {
+              const totalH = Math.max(1, sk.hits ?? 1);
+              const perDmg = Math.max(3, Math.round(sk.dmg / totalH));
+              const isLast = f.dashHitsLeft === 1;
+              f.dashHitsLeft -= 1;
+              f.dashHitCooldown = 0.095;
+              this.applyHit(f, foe, perDmg, isLast, isLast ? 132 : 42);
+              if (isLast) f.vx *= 0.35;
+            }
+          } else if (sk.type === 'anti_air') {
+            if (!f.hitDone && signedDx >= -10 && signedDx <= rangeX && yDiff <= rangeY && foe.invulnTimer <= 0) {
+              f.hitDone = true;
+              this.applyHit(f, foe, sk.dmg, true, 128);
+              f.vx *= 0.35;
+            }
           }
         }
 
@@ -1105,10 +1269,10 @@ export class FightScene extends Phaser.Scene {
       this.updateFighterLogic(this.p1, this.p2, i1, dt);
       this.updateFighterLogic(this.p2, this.p1, i2, dt);
 
-      // 角色推开避免重叠
+      // 角色推开避免重叠（抓投/吸血锁喉期间不推开）
       const minGap = 24;
       const dx = this.p2.x - this.p1.x;
-      if (Math.abs(dx) < minGap && Math.abs(this.p1.y - this.p2.y) < 36) {
+      if (!this.p1.grabActive && !this.p2.grabActive && Math.abs(dx) < minGap && Math.abs(this.p1.y - this.p2.y) < 36) {
         const push = (minGap - Math.abs(dx)) * 0.5 * (dx >= 0 ? 1 : -1);
         this.p1.x = Phaser.Math.Clamp(this.p1.x - push, LEFT_WALL, RIGHT_WALL);
         this.p2.x = Phaser.Math.Clamp(this.p2.x + push, LEFT_WALL, RIGHT_WALL);

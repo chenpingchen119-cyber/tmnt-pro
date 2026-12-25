@@ -19,82 +19,92 @@ interface FighterPreset {
 const mkProj = (name: string, dmg: number, color: number, speed = 225, animTag = 'special_1'): SkillDef => ({
   name, animTag, type: 'projectile', dmg, color, speed,
 });
-const mkDash = (name: string, dmg: number, color: number, speed = 235, duration = 0.28, animTag = 'special_1'): SkillDef => ({
-  name, animTag, type: 'dash_strike', dmg, color, speed, duration,
+const mkDash = (name: string, dmg: number, color: number, speed = 235, duration = 0.28, animTag = 'special_1', hits = 1): SkillDef => ({
+  name, animTag, type: 'dash_strike', dmg, color, speed, duration, hits,
 });
 const mkAnti = (name: string, dmg: number, color: number, jumpVy = -225, speed = 95, animTag = 'special_2'): SkillDef => ({
   name, animTag, type: 'anti_air', dmg, color, jumpVy, speed,
 });
-const mkWave = (name: string, dmg: number, color: number, count = 4, spacing = 26, delayMs = 90, animTag = 'special_1'): SkillDef => ({
+const mkWave = (name: string, dmg: number, color: number, count = 4, spacing = 28, delayMs = 85, animTag = 'special_1'): SkillDef => ({
   name, animTag, type: 'ground_wave', dmg, color, count, spacing, delayMs,
 });
-const mkGrab = (name: string, dmg: number, color: number, range = 36, animTag = 'special_2'): SkillDef => ({
-  name, animTag, type: 'grab', dmg, color, range,
+const mkGrab = (
+  name: string,
+  dmg: number,
+  color: number,
+  range = 44,
+  animTag = 'special_2',
+  grabStyle: 'slam' | 'bite' = 'slam',
+  hits = 1,
+  lifesteal = 0
+): SkillDef => ({
+  name, animTag, type: 'grab', dmg, color, range, grabStyle, hits, lifesteal,
 });
 
 const FIGHTER_PRESETS: Record<string, FighterPreset> = {
-  // === TMNT 激龟快打 ===
+  // === TMNT 激龟快打（7 人均按原版 NES M.U.G.E.N. 状态精准还原！） ===
   shredder: {
     displayName: '施莱德', gameTag: '激龟', color: 0xe63946,
     hp: 108, walkSpeed: 76, runSpeed: 136, jumpVy: -245, targetHeight: 58,
     skills: {
-      special_1: mkWave('极寒地冰', 14, 0x6ce5ff, 4, 26, 95, 'special_1'),
-      special_2: mkProj('赤影气波', 12, 0xff8a3d, 235, 'special_2'),
-      super: mkWave('绝对零度风暴', 22, 0x99f3ff, 6, 26, 65, 'special_1'),
+      special_1: mkWave('极寒地冰', 16, 0x6ce5ff, 4, 30, 85, 'special_1'),
+      special_2: mkDash('闪电掌突', 13, 0x99f3ff, 265, 0.30, 'special_2', 2),
+      super: mkWave('超级地冰风暴', 28, 0x99f3ff, 7, 28, 55, 'super'),
     },
   },
   leo: {
     displayName: '莱昂纳多', gameTag: '激龟', color: 0x2b9dff,
     hp: 100, walkSpeed: 82, runSpeed: 145, jumpVy: -252, targetHeight: 56,
     skills: {
-      special_1: mkDash('旋风回旋踢', 12, 0x4cc9ff, 225, 0.30, 'special_1'),
-      special_2: mkProj('苍蓝气功弹', 11, 0x70d6ff, 220, 'special_2'),
-      super: mkDash('疾风龙卷斩', 21, 0xa8e8ff, 285, 0.38, 'special_1'),
+      special_1: mkProj('苍蓝气功弹', 12, 0x70d6ff, 228, 'special_1'),
+      special_2: mkDash('旋风回旋踢', 15, 0x4cc9ff, 232, 0.34, 'special_2', 3),
+      super: mkDash('疾风龙卷斩', 24, 0xa8e8ff, 278, 0.44, 'super', 5),
     },
   },
   raph: {
     displayName: '拉斐尔', gameTag: '激龟', color: 0xff4b4b,
     hp: 98, walkSpeed: 88, runSpeed: 156, jumpVy: -256, targetHeight: 56,
     skills: {
-      special_1: mkDash('烈焰叉突刺', 12, 0xff6b57, 250, 0.25, 'special_1'),
-      special_2: mkGrab('锁喉狂咬', 15, 0xff9f1c, 38, 'special_2'),
-      super: mkDash('猩红连环刺', 22, 0xffd166, 295, 0.36, 'special_1'),
+      special_1: mkDash('烈焰叉突刺', 13, 0xff6b57, 256, 0.28, 'special_1', 2),
+      // 原版招牌：抓过来按住狂咬 4 口并吸血！
+      special_2: mkGrab('锁喉狂咬', 16, 0xff9f1c, 48, 'special_2', 'bite', 4, 3),
+      super: mkDash('猩红连环刺', 24, 0xffd166, 295, 0.40, 'super', 4),
     },
   },
   mikey: {
     displayName: '米开朗基罗', gameTag: '激龟', color: 0xff9f1c,
     hp: 96, walkSpeed: 90, runSpeed: 162, jumpVy: -260, targetHeight: 56,
     skills: {
-      special_1: mkDash('火焰水平飞冲', 13, 0xffb703, 258, 0.29, 'special_1'),
-      special_2: mkProj('橙光月牙波', 11, 0xffcf70, 235, 'special_2'),
-      super: mkDash('彗星超冲撞', 22, 0xffe69a, 305, 0.38, 'special_1'),
+      special_1: mkDash('火焰水平飞冲', 14, 0xffb703, 275, 0.34, 'special_1', 2),
+      special_2: mkProj('橙光月牙波', 12, 0xffcf70, 238, 'special_2'),
+      super: mkDash('彗星超冲撞', 24, 0xffe69a, 310, 0.42, 'super', 4),
     },
   },
   don: {
     displayName: '多纳泰罗', gameTag: '激龟', color: 0xb14dff,
     hp: 102, walkSpeed: 76, runSpeed: 138, jumpVy: -246, targetHeight: 56,
     skills: {
-      special_1: mkDash('紫光滑铲突', 12, 0xc77dff, 220, 0.28, 'special_1'),
-      special_2: mkAnti('腾空震棍击', 13, 0xe0aaff, -230, 90, 'special_2'),
-      super: mkWave('震荡地波', 21, 0xd8b4fe, 5, 28, 75, 'special_1'),
+      special_1: mkDash('紫光滑铲突', 13, 0xc77dff, 228, 0.30, 'special_1', 1),
+      special_2: mkAnti('腾空震棍击', 14, 0xe0aaff, -234, 98, 'special_2'),
+      super: mkWave('震荡地波', 24, 0xd8b4fe, 6, 30, 68, 'super'),
     },
   },
   casey: {
     displayName: '凯西琼斯', gameTag: '激龟', color: 0xf1f5f9,
     hp: 102, walkSpeed: 80, runSpeed: 142, jumpVy: -248, targetHeight: 58,
     skills: {
-      special_1: mkProj('高能曲棍球', 12, 0x38bdf8, 250, 'special_1'),
-      special_2: mkAnti('翻身棒击', 14, 0xfb923c, -230, 105, 'special_2'),
-      super: mkWave('全垒打冲击', 22, 0x7dd3fc, 5, 26, 75, 'special_1'),
+      special_1: mkProj('高能曲棍球', 12, 0x38bdf8, 268, 'special_1'),
+      special_2: mkDash('螺旋棍旋击', 15, 0xfb923c, 220, 0.34, 'special_2', 3),
+      super: mkWave('全垒打冲击', 24, 0x7dd3fc, 6, 28, 68, 'super'),
     },
   },
   hothead: {
     displayName: '火龙', gameTag: '激龟', color: 0xf97316,
     hp: 118, walkSpeed: 68, runSpeed: 120, jumpVy: -228, targetHeight: 64,
     skills: {
-      special_1: mkProj('熔岩龙息波', 14, 0xff5a1f, 210, 'special_1'),
-      special_2: mkWave('地狱火柱', 15, 0xffbe0b, 4, 28, 95, 'special_2'),
-      super: mkWave('天火燎原', 24, 0xff7b00, 6, 26, 65, 'special_2'),
+      special_1: mkProj('熔岩龙息波', 15, 0xff5a1f, 218, 'special_1'),
+      special_2: mkWave('地狱火柱', 17, 0xffbe0b, 4, 32, 85, 'special_2'),
+      super: mkWave('天火燎原', 28, 0xff7b00, 7, 28, 58, 'super'),
     },
   },
   splinter: {

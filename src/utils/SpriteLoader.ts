@@ -319,6 +319,7 @@ export function resolveSlotForState(cfg: FighterConfig, state: FState): string {
     SPECIAL_2: ['special_2', 'special_1', 'kick_far', 'idle'],
     SUPER: ['super', 'special_1', 'special_2', 'punch_far', 'idle'],
     THROW: ['throw', 'punch_close', 'special_2', 'punch_far', 'idle'],
+    THROWN: ['hit', 'down', 'idle'],
     HIT: ['hit', 'dizzy', 'idle'],
     DIZZY: ['dizzy', 'hit', 'idle'],
     DOWN: ['down', 'lose', 'hit', 'idle'],

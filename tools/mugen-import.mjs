@@ -48,6 +48,52 @@ const DEFAULT_ACTION_MAP = {
   lose: [5150, 5110],
 };
 
+// 激龟快打 7 人专属精准 Action ID 映射（源自原版 M.U.G.E.N .cmd/.cns 真实状态）
+const CHAR_ACTION_OVERRIDES = {
+  leo: {
+    special_1: [1000],       // 苍蓝气功弹
+    special_2: [1100],       // 旋风回旋踢
+    super: [1200, 1100],     // 疾风龙卷斩
+    throw: [810, 800],       // 过肩摔
+  },
+  raph: {
+    special_1: [1100, 1000], // 烈焰叉突刺
+    special_2: [840, 802],   // 锁喉狂咬（真实吸血动作！）
+    super: [2000, 2100],     // 猩红超级连环刺
+    throw: [840, 802],       // 吸血咬人投
+  },
+  don: {
+    special_1: [1000, 1100], // 紫光滑铲突
+    special_2: [1100, 1200], // 腾空震棍击
+    super: [1300, 1200],     // 震荡地波
+    throw: [810, 800],       // 长棍撑摔
+  },
+  mikey: {
+    special_1: [1200, 1210], // 火焰水平飞冲
+    special_2: [1210, 1000], // 橙光月牙波
+    super: [2000, 2100],     // 彗星超冲撞
+    throw: [830, 801],       // 过肩抱摔
+  },
+  casey: {
+    special_1: [1000],       // 高能曲棍球
+    special_2: [1050],       // 翻身棒击 / 螺旋棍
+    super: [2000, 2100],     // 全垒打超级冲击
+    throw: [810, 800],       // 背摔
+  },
+  shredder: {
+    special_1: [1000],       // 极寒地冰
+    special_2: [1050],       // 闪电掌突
+    super: [2000, 2050, 2100], // 超级地冰风暴 (Super Geyser)
+    throw: [810, 800],       // 铁爪摔投
+  },
+  hothead: {
+    special_1: [1111, 1300], // 熔岩龙息波
+    special_2: [1500, 1300], // 地狱火柱
+    super: [1600, 1500],     // 天火燎原
+    throw: [810, 800],       // 巨龙抱摔
+  },
+};
+
 // ==================== 纯 Node PNG 编码器 ====================
 const CRC_TABLE = new Uint32Array(256);
 for (let i = 0; i < 256; i++) {
@@ -382,10 +428,11 @@ export function importMugenChar(charDir, customKey = null, updateManifest = true
     hasPortrait = true;
   }
 
-  // 只打包映射动作引用到的帧（每动作最多保留 14 帧，避免超必杀电影帧撑爆图集）
+  // 只打包映射动作引用到的帧（优先使用角色专属 Action ID 覆盖表）
   const usedKeys = new Set();
   const slotFrames = {};
-  for (const [slot, candidateIds] of Object.entries(DEFAULT_ACTION_MAP)) {
+  const actionMap = { ...DEFAULT_ACTION_MAP, ...(CHAR_ACTION_OVERRIDES[key] || {}) };
+  for (const [slot, candidateIds] of Object.entries(actionMap)) {
     let chosen = null;
     for (const id of candidateIds) {
       const list = airActions.get(id);
