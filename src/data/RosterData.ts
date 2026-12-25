@@ -181,6 +181,242 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     },
   },
 
+  // === Warusaki3 CvS2 M.U.G.E.N. 殿堂级角色包（26 位真实 60fps 帧数据 + 判定框！） ===
+  cvsryu: {
+    displayName: '隆(CvS)', gameTag: 'CvS2', color: 0xf8fafc,
+    hp: 104, walkSpeed: 82, runSpeed: 148, jumpVy: -252, targetHeight: 62,
+    skills: {
+      special_1: mkProj('波动拳', 13, 0x38bdf8, 240, 'special_1'),
+      special_2: mkAnti('升龙拳', 16, 0xfef08a, -240, 96, 'special_2'),
+      super: mkProj('真空波动拳', 25, 0x7dd3fc, 298, 'special_1'),
+    },
+  },
+  cvsken: {
+    displayName: '肯(CvS)', gameTag: 'CvS2', color: 0xef4444,
+    hp: 102, walkSpeed: 86, runSpeed: 154, jumpVy: -256, targetHeight: 62,
+    skills: {
+      special_1: mkProj('红莲波动拳', 12, 0xfb923c, 242, 'special_1'),
+      special_2: mkAnti('炎狱升龙拳', 16, 0xff5a1f, -242, 102, 'special_2'),
+      super: mkDash('神龙裂破', 25, 0xfbbf24, 290, 0.38, 'special_2'),
+    },
+  },
+  cvschunli: {
+    displayName: '春丽(CvS)', gameTag: 'CvS2', color: 0x38bdf8,
+    hp: 96, walkSpeed: 94, runSpeed: 164, jumpVy: -264, targetHeight: 61,
+    skills: {
+      special_1: mkProj('气功拳', 12, 0x7dd3fc, 232, 'special_1'),
+      special_2: mkAnti('回旋鹤脚蹴', 15, 0x38bdf8, -240, 120, 'special_2'),
+      super: mkDash('凤翼扇', 25, 0xbae6fd, 295, 0.40, 'special_1'),
+    },
+  },
+  cvsguile: {
+    displayName: '古烈(CvS)', gameTag: 'CvS2', color: 0x84cc16,
+    hp: 108, walkSpeed: 78, runSpeed: 138, jumpVy: -244, targetHeight: 63,
+    skills: {
+      special_1: mkProj('音速手刀', 14, 0xd9f99d, 256, 'special_1'),
+      special_2: mkAnti('倒跃脚刀', 16, 0xfef08a, -244, 86, 'special_2'),
+      super: mkWave('音速飓风', 25, 0xbef264, 5, 28, 70, 'special_1'),
+    },
+  },
+  cvscammy: {
+    displayName: '嘉米(CvS)', gameTag: 'CvS2', color: 0x10b981,
+    hp: 96, walkSpeed: 96, runSpeed: 168, jumpVy: -266, targetHeight: 60,
+    skills: {
+      special_1: mkDash('加农螺旋箭', 13, 0x6ee7b7, 276, 0.30, 'special_1'),
+      special_2: mkAnti('加农钉刺', 15, 0xfde047, -244, 122, 'special_2'),
+      super: mkDash('杀手蜂突击', 24, 0xa7f3d0, 315, 0.38, 'special_1'),
+    },
+  },
+  cvsfeilong: {
+    displayName: '飞龙(CvS)', gameTag: 'CvS2', color: 0xf43f5e,
+    hp: 100, walkSpeed: 92, runSpeed: 162, jumpVy: -258, targetHeight: 62,
+    skills: {
+      special_1: mkDash('烈火拳', 14, 0xfb7185, 250, 0.30, 'special_1'),
+      special_2: mkAnti('炽炎脚', 15, 0xfb923c, -240, 118, 'special_2'),
+      super: mkDash('炽炎龙舞', 24, 0xfda4af, 294, 0.38, 'special_1'),
+    },
+  },
+  cvsvega: {
+    displayName: '维加(CvS)', gameTag: 'CvS2', color: 0xef4444,
+    hp: 114, walkSpeed: 84, runSpeed: 152, jumpVy: -250, targetHeight: 65,
+    skills: {
+      special_1: mkDash('精神粉碎', 16, 0xff5a1f, 286, 0.35, 'special_1'),
+      special_2: mkAnti('双膝压杀', 15, 0xfbbf24, -230, 134, 'special_2'),
+      super: mkWave('终极精神风暴', 26, 0xf87171, 6, 26, 62, 'special_1'),
+    },
+  },
+  cvszangief: {
+    displayName: '桑吉(CvS)', gameTag: 'CvS2', color: 0xdc2626,
+    hp: 124, walkSpeed: 66, runSpeed: 118, jumpVy: -228, targetHeight: 69,
+    skills: {
+      special_1: mkDash('双重金臂钩', 15, 0xf87171, 212, 0.32, 'special_1'),
+      special_2: mkGrab('螺旋打桩机', 20, 0xfca5a5, 44, 'special_2'),
+      super: mkGrab('终极原子摔', 28, 0xfef08a, 50, 'special_2'),
+    },
+  },
+  cvsdan: {
+    displayName: '火引弹', gameTag: 'CvS2', color: 0xf472b6,
+    hp: 96, walkSpeed: 80, runSpeed: 142, jumpVy: -248, targetHeight: 61,
+    skills: {
+      special_1: mkProj('我道拳', 10, 0xf9a8d4, 185, 'special_1'),
+      special_2: mkAnti('晃龙拳', 14, 0xf472b6, -225, 92, 'special_2'),
+      super: mkDash('必胜无赖拳', 23, 0xfbcfe8, 265, 0.38, 'special_1'),
+    },
+  },
+  cvsgen: {
+    displayName: '元', gameTag: 'CvS2', color: 0xc084fc,
+    hp: 98, walkSpeed: 88, runSpeed: 156, jumpVy: -256, targetHeight: 60,
+    skills: {
+      special_1: mkDash('百连勾', 13, 0xd8b4fe, 255, 0.28, 'special_1'),
+      special_2: mkAnti('逆泷蹴', 15, 0xe9d5ff, -238, 110, 'special_2'),
+      super: mkDash('惨影', 25, 0xf5d0fe, 308, 0.38, 'special_1'),
+    },
+  },
+  cvsguy: {
+    displayName: '凯', gameTag: 'CvS2', color: 0xf97316,
+    hp: 100, walkSpeed: 94, runSpeed: 164, jumpVy: -260, targetHeight: 62,
+    skills: {
+      special_1: mkDash('武神旋风脚', 14, 0xfb923c, 260, 0.30, 'special_1'),
+      special_2: mkAnti('崩山斗', 14, 0xfdba74, -236, 116, 'special_2'),
+      super: mkDash('武神八双拳', 24, 0xfed7aa, 298, 0.38, 'special_1'),
+    },
+  },
+  cvssakura: {
+    displayName: '春日野樱', gameTag: 'CvS2', color: 0xfb7185,
+    hp: 96, walkSpeed: 90, runSpeed: 158, jumpVy: -258, targetHeight: 59,
+    skills: {
+      special_1: mkProj('波动拳', 12, 0xfda4af, 230, 'special_1'),
+      special_2: mkAnti('咲樱拳', 15, 0xfecdd3, -242, 108, 'special_2'),
+      super: mkDash('春一番', 23, 0xffe4e6, 286, 0.38, 'special_2'),
+    },
+  },
+  cvskarin: {
+    displayName: '神月卡琳', gameTag: 'CvS2', color: 0xfacc15,
+    hp: 98, walkSpeed: 92, runSpeed: 160, jumpVy: -258, targetHeight: 60,
+    skills: {
+      special_1: mkDash('红莲拳', 13, 0xfde047, 252, 0.30, 'special_1'),
+      special_2: mkAnti('天狐升击', 14, 0xfef08a, -236, 112, 'special_2'),
+      super: mkDash('神月流奥义', 24, 0xfef9c3, 294, 0.38, 'special_1'),
+    },
+  },
+  cvsjuni: {
+    displayName: '朱妮', gameTag: 'CvS2', color: 0x06b6d4,
+    hp: 96, walkSpeed: 94, runSpeed: 166, jumpVy: -262, targetHeight: 59,
+    skills: {
+      special_1: mkDash('螺旋钻箭', 13, 0x22d3ee, 272, 0.30, 'special_1'),
+      special_2: mkAnti('加农刺蹴', 14, 0x67e8f9, -240, 120, 'special_2'),
+      super: mkDash('精神连环刺', 24, 0xa5f3fc, 310, 0.38, 'special_1'),
+    },
+  },
+  cvsingrid: {
+    displayName: '英格丽德', gameTag: 'CvS2', color: 0xa78bfa,
+    hp: 98, walkSpeed: 90, runSpeed: 158, jumpVy: -260, targetHeight: 59,
+    skills: {
+      special_1: mkProj('太阳光球', 13, 0xc4b5fd, 238, 'special_1'),
+      special_2: mkAnti('日耀升空', 14, 0xddd6fe, -238, 108, 'special_2'),
+      super: mkWave('太阳神爆', 24, 0xede9fe, 5, 28, 70, 'special_1'),
+    },
+  },
+  cvsjill: {
+    displayName: '吉尔', gameTag: 'CvS2', color: 0x3b82f6,
+    hp: 100, walkSpeed: 84, runSpeed: 148, jumpVy: -250, targetHeight: 61,
+    skills: {
+      special_1: mkProj('手枪射击', 12, 0x60a5fa, 290, 'special_1'),
+      special_2: mkWave('榴弹轰炸', 15, 0xfb923c, 4, 28, 82, 'special_2'),
+      super: mkProj('火箭筒连发', 24, 0x93c5fd, 315, 'special_1'),
+    },
+  },
+  cvshibiki: {
+    displayName: '高岭响', gameTag: 'CvS2', color: 0xf43f5e,
+    hp: 96, walkSpeed: 86, runSpeed: 152, jumpVy: -254, targetHeight: 59,
+    skills: {
+      special_1: mkDash('居合拔刀斩', 15, 0xfda4af, 275, 0.28, 'special_1'),
+      special_2: mkAnti('月影升斩', 15, 0xfecdd3, -238, 105, 'special_2'),
+      super: mkDash('神鸣一闪', 25, 0xffffff, 325, 0.34, 'special_1'),
+    },
+  },
+  cvshotaru: {
+    displayName: '双叶萤', gameTag: 'CvS2', color: 0x2dd4bf,
+    hp: 96, walkSpeed: 90, runSpeed: 158, jumpVy: -258, targetHeight: 58,
+    skills: {
+      special_1: mkProj('发劲掌波', 12, 0x5eead4, 228, 'special_1'),
+      special_2: mkAnti('虎尾脚', 14, 0x99f6e4, -242, 112, 'special_2'),
+      super: mkDash('天翔乱姬', 23, 0xccfbf1, 292, 0.38, 'special_2'),
+    },
+  },
+  cvsathena: {
+    displayName: '雅典娜', gameTag: 'CvS2', color: 0xe879f9,
+    hp: 96, walkSpeed: 90, runSpeed: 158, jumpVy: -260, targetHeight: 59,
+    skills: {
+      special_1: mkProj('超能力球', 12, 0xf0abfc, 232, 'special_1'),
+      special_2: mkAnti('精神之剑', 15, 0xf5d0fe, -240, 108, 'special_2'),
+      super: mkDash('闪光水晶波', 24, 0xfae8ff, 290, 0.38, 'special_1'),
+    },
+  },
+  cvsbenimaru: {
+    displayName: '二阶堂红丸', gameTag: 'CvS2', color: 0xfde047,
+    hp: 100, walkSpeed: 88, runSpeed: 156, jumpVy: -258, targetHeight: 63,
+    skills: {
+      special_1: mkProj('雷韧拳', 13, 0xfef08a, 240, 'special_1'),
+      special_2: mkAnti('真空片手驹', 15, 0xfacc15, -240, 102, 'special_2'),
+      super: mkWave('幻影飓风雷', 24, 0xfef9c3, 5, 28, 70, 'special_1'),
+    },
+  },
+  cvsgeese: {
+    displayName: '吉斯', gameTag: 'CvS2', color: 0xf59e0b,
+    hp: 116, walkSpeed: 80, runSpeed: 142, jumpVy: -246, targetHeight: 65,
+    skills: {
+      special_1: mkProj('烈风拳', 14, 0xfbbf24, 245, 'special_1'),
+      special_2: mkWave('疾风拳', 15, 0xfde68a, 4, 28, 78, 'special_2'),
+      super: mkWave('斗气风暴', 26, 0xfef08a, 6, 26, 62, 'special_1'),
+    },
+  },
+  cvskim: {
+    displayName: '金家藩', gameTag: 'CvS2', color: 0x3b82f6,
+    hp: 102, walkSpeed: 90, runSpeed: 158, jumpVy: -258, targetHeight: 62,
+    skills: {
+      special_1: mkDash('飞燕斩', 14, 0x60a5fa, 250, 0.30, 'special_1'),
+      special_2: mkAnti('半月斩', 15, 0x93c5fd, -240, 114, 'special_2'),
+      super: mkDash('凤凰脚', 25, 0xbfdbfe, 305, 0.40, 'special_1'),
+    },
+  },
+  cvsking: {
+    displayName: '琼', gameTag: 'CvS2', color: 0xfb7185,
+    hp: 98, walkSpeed: 90, runSpeed: 156, jumpVy: -256, targetHeight: 61,
+    skills: {
+      special_1: mkProj('毒蛇击', 12, 0xfda4af, 245, 'special_1'),
+      special_2: mkAnti('落阱踢', 14, 0xfecdd3, -238, 112, 'special_2'),
+      super: mkDash('幻想之舞', 24, 0xffe4e6, 290, 0.38, 'special_1'),
+    },
+  },
+  cvsrugal: {
+    displayName: '卢卡尔', gameTag: 'BOSS', color: 0xb91c1c,
+    hp: 122, walkSpeed: 82, runSpeed: 146, jumpVy: -248, targetHeight: 68,
+    skills: {
+      special_1: mkProj('烈风波', 15, 0xf87171, 250, 'special_1'),
+      special_2: mkAnti('灭族切割', 17, 0xfef08a, -244, 116, 'special_2'),
+      super: mkDash('巨人压杀', 26, 0xfca5a5, 302, 0.38, 'special_1'),
+    },
+  },
+  cvsg_rugal: {
+    displayName: '神卢卡尔', gameTag: 'BOSS', color: 0xf43f5e,
+    hp: 128, walkSpeed: 88, runSpeed: 158, jumpVy: -254, targetHeight: 69,
+    skills: {
+      special_1: mkProj('神之烈风', 16, 0xfb7185, 268, 'special_1'),
+      special_2: mkAnti('暗黑灭族斩', 18, 0xfde047, -250, 122, 'special_2'),
+      super: mkWave('凯撒波动爆', 28, 0xfecdd3, 6, 26, 58, 'special_1'),
+    },
+  },
+  cvssieger: {
+    displayName: '西格', gameTag: 'CvS2', color: 0x0ea5e9,
+    hp: 112, walkSpeed: 76, runSpeed: 136, jumpVy: -242, targetHeight: 65,
+    skills: {
+      special_1: mkDash('铁甲重锤突', 15, 0x38bdf8, 252, 0.32, 'special_1'),
+      special_2: mkWave('大地冲击波', 15, 0x7dd3fc, 4, 28, 82, 'special_2'),
+      super: mkDash('终极钢炮轰', 25, 0xbae6fd, 298, 0.38, 'special_1'),
+    },
+  },
+
   // === SNES 超级街霸 2：新挑战者（15 位官方角色） ===
   ssf2_ryu: {
     displayName: '隆', gameTag: 'SSF2', color: 0xf8fafc,

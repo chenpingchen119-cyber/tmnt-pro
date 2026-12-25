@@ -9,10 +9,10 @@ import { resolveAnimKey } from '../utils/SpriteLoader';
 // 原生 852x480 超清街机选人界面 —— 参照《超级街霸 2：新挑战者》经典布局
 const W = 852;
 const H = 480;
-const COLS = 10;
-const CELL_W = 46;
-const CELL_H = 44;
-const GAP = 3;
+const COLS = 13;
+const CELL_W = 39;
+const CELL_H = 40;
+const GAP = 2;
 
 export class SelectScene extends Phaser.Scene {
   private roster: FighterConfig[] = [];
@@ -71,11 +71,12 @@ export class SelectScene extends Phaser.Scene {
     this.stages = this.registry.get(GAME_REGISTRY.STAGES) ?? [];
     if (this.roster.length === 0) return;
 
-    // 默认选中 隆 vs 莱昂纳多（展示两大 IP 同台对决！）
+    // 默认选中 Warusaki3 隆(CvS2) vs Matti 莱昂纳多（双真·MUGEN 帧数据巅峰对决！）
+    const cvsRyuIdx = this.roster.findIndex((r) => r.key === 'cvsryu');
     const ryuIdx = this.roster.findIndex((r) => r.key === 'ssf2_ryu');
     const leoIdx = this.roster.findIndex((r) => r.key === 'leo');
     const shredIdx = this.roster.findIndex((r) => r.key === 'shredder');
-    this.p1Idx = ryuIdx >= 0 ? ryuIdx : leoIdx >= 0 ? leoIdx : 0;
+    this.p1Idx = cvsRyuIdx >= 0 ? cvsRyuIdx : ryuIdx >= 0 ? ryuIdx : leoIdx >= 0 ? leoIdx : 0;
     this.p2Idx = leoIdx >= 0 && leoIdx !== this.p1Idx ? leoIdx : shredIdx >= 0 ? shredIdx : Math.min(1, this.roster.length - 1);
 
     // 默认选中超酷的古烈空军基地舞台
@@ -141,7 +142,7 @@ export class SelectScene extends Phaser.Scene {
       strokeThickness: 4,
     }).setOrigin(0.5);
 
-    this.add.text(W / 2, 43, 'PLAYER SELECT · 39 名角色 / 16 大经典舞台', {
+    this.add.text(W / 2, 43, `PLAYER SELECT · ${this.roster.length} 名全明星角色 / ${this.stages.length} 大经典舞台 · 含 M.U.G.E.N 真帧数据`, {
       fontFamily: UI_FONT,
       fontSize: '10px',
       fontStyle: 'bold',
@@ -149,18 +150,18 @@ export class SelectScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     // 紧贴网格左上/右上的超大复古立体 1P / 2P 标志
-    this.add.text(168, 72, '1P', {
+    this.add.text(168, 70, '1P', {
       fontFamily: ARCADE_FONT,
-      fontSize: '28px',
+      fontSize: '24px',
       fontStyle: 'italic bold',
       color: '#ff5a36',
       stroke: '#fde047',
       strokeThickness: 4,
     }).setOrigin(0.5);
 
-    this.add.text(W - 168, 72, '2P', {
+    this.add.text(W - 168, 70, '2P', {
       fontFamily: ARCADE_FONT,
-      fontSize: '28px',
+      fontSize: '24px',
       fontStyle: 'italic bold',
       color: '#38bdf8',
       stroke: '#fde047',
@@ -170,11 +171,11 @@ export class SelectScene extends Phaser.Scene {
 
   private buildSidePanels(): void {
     // 左侧 Picture P1 & 右侧 Picture P2（仿 SSF2 亮青色圆角边框大头像框）
-    const p1X = 86;
-    const p2X = W - 86;
+    const p1X = 76;
+    const p2X = W - 76;
     const panelY = 188;
-    const panelW = 148;
-    const panelH = 212;
+    const panelW = 136;
+    const panelH = 216;
 
     this.p1PanelFrame = this.add.rectangle(p1X, panelY, panelW, panelH, 0x0b2c5c, 0.92)
       .setStrokeStyle(3, 0x38bdf8)
@@ -197,8 +198,8 @@ export class SelectScene extends Phaser.Scene {
     });
 
     // 头像区底衬（亮天青渐变感，贴合 SSF2 Picture P1 / P2 风格）
-    this.add.rectangle(p1X, 152, 134, 126, 0x16a3d6, 0.32).setStrokeStyle(1.5, 0x7dd3fc, 0.7);
-    this.add.rectangle(p2X, 152, 134, 126, 0x16a3d6, 0.32).setStrokeStyle(1.5, 0xfca5a5, 0.7);
+    this.add.rectangle(p1X, 152, 124, 124, 0x16a3d6, 0.32).setStrokeStyle(1.5, 0x7dd3fc, 0.7);
+    this.add.rectangle(p2X, 152, 124, 124, 0x16a3d6, 0.32).setStrokeStyle(1.5, 0xfca5a5, 0.7);
 
     this.p1PortraitImg = this.add.image(p1X, 212, '__DEFAULT').setOrigin(0.5, 1).setVisible(false);
     this.p2PortraitImg = this.add.image(p2X, 212, '__DEFAULT').setOrigin(0.5, 1).setFlipX(true).setVisible(false);
@@ -320,31 +321,35 @@ export class SelectScene extends Phaser.Scene {
       const y = startY + row * (CELL_H + GAP) + CELL_H / 2;
       this.cellPositions.push({ x, y });
 
-      const bgTint = cfg.gameTag === 'SSF2' ? 0x1e295e : cfg.gameTag === 'BOSS' ? 0x3b1230 : 0x0f1b38;
+      const bgTint =
+        cfg.gameTag === 'CvS2' ? 0x2c1b52 :
+        cfg.gameTag === 'SSF2' ? 0x1e295e :
+        cfg.gameTag === 'BOSS' ? 0x3b1230 :
+        0x0f1b38;
       const box = this.add.rectangle(x, y, CELL_W, CELL_H, bgTint, 0.96)
-        .setStrokeStyle(1, cfg.color, 0.85)
+        .setStrokeStyle(1, cfg.manifest.hasFrameData ? 0x38bdf8 : cfg.color, 0.85)
         .setInteractive({ useHandCursor: true });
 
       const pKey = `portrait_${cfg.key}`;
       if (cfg.manifest.hasPortrait && this.textures.exists(pKey)) {
-        const img = this.add.image(x, y - 2, pKey);
+        const img = this.add.image(x, y - 3, pKey);
         const sc = Math.min((CELL_W - 4) / img.width, (CELL_H - 12) / img.height);
         img.setScale(sc);
       } else {
         const idleAnim = this.anims.get(resolveAnimKey(cfg, 'IDLE'));
         const idleFrame = idleAnim?.frames?.[0]?.textureFrame !== undefined ? String(idleAnim.frames[0].textureFrame) : '0';
-        const mini = this.add.sprite(x, y + 10, cfg.key, idleFrame).setOrigin(0.5, 1);
-        const sc = Math.min(0.68, Math.max(0.38, 30 / Math.max(24, cfg.manifest.avgBodyH || cfg.manifest.height)));
+        const mini = this.add.sprite(x, y + 9, cfg.key, idleFrame).setOrigin(0.5, 1);
+        const sc = Math.min(0.60, Math.max(0.32, 26 / Math.max(24, cfg.manifest.avgBodyH || cfg.manifest.height)));
         mini.setScale(sc);
       }
 
       // 清晰角色短名条
-      this.add.rectangle(x, y + CELL_H / 2 - 6, CELL_W - 2, 11, 0x000000, 0.76);
-      const rawShort = cfg.displayName.replace(/\(.*\)/, '').replace('超级施莱德', '超施莱德');
+      this.add.rectangle(x, y + CELL_H / 2 - 5, CELL_W - 2, 10, 0x000000, 0.78);
+      const rawShort = cfg.displayName.replace(/\(.*\)/, '').replace('超级施莱德', '超施莱德').replace('二阶堂红丸', '红丸').replace('春日野樱', '樱').replace('神月卡琳', '卡琳');
       const shortName = rawShort.length > 4 ? rawShort.slice(0, 4) : rawShort;
-      this.add.text(x, y + CELL_H / 2 - 6, shortName, {
+      this.add.text(x, y + CELL_H / 2 - 5, shortName, {
         fontFamily: UI_FONT,
-        fontSize: rawShort.length >= 4 ? '8px' : '9px',
+        fontSize: rawShort.length >= 4 ? '7px' : '8px',
         fontStyle: 'bold',
         color: '#f8fafc',
       }).setOrigin(0.5);
@@ -590,8 +595,8 @@ export class SelectScene extends Phaser.Scene {
 
     this.p1NameTxt.setText(p1.displayName);
     this.p2NameTxt.setText(p2.displayName);
-    this.p1TagTxt.setText(`[${p1.gameTag}] HP ${p1.hp}`);
-    this.p2TagTxt.setText(`[${p2.gameTag}] HP ${p2.hp}`);
+    this.p1TagTxt.setText(`[${p1.gameTag}${p1.manifest.hasFrameData ? '·真帧' : ''}] HP ${p1.hp}`);
+    this.p2TagTxt.setText(`[${p2.gameTag}${p2.manifest.hasFrameData ? '·真帧' : ''}] HP ${p2.hp}`);
     this.p1SkillTxt.setText(`必杀：${p1.skills.special_1.name}\n特技：${p1.skills.special_2.name}`);
     this.p2SkillTxt.setText(`必杀：${p2.skills.special_1.name}\n特技：${p2.skills.special_2.name}`);
 
