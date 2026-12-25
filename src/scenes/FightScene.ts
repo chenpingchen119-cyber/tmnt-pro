@@ -1,5 +1,13 @@
 import Phaser from 'phaser';
+import { musicEngine } from '../audio/MusicEngine';
 import { sfx } from '../audio/Sfx';
+import {
+  createProjectileVisual,
+  inferProjectileSpec,
+  inferWaveShape,
+  spawnGroundWaveVisual,
+} from '../graphics/SkillFxFactory';
+import { CommandBuffer, pollHardwareGamepad } from '../input/CommandBuffer';
 import { addCrispText, UI_FONT } from '../ui/CrispText';
 import { touchControls } from '../ui/TouchControls';
 import { GAME_REGISTRY } from './BootScene';
@@ -49,16 +57,19 @@ interface FighterRuntime {
   dustCooldown: number;
   fdTickAccum: number;
   fdFrameIdx: number;
+  cmdBuf: CommandBuffer;
 }
 
 interface ProjectileRuntime {
   owner: 1 | 2;
-  obj: Phaser.GameObjects.Sprite | Phaser.GameObjects.Arc;
+  obj: Phaser.GameObjects.Container;
   x: number;
   y: number;
   vx: number;
   dmg: number;
-  radius: number;
+  hitW: number;
+  hitH: number;
+  spinSpeed: number;
   life: number;
   color: number;
 }
@@ -138,6 +149,7 @@ export class FightScene extends Phaser.Scene {
 
     this.showBanner(`ROUND ${this.roundNum}`, '#ffd166');
     sfx.roundStart();
+    musicEngine.playPhase('fight');
   }
 
   private drawStage(): void {
@@ -208,6 +220,7 @@ export class FightScene extends Phaser.Scene {
       dustCooldown: 0,
       fdTickAccum: 0,
       fdFrameIdx: 0,
+      cmdBuf: new CommandBuffer(),
     };
   }
 
@@ -307,28 +320,30 @@ export class FightScene extends Phaser.Scene {
   private readP1Input(): InputSnap {
     const t = touchControls.state;
     const tj = touchControls.consumeJust();
+    const gp = pollHardwareGamepad(0);
     return {
-      left: this.p1Keys.left.isDown || t.left,
-      right: this.p1Keys.right.isDown || t.right,
-      up: this.p1Keys.up.isDown || t.up,
-      down: this.p1Keys.down.isDown || t.down,
-      punchJust: Phaser.Input.Keyboard.JustDown(this.p1Keys.punch) || tj.punch,
-      kickJust: Phaser.Input.Keyboard.JustDown(this.p1Keys.kick) || tj.kick,
-      sp1Just: Phaser.Input.Keyboard.JustDown(this.p1Keys.sp1) || tj.sp1,
-      sp2Just: Phaser.Input.Keyboard.JustDown(this.p1Keys.sp2) || tj.sp2,
+      left: this.p1Keys.left.isDown || t.left || gp.left,
+      right: this.p1Keys.right.isDown || t.right || gp.right,
+      up: this.p1Keys.up.isDown || t.up || gp.up,
+      down: this.p1Keys.down.isDown || t.down || gp.down,
+      punchJust: Phaser.Input.Keyboard.JustDown(this.p1Keys.punch) || tj.punch || gp.punchJust,
+      kickJust: Phaser.Input.Keyboard.JustDown(this.p1Keys.kick) || tj.kick || gp.kickJust,
+      sp1Just: Phaser.Input.Keyboard.JustDown(this.p1Keys.sp1) || tj.sp1 || gp.sp1Just,
+      sp2Just: Phaser.Input.Keyboard.JustDown(this.p1Keys.sp2) || tj.sp2 || gp.sp2Just,
     };
   }
 
   private readP2HumanInput(): InputSnap {
+    const gp = pollHardwareGamepad(1);
     return {
-      left: this.p2Keys.left.isDown,
-      right: this.p2Keys.right.isDown,
-      up: this.p2Keys.up.isDown,
-      down: this.p2Keys.down.isDown,
-      punchJust: Phaser.Input.Keyboard.JustDown(this.p2Keys.punch),
-      kickJust: Phaser.Input.Keyboard.JustDown(this.p2Keys.kick),
-      sp1Just: Phaser.Input.Keyboard.JustDown(this.p2Keys.sp1),
-      sp2Just: Phaser.Input.Keyboard.JustDown(this.p2Keys.sp2),
+      left: this.p2Keys.left.isDown || gp.left,
+      right: this.p2Keys.right.isDown || gp.right,
+      up: this.p2Keys.up.isDown || gp.up,
+      down: this.p2Keys.down.isDown || gp.down,
+      punchJust: Phaser.Input.Keyboard.JustDown(this.p2Keys.punch) || gp.punchJust,
+      kickJust: Phaser.Input.Keyboard.JustDown(this.p2Keys.kick) || gp.kickJust,
+      sp1Just: Phaser.Input.Keyboard.JustDown(this.p2Keys.sp1) || gp.sp1Just,
+      sp2Just: Phaser.Input.Keyboard.JustDown(this.p2Keys.sp2) || gp.sp2Just,
     };
   }
 
@@ -446,7 +461,9 @@ export class FightScene extends Phaser.Scene {
       }
       return false;
     }
-    return Math.abs(def.x - att.x) <= fallbackRangeX && Math.abs(def.y - att.y) <= fallbackRangeY;
+    // 攻击必须朝向对方（防止背对攻击仍能打中背后敌人）
+    const signedDx = (def.x - att.x) * att.facing;
+    return signedDx >= -10 && signedDx <= fallbackRangeX && Math.abs(def.y - att.y) <= fallbackRangeY;
   }
 
   private setState(f: FighterRuntime, st: FState, total?: number): void {
@@ -542,41 +559,35 @@ export class FightScene extends Phaser.Scene {
   }
 
   private spawnFxProjectile(f: FighterRuntime, sk: SkillDef): void {
-    const startX = f.x + f.facing * 24;
-    const startY = f.y - 30;
-    const fxKey = `${f.cfg.key}_fx`;
-    let obj: Phaser.GameObjects.Sprite | Phaser.GameObjects.Arc;
-    if (this.anims.exists(`${fxKey}:play`)) {
-      const sp = this.add.sprite(startX, startY, fxKey, '0').setDepth(22);
-      sp.setScale(f.state === 'SUPER' ? 1.25 : 0.9);
-      sp.setFlipX(f.facing === -1);
-      sp.play(`${fxKey}:play`);
-      obj = sp;
-    } else {
-      const orb = this.add.circle(startX, startY, f.state === 'SUPER' ? 11 : 7, sk.color, 0.95)
-        .setStrokeStyle(2, 0xffffff).setDepth(22);
-      obj = orb;
-    }
+    const isSuper = f.state === 'SUPER';
+    const spec = inferProjectileSpec(f.cfg.key, sk, isSuper);
+    const startX = f.x + f.facing * 26;
+    const startY = f.y + spec.yOffset;
+    const obj = createProjectileVisual(this, startX, startY, f.facing, sk.color, spec, isSuper);
 
     this.projectiles.push({
       owner: f.id,
       obj,
       x: startX,
       y: startY,
-      vx: f.facing * (sk.speed ?? 230),
+      vx: f.facing * (sk.speed ?? 235),
       dmg: sk.dmg,
-      radius: f.state === 'SUPER' ? 16 : 12,
-      life: 1.8,
+      hitW: spec.hitW,
+      hitH: spec.hitH,
+      spinSpeed: spec.spinSpeed,
+      life: 1.9,
       color: sk.color,
     });
   }
 
   private spawnGroundWave(f: FighterRuntime, foe: FighterRuntime, sk: SkillDef): void {
     const count = sk.count ?? 4;
-    const spacing = sk.spacing ?? 26;
+    const spacing = sk.spacing ?? 28;
     const delay = sk.delayMs ?? 90;
     const facing = f.facing;
     const baseX = f.x;
+    const waveShape = inferWaveShape(sk);
+    const hitHeight = waveShape === 'thunder_column' ? 120 : 34;
 
     for (let i = 1; i <= count; i++) {
       this.time.delayedCall(i * delay, () => {
@@ -584,18 +595,10 @@ export class FightScene extends Phaser.Scene {
         const sx = baseX + facing * (i * spacing);
         if (sx < LEFT_WALL - 10 || sx > RIGHT_WALL + 10) return;
 
-        const spike = this.add.rectangle(sx, FLOOR_Y - 12, 14, 24, sk.color, 0.9)
-          .setStrokeStyle(1, 0xffffff).setDepth(21);
-        this.tweens.add({
-          targets: spike,
-          scaleY: 1.6,
-          alpha: 0,
-          duration: 240,
-          onComplete: () => spike.destroy(),
-        });
+        spawnGroundWaveVisual(this, sx, FLOOR_Y, sk.color, waveShape);
 
-        if (Math.abs(foe.x - sx) <= 22 && foe.y >= FLOOR_Y - 26 && foe.invulnTimer <= 0) {
-          this.applyHit(f, foe, Math.ceil(sk.dmg * 0.6), true, 105);
+        if (Math.abs(foe.x - sx) <= 22 && foe.y >= FLOOR_Y - hitHeight && foe.invulnTimer <= 0) {
+          this.applyHit(f, foe, Math.ceil(sk.dmg * 0.65), true, 108);
         }
       });
     }
@@ -696,6 +699,7 @@ export class FightScene extends Phaser.Scene {
     this.phaseTimer = 1.15;
     this.showBanner(`ROUND ${this.roundNum}`, '#ffd166');
     sfx.roundStart();
+    musicEngine.playPhase('fight');
   }
 
   private updatePips(): void {
@@ -747,13 +751,17 @@ export class FightScene extends Phaser.Scene {
         }
         f.wasHoldingFwd = holdingFwd;
 
-        // 出招判定（自动贴合该角色实际动画时长）
-        if (inp.sp1Just) {
-          if (f.meter >= 100) this.startSkill(f, 'super');
-          else if (inp.down || holdingFwd) this.startSkill(f, 'special_2');
-          else this.startSkill(f, 'special_1');
-        } else if (inp.sp2Just) {
+        // 经典格斗搓招指令缓冲更新（236P / 623P / 214K / 236236P/K）
+        f.cmdBuf.pushDirection(inp.left, inp.right, inp.up, inp.down, f.facing, this.time.now);
+        const motion = f.cmdBuf.detectMotion(inp.punchJust, inp.kickJust, f.meter, this.time.now);
+
+        // 出招判定（支持经典搓招 + 单键快捷键双模式）
+        if (motion === 'super' || (inp.sp1Just && f.meter >= 100)) {
+          this.startSkill(f, 'super');
+        } else if (motion === 'special_2' || inp.sp2Just || (inp.sp1Just && (inp.down || holdingFwd))) {
           this.startSkill(f, 'special_2');
+        } else if (motion === 'special_1' || inp.sp1Just) {
+          this.startSkill(f, 'special_1');
         } else if (inp.punchJust) {
           if (!onGround) {
             this.setState(f, 'JUMP_ATK');
@@ -876,12 +884,15 @@ export class FightScene extends Phaser.Scene {
           }
         }
 
-        // 突进 / 升龙持续碰撞检测
+        // 突进 / 升龙持续碰撞检测（按朝向与角色真实身高缩放判定）
         if ((f.state === 'SPECIAL_1' || f.state === 'SPECIAL_2' || f.state === 'SUPER') && f.activeSkill) {
           const sk = f.activeSkill;
-          if (!f.hitDone && (sk.type === 'dash_strike' || sk.type === 'anti_air') && dist <= 50 && yDiff <= 50 && foe.invulnTimer <= 0) {
+          const signedDx = (foe.x - f.x) * f.facing;
+          const rangeX = sk.type === 'dash_strike' ? 54 : 50;
+          const rangeY = sk.type === 'anti_air' ? 62 : 50;
+          if (!f.hitDone && (sk.type === 'dash_strike' || sk.type === 'anti_air') && signedDx >= -10 && signedDx <= rangeX && yDiff <= rangeY && foe.invulnTimer <= 0) {
             f.hitDone = true;
-            this.applyHit(f, foe, sk.dmg, true, 125);
+            this.applyHit(f, foe, sk.dmg, true, 128);
             f.vx *= 0.35;
           }
         }
@@ -924,16 +935,24 @@ export class FightScene extends Phaser.Scene {
       p.life -= dt;
       p.x += p.vx * dt;
       p.obj.setPosition(p.x, p.y);
+      if (p.spinSpeed > 0) p.obj.rotation += p.spinSpeed * dt;
 
       const att = p.owner === 1 ? this.p1 : this.p2;
       const foe = p.owner === 1 ? this.p2 : this.p1;
-      const hit = Math.abs(foe.x - p.x) <= p.radius + 14 && Math.abs(foe.y - 26 - p.y) <= p.radius + 26;
+      const hurtboxes = this.getWorldHurtboxes(foe);
+      const pBox = {
+        x1: p.x - p.hitW * 0.5,
+        y1: p.y - p.hitH * 0.5,
+        x2: p.x + p.hitW * 0.5,
+        y2: p.y + p.hitH * 0.5,
+      };
+      const hit = hurtboxes.some((hb) => this.rectsOverlap(pBox, hb));
 
       if (hit && foe.invulnTimer <= 0 && this.phase === 'FIGHT') {
-        this.applyHit(att, foe, p.dmg, true, 105);
+        this.applyHit(att, foe, p.dmg, true, 108);
         p.obj.destroy();
         this.projectiles.splice(i, 1);
-      } else if (p.life <= 0 || p.x < -30 || p.x > STAGE_W + 30) {
+      } else if (p.life <= 0 || p.x < -40 || p.x > STAGE_W + 40) {
         p.obj.destroy();
         this.projectiles.splice(i, 1);
       }
@@ -1109,6 +1128,7 @@ export class FightScene extends Phaser.Scene {
       if (this.phaseTimer <= 0) {
         if (this.p1.roundsWon >= 2 || this.p2.roundsWon >= 2) {
           this.phase = 'MATCH_END';
+          musicEngine.playPhase('victory');
           const champ = this.p1.roundsWon >= 2 ? this.p1.cfg.displayName : this.p2.cfg.displayName;
           this.showBanner(`${champ} 获胜!`, '#ffd166');
           const retry = addCrispText(this, 165, 138, '再来一局', 10, {

@@ -273,13 +273,20 @@ body {
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
-/* 右上角手柄开关 */
-#touch-toggle {
+/* 右上角工具栏（音乐 + 手柄开关） */
+#top-actions {
   position: fixed;
   right: max(10px, env(safe-area-inset-right));
   top: max(8px, env(safe-area-inset-top));
   z-index: 30;
-  padding: 6px 12px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+#touch-toggle,
+#music-toggle {
+  padding: 6px 11px;
   font-family: inherit;
   font-size: 12px;
   font-weight: 800;
@@ -291,7 +298,8 @@ body {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 
-#touch-toggle.on {
+#touch-toggle.on,
+#music-toggle.on {
   background: rgba(14, 116, 144, 0.85);
   border-color: #7de8ff;
   color: #fff;

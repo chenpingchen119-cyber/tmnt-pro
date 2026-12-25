@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import './style.css';
+import { musicEngine } from './audio/MusicEngine';
 import { sfx } from './audio/Sfx';
 import { BootScene } from './scenes/BootScene';
 import { FightScene } from './scenes/FightScene';
@@ -7,10 +8,11 @@ import { SelectScene } from './scenes/SelectScene';
 import { touchControls } from './ui/TouchControls';
 
 touchControls.init();
+musicEngine.initUI();
 
-// iOS Safari / 移动端首次点击自动解锁音效
-window.addEventListener('pointerdown', () => sfx.unlock(), { once: false, passive: true });
-window.addEventListener('keydown', () => sfx.unlock(), { once: false, passive: true });
+// iOS Safari / 移动端首次点击自动解锁音效与音乐
+window.addEventListener('pointerdown', () => { sfx.unlock(); musicEngine.unlock(); }, { once: false, passive: true });
+window.addEventListener('keydown', () => { sfx.unlock(); musicEngine.unlock(); }, { once: false, passive: true });
 
 new Phaser.Game({
   type: Phaser.AUTO,

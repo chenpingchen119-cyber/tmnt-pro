@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
+import { musicEngine } from '../audio/MusicEngine';
 import { sfx } from '../audio/Sfx';
+import { pollHardwareGamepad } from '../input/CommandBuffer';
 import { ARCADE_FONT, UI_FONT } from '../ui/CrispText';
 import { touchControls } from '../ui/TouchControls';
 import { GAME_REGISTRY } from './BootScene';
@@ -67,6 +69,7 @@ export class SelectScene extends Phaser.Scene {
 
   create(): void {
     this.cameras.main.setBackgroundColor('#030848');
+    musicEngine.playPhase('select');
     this.roster = this.registry.get(GAME_REGISTRY.ROSTER) ?? [];
     this.stages = this.registry.get(GAME_REGISTRY.STAGES) ?? [];
     if (this.roster.length === 0) return;
@@ -480,10 +483,10 @@ export class SelectScene extends Phaser.Scene {
     });
     startRect.on('pointerdown', () => this.confirmStep());
 
-    // 底部操作提示条（清晰不遮挡手柄）
-    this.add.text(W / 2, 456, '键盘: WASD/方向键选人 · Tab切P1/P2 · Q/E切舞台 · Enter/J开战   |   手柄: 十字键选人 · 拳/START确定 · P1/P2切换', {
+    // 底部操作提示条（含经典搓招与物理手柄提示）
+    this.add.text(W / 2, 456, '出招: ↓↘→+拳(必杀) · →↓↘+拳/↓↙←+脚(特技) · 满气↓↘→×2+拳(超杀)  |  支持键盘/触控/USB手柄', {
       fontFamily: UI_FONT,
-      fontSize: '11px',
+      fontSize: '10.5px',
       fontStyle: 'bold',
       color: '#cbd5e1',
       stroke: '#000',
@@ -623,17 +626,18 @@ export class SelectScene extends Phaser.Scene {
   update(_time: number, deltaMs: number): void {
     const dt = Math.min(0.05, deltaMs / 1000);
     const tj = touchControls.consumeJust();
+    const gp = pollHardwareGamepad(0);
 
-    // 键盘方向单步
+    // 键盘 / 触控方向单步
     if (Phaser.Input.Keyboard.JustDown(this.keys.left) || tj.left) this.moveCursor(-1, 0);
     if (Phaser.Input.Keyboard.JustDown(this.keys.right) || tj.right) this.moveCursor(1, 0);
     if (Phaser.Input.Keyboard.JustDown(this.keys.up) || tj.up) this.moveCursor(0, -1);
     if (Phaser.Input.Keyboard.JustDown(this.keys.down) || tj.down) this.moveCursor(0, 1);
 
-    // 手柄十字键长按连发移动
+    // 触控十字键 + 物理手柄长按连发移动
     const ts = touchControls.state;
-    const dx = ts.right ? 1 : ts.left ? -1 : 0;
-    const dy = ts.down ? 1 : ts.up ? -1 : 0;
+    const dx = ts.right || gp.right ? 1 : ts.left || gp.left ? -1 : 0;
+    const dy = ts.down || gp.down ? 1 : ts.up || gp.up ? -1 : 0;
     if (dx !== 0 || dy !== 0) {
       if (dx === this.heldDir.dx && dy === this.heldDir.dy) {
         this.repeatTimer += dt;
@@ -644,6 +648,7 @@ export class SelectScene extends Phaser.Scene {
       } else {
         this.heldDir = { dx, dy };
         this.repeatTimer = 0;
+        if (gp.left || gp.right || gp.up || gp.down) this.moveCursor(dx, dy);
       }
     } else {
       this.heldDir = { dx: 0, dy: 0 };
@@ -652,23 +657,26 @@ export class SelectScene extends Phaser.Scene {
 
     // 切舞台
     if (Phaser.Input.Keyboard.JustDown(this.keys.q)) this.cycleStage(-1);
-    if (Phaser.Input.Keyboard.JustDown(this.keys.e) || tj.kick || tj.back) this.cycleStage(1);
+    if (Phaser.Input.Keyboard.JustDown(this.keys.e) || tj.kick || tj.back || gp.kickJust || gp.backJust) this.cycleStage(1);
 
     // 切换当前选人目标 P1 / P2
-    if (Phaser.Input.Keyboard.JustDown(this.keys.tab) || tj.target || tj.sp2) {
+    if (Phaser.Input.Keyboard.JustDown(this.keys.tab) || tj.target || tj.sp2 || gp.sp2Just) {
       this.pickingP2 = !this.pickingP2;
       sfx.cursor();
       this.refreshUI();
     }
 
-    // 确认选人 / 开始战斗（Enter / J / Space / 手柄 START / 拳 / 必）
+    // 确认选人 / 开始战斗
     if (
       Phaser.Input.Keyboard.JustDown(this.keys.enter) ||
       Phaser.Input.Keyboard.JustDown(this.keys.j) ||
       Phaser.Input.Keyboard.JustDown(this.keys.space) ||
       tj.start ||
       tj.punch ||
-      tj.sp1
+      tj.sp1 ||
+      gp.startJust ||
+      gp.punchJust ||
+      gp.sp1Just
     ) {
       this.confirmStep();
     }
