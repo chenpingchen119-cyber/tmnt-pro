@@ -5,6 +5,27 @@ export interface ManifestTag {
   dir?: 'forward' | 'pingpong' | 'reverse';
 }
 
+export type BoxRect = [number, number, number, number]; // [x1, y1, x2, y2] 相对轴心点
+
+export interface ActionFrameData {
+  frame: number;
+  ticks: number; // 1/60s 帧数
+  dx: number;
+  dy: number;
+  axisX: number;
+  axisY: number;
+  flipH?: boolean;
+  clsn1: BoxRect[]; // 攻击判定框（红）
+  clsn2: BoxRect[]; // 受击判定框（绿）
+}
+
+export interface FrameDataSpec {
+  version: number;
+  key: string;
+  displayName?: string;
+  actions: Record<string, ActionFrameData[]>;
+}
+
 export interface ManifestFighter {
   key: string;
   width: number;
@@ -13,6 +34,7 @@ export interface ManifestFighter {
   avgBodyH: number;
   hasFx: boolean;
   hasPortrait?: boolean;
+  hasFrameData?: boolean;
   tags: ManifestTag[];
 }
 
@@ -89,6 +111,7 @@ export interface FighterConfig {
   manifest: ManifestFighter;
   scale: number;
   availableAnims: Record<string, string>;
+  frameData?: FrameDataSpec;
 }
 
 export interface StageConfig {

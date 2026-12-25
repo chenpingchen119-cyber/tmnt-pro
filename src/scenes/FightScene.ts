@@ -3,8 +3,8 @@ import { sfx } from '../audio/Sfx';
 import { addCrispText, UI_FONT } from '../ui/CrispText';
 import { touchControls } from '../ui/TouchControls';
 import { GAME_REGISTRY } from './BootScene';
-import type { FighterConfig, FightInitData, FState, SkillDef } from '../types';
-import { getAnimDurationSec, resolveAnimKey } from '../utils/SpriteLoader';
+import type { ActionFrameData, BoxRect, FighterConfig, FightInitData, FState, SkillDef } from '../types';
+import { getAnimDurationSec, resolveAnimKey, resolveSlotForState } from '../utils/SpriteLoader';
 
 const STAGE_W = 426;
 const STAGE_H = 240;
@@ -47,6 +47,8 @@ interface FighterRuntime {
   aiPlan: 'approach' | 'retreat' | 'idle' | 'guard';
   lastPlayedState: FState | null;
   dustCooldown: number;
+  fdTickAccum: number;
+  fdFrameIdx: number;
 }
 
 interface ProjectileRuntime {
@@ -100,6 +102,9 @@ export class FightScene extends Phaser.Scene {
   private p1Keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private p2Keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private escKey!: Phaser.Input.Keyboard.Key;
+  private hitboxKey!: Phaser.Input.Keyboard.Key;
+  private showHitboxes = false;
+  private hitboxGfx!: Phaser.GameObjects.Graphics;
 
   constructor() {
     super('FightScene');
@@ -128,6 +133,7 @@ export class FightScene extends Phaser.Scene {
     this.p2 = this.spawnFighter(2, c2, 308, -1);
 
     this.buildHud();
+    this.hitboxGfx = this.add.graphics().setDepth(48);
     this.bindKeyboard();
 
     this.showBanner(`ROUND ${this.roundNum}`, '#ffd166');
@@ -200,6 +206,8 @@ export class FightScene extends Phaser.Scene {
       aiPlan: 'approach',
       lastPlayedState: 'IDLE',
       dustCooldown: 0,
+      fdTickAccum: 0,
+      fdFrameIdx: 0,
     };
   }
 
@@ -288,6 +296,7 @@ export class FightScene extends Phaser.Scene {
       sp2: kb.addKey(KC.NUMPAD_ZERO),
     };
     this.escKey = kb.addKey(KC.ESC);
+    this.hitboxKey = kb.addKey(KC.H);
   }
 
   private showBanner(text: string, color: string): void {
@@ -380,12 +389,74 @@ export class FightScene extends Phaser.Scene {
     }
   }
 
+  private getCurrentFrameData(f: FighterRuntime): ActionFrameData | null {
+    const fd = f.cfg.frameData;
+    if (!fd) return null;
+    const slot = resolveSlotForState(f.cfg, f.state);
+    const list = fd.actions[slot];
+    if (!list || list.length === 0) return null;
+    const idx = Math.max(0, Math.min(list.length - 1, f.fdFrameIdx));
+    return list[idx];
+  }
+
+  private toWorldBox(f: FighterRuntime, b: BoxRect): { x1: number; y1: number; x2: number; y2: number } {
+    const sc = f.cfg.scale;
+    const rx1 = b[0] * sc * f.facing;
+    const rx2 = b[2] * sc * f.facing;
+    return {
+      x1: f.x + Math.min(rx1, rx2),
+      y1: f.y + b[1] * sc,
+      x2: f.x + Math.max(rx1, rx2),
+      y2: f.y + b[3] * sc,
+    };
+  }
+
+  private getWorldHurtboxes(f: FighterRuntime): Array<{ x1: number; y1: number; x2: number; y2: number }> {
+    const af = this.getCurrentFrameData(f);
+    if (af && af.clsn2 && af.clsn2.length > 0) {
+      return af.clsn2.map((b) => this.toWorldBox(f, b));
+    }
+    const h = f.state === 'CROUCH' || f.state === 'CROUCH_BLOCK' || f.state === 'CROUCH_PUNCH' || f.state === 'CROUCH_KICK' ? 34 : 52;
+    return [{ x1: f.x - 14, y1: f.y - h, x2: f.x + 14, y2: f.y }];
+  }
+
+  private getWorldHitboxes(f: FighterRuntime): Array<{ x1: number; y1: number; x2: number; y2: number }> {
+    const af = this.getCurrentFrameData(f);
+    if (af && af.clsn1 && af.clsn1.length > 0) {
+      return af.clsn1.map((b) => this.toWorldBox(f, b));
+    }
+    return [];
+  }
+
+  private rectsOverlap(
+    a: { x1: number; y1: number; x2: number; y2: number },
+    b: { x1: number; y1: number; x2: number; y2: number }
+  ): boolean {
+    return a.x1 <= b.x2 && a.x2 >= b.x1 && a.y1 <= b.y2 && a.y2 >= b.y1;
+  }
+
+  private checkAttackHit(att: FighterRuntime, def: FighterRuntime, fallbackRangeX: number, fallbackRangeY: number): boolean {
+    const hitboxes = this.getWorldHitboxes(att);
+    if (hitboxes.length > 0) {
+      const hurtboxes = this.getWorldHurtboxes(def);
+      for (const hb of hitboxes) {
+        for (const db of hurtboxes) {
+          if (this.rectsOverlap(hb, db)) return true;
+        }
+      }
+      return false;
+    }
+    return Math.abs(def.x - att.x) <= fallbackRangeX && Math.abs(def.y - att.y) <= fallbackRangeY;
+  }
+
   private setState(f: FighterRuntime, st: FState, total?: number): void {
     const animKey = resolveAnimKey(f.cfg, st);
     const animDur = getAnimDurationSec(this, animKey, 0.25);
     const prev = f.state;
     f.state = st;
     f.stateTimer = 0;
+    f.fdTickAccum = 0;
+    f.fdFrameIdx = 0;
     f.stateTotal = total !== undefined ? total : Math.max(0.16, Math.min(0.65, animDur));
     f.hitDone = false;
     if (st !== 'SPECIAL_1' && st !== 'SPECIAL_2' && st !== 'SUPER') {
@@ -729,30 +800,62 @@ export class FightScene extends Phaser.Scene {
             f.state = 'IDLE';
           }
         }
+        if (f.cfg.frameData) {
+          const slot = resolveSlotForState(f.cfg, f.state);
+          const list = f.cfg.frameData.actions[slot];
+          if (list && list.length > 0) {
+            if (f.lastPlayedState !== f.state) {
+              f.fdFrameIdx = 0;
+              f.fdTickAccum = 0;
+            } else {
+              f.fdTickAccum += dt * 60;
+              const cur = list[Math.min(f.fdFrameIdx, list.length - 1)];
+              const durTicks = Math.max(1, cur?.ticks || 4);
+              if (f.fdTickAccum >= durTicks) {
+                f.fdTickAccum -= durTicks;
+                f.fdFrameIdx = (f.fdFrameIdx + 1) % list.length;
+              }
+            }
+          }
+        }
       } else {
+        if (f.cfg.frameData) {
+          const slot = resolveSlotForState(f.cfg, f.state);
+          const list = f.cfg.frameData.actions[slot];
+          if (list && list.length > 0) {
+            f.fdTickAccum += dt * 60;
+            const cur = list[Math.min(f.fdFrameIdx, list.length - 1)];
+            const durTicks = Math.max(1, cur?.ticks || 4);
+            if (f.fdTickAccum >= durTicks) {
+              f.fdTickAccum -= durTicks;
+              f.fdFrameIdx = (f.fdFrameIdx + 1) % list.length;
+            }
+          }
+        }
         f.stateTimer += dt;
-        // 攻击判定帧窗口触发（30% ~ 72% 期间只要命中即结算，手感更扎实）
+        // 攻击判定帧窗口触发（M.U.G.E.N 角色优先使用真实 Clsn1 vs Clsn2 矩形碰撞！）
         const dist = Math.abs(foe.x - f.x);
         const yDiff = Math.abs(foe.y - f.y);
-        const inActiveWindow = f.stateTimer >= f.stateTotal * 0.28 && f.stateTimer <= f.stateTotal * 0.72;
+        const hasMugenClsn = this.getWorldHitboxes(f).length > 0;
+        const inActiveWindow = hasMugenClsn || (f.stateTimer >= f.stateTotal * 0.28 && f.stateTimer <= f.stateTotal * 0.72);
         if (!f.hitDone && inActiveWindow) {
           if (f.state === 'PUNCH_FAR' || f.state === 'PUNCH_CLOSE' || f.state === 'CROUCH_PUNCH') {
-            if (dist <= 54 && yDiff <= 38) {
+            if (this.checkAttackHit(f, foe, 54, 38)) {
               f.hitDone = true;
               this.applyHit(f, foe, 7, false, 68);
             }
           } else if (f.state === 'KICK_FAR' || f.state === 'KICK_CLOSE') {
-            if (dist <= 60 && yDiff <= 40) {
+            if (this.checkAttackHit(f, foe, 60, 40)) {
               f.hitDone = true;
               this.applyHit(f, foe, 10, true, 92);
             }
           } else if (f.state === 'CROUCH_KICK') {
-            if (dist <= 60 && yDiff <= 32) {
+            if (this.checkAttackHit(f, foe, 60, 32)) {
               f.hitDone = true;
               this.applyHit(f, foe, 10, true, 98);
             }
           } else if (f.state === 'JUMP_ATK') {
-            if (dist <= 58 && yDiff <= 50) {
+            if (this.checkAttackHit(f, foe, 58, 50)) {
               f.hitDone = true;
               this.applyHit(f, foe, 9, false, 80);
             }
@@ -765,7 +868,7 @@ export class FightScene extends Phaser.Scene {
               f.hitDone = true;
               this.spawnGroundWave(f, foe, sk);
             } else if (sk.type === 'grab') {
-              if (dist <= (sk.range ?? 42) + 14 && yDiff <= 36) {
+              if (this.checkAttackHit(f, foe, (sk.range ?? 42) + 14, 36)) {
                 f.hitDone = true;
                 this.applyHit(f, foe, sk.dmg, true, 160, true);
               }
@@ -866,9 +969,22 @@ export class FightScene extends Phaser.Scene {
   }
 
   private syncVisuals(dt: number): void {
+    this.hitboxGfx.clear();
     for (const f of [this.p1, this.p2]) {
-      f.sprite.setPosition(Math.round(f.x), Math.round(f.y));
-      f.sprite.setFlipX(f.facing === -1);
+      const af = this.getCurrentFrameData(f);
+      if (af) {
+        // 精确 M.U.G.E.N 轴心点对齐：将 (axisX, axisY) 锁定在角色脚底世界坐标 (f.x, f.y)
+        const fr = this.textures.getFrame(f.cfg.key, String(af.frame));
+        const ox = fr && fr.width > 0 ? af.axisX / fr.width : 0.5;
+        const oy = fr && fr.height > 0 ? af.axisY / fr.height : 1;
+        f.sprite.setOrigin(f.facing === -1 ? 1 - ox : ox, oy);
+        f.sprite.setPosition(Math.round(f.x + af.dx * f.cfg.scale * f.facing), Math.round(f.y + af.dy * f.cfg.scale));
+        f.sprite.setFlipX(Boolean(af.flipH) ? f.facing === 1 : f.facing === -1);
+      } else {
+        f.sprite.setOrigin(0.5, 1);
+        f.sprite.setPosition(Math.round(f.x), Math.round(f.y));
+        f.sprite.setFlipX(f.facing === -1);
+      }
       f.shadow.setPosition(Math.round(f.x), FLOOR_Y - 1);
       const airRatio = Math.max(0.45, 1 - (FLOOR_Y - f.y) / 140);
       f.shadow.setScale(airRatio, 1);
@@ -885,6 +1001,22 @@ export class FightScene extends Phaser.Scene {
       if (this.anims.exists(animKey) && f.lastPlayedState !== f.state) {
         f.sprite.play(animKey, true);
         f.lastPlayedState = f.state;
+      }
+
+      // 调试判定框显示（按 H 键切换）：绿=受击框 Clsn2，红=攻击框 Clsn1
+      if (this.showHitboxes) {
+        this.hitboxGfx.lineStyle(1, 0x22c55e, 0.9);
+        this.hitboxGfx.fillStyle(0x22c55e, 0.14);
+        for (const b of this.getWorldHurtboxes(f)) {
+          this.hitboxGfx.fillRect(b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1);
+          this.hitboxGfx.strokeRect(b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1);
+        }
+        this.hitboxGfx.lineStyle(1, 0xef4444, 0.95);
+        this.hitboxGfx.fillStyle(0xef4444, 0.22);
+        for (const b of this.getWorldHitboxes(f)) {
+          this.hitboxGfx.fillRect(b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1);
+          this.hitboxGfx.strokeRect(b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1);
+        }
       }
 
       // 延迟残血黄条平滑追赶
@@ -916,6 +1048,10 @@ export class FightScene extends Phaser.Scene {
       touchControls.consumeJust();
       this.scene.start('SelectScene');
       return;
+    }
+    if (Phaser.Input.Keyboard.JustDown(this.hitboxKey)) {
+      this.showHitboxes = !this.showHitboxes;
+      this.showFloatingText(213, 46, this.showHitboxes ? '判定框: 开 (H)' : '判定框: 关 (H)', '#fde047');
     }
 
     if (this.hitstopTimer > 0) {

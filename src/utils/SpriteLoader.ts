@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ANIM_OVERRIDES } from '../data/AnimationMaps';
-import type { FighterConfig, FState, ManifestData, ManifestTag } from '../types';
+import type { FighterConfig, FrameDataSpec, FState, ManifestData, ManifestTag } from '../types';
 
 const TAG_ALIASES: Record<string, string[]> = {
   idle: ['idle', 'stand', 'standing'],
@@ -103,6 +103,12 @@ export function queueManifestAssets(scene: Phaser.Scene, manifest: ManifestData)
         scene.load.image(pKey, `assets/portraits/${mf.key}.png`);
       }
     }
+    if (mf.hasFrameData) {
+      const fdKey = `${mf.key}_framedata`;
+      if (!scene.cache.json.exists(fdKey)) {
+        scene.load.json(fdKey, `assets/game_sprites/${mf.key}.framedata.json`);
+      }
+    }
   }
 
   for (const stFile of manifest.stages || []) {
@@ -168,6 +174,41 @@ export function registerFighterAssets(scene: Phaser.Scene, cfg: FighterConfig): 
           ? 'reverse'
           : 'forward';
       tagMap.set(k, { name: tg.name, from: tg.from, to: tg.to, dir });
+    }
+  }
+
+  // 若存在 M.U.G.E.N 导出的 60fps 帧数据 JSON，优先挂载并精确按 ticks 构造动画
+  const fdKey = `${cfg.key}_framedata`;
+  if (cfg.manifest.hasFrameData && scene.cache.json.exists(fdKey)) {
+    const fd = scene.cache.json.get(fdKey) as FrameDataSpec;
+    if (fd && fd.actions) {
+      cfg.frameData = fd;
+      const fdAvail: Record<string, string> = {};
+      for (const [slot, list] of Object.entries(fd.actions)) {
+        if (!Array.isArray(list) || list.length === 0) continue;
+        const frames: Phaser.Types.Animations.AnimationFrame[] = list
+          .filter((f) => f.frame >= 0 && f.frame < totalFrames)
+          .map((f) => ({
+            key: cfg.key,
+            frame: String(f.frame),
+            duration: Math.max(16, Math.round((f.ticks > 0 ? f.ticks : 4) * (1000 / 60))),
+          }));
+        if (frames.length === 0) continue;
+        const animKey = `${cfg.key}:${slot}`;
+        if (!scene.anims.exists(animKey)) {
+          scene.anims.create({
+            key: animKey,
+            frames,
+            repeat: LOOP_SLOTS.has(slot) ? -1 : 0,
+          });
+        }
+        fdAvail[slot] = animKey;
+      }
+      if (Object.keys(fdAvail).length > 0) {
+        cfg.availableAnims = fdAvail;
+        if (!cfg.availableAnims.idle) cfg.availableAnims.idle = Object.values(fdAvail)[0];
+        return;
+      }
     }
   }
 
@@ -257,7 +298,7 @@ export function registerFighterAssets(scene: Phaser.Scene, cfg: FighterConfig): 
   }
 }
 
-export function resolveAnimKey(cfg: FighterConfig, state: FState): string {
+export function resolveSlotForState(cfg: FighterConfig, state: FState): string {
   const map: Record<FState, string[]> = {
     IDLE: ['idle'],
     WALK: ['walk', 'idle'],
@@ -286,10 +327,14 @@ export function resolveAnimKey(cfg: FighterConfig, state: FState): string {
     LOSE: ['lose', 'down', 'idle'],
   };
   for (const slot of map[state] ?? ['idle']) {
-    const key = cfg.availableAnims[slot];
-    if (key) return key;
+    if (cfg.availableAnims[slot]) return slot;
   }
-  return `${cfg.key}:idle`;
+  return 'idle';
+}
+
+export function resolveAnimKey(cfg: FighterConfig, state: FState): string {
+  const slot = resolveSlotForState(cfg, state);
+  return cfg.availableAnims[slot] ?? `${cfg.key}:idle`;
 }
 
 export function getAnimDurationSec(scene: Phaser.Scene, animKey: string, fallbackSec = 0.25): number {

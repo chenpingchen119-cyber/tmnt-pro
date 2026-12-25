@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "import:mugen": "node tools/mugen-import.mjs"
   },
   "dependencies": {
     "phaser": "^3.88.2"
