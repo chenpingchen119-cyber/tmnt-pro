@@ -629,6 +629,28 @@
   "size": { "w": 521, "h": 521 },
   "scale": "1",
   "frameTags": [
+   { "name": "idle", "from": 0, "to": 2, "direction": "pingpong", "color": "#38bdf8ff" },
+   { "name": "walk", "from": 3, "to": 5, "direction": "forward", "color": "#22c55eff" },
+   { "name": "walk_back", "from": 6, "to": 10, "direction": "forward", "color": "#4ade80ff" },
+   { "name": "run", "from": 11, "to": 12, "direction": "forward", "color": "#84cc16ff" },
+   { "name": "jump", "from": 13, "to": 17, "direction": "forward", "color": "#a855f7ff" },
+   { "name": "jump_atk", "from": 18, "to": 20, "direction": "forward", "color": "#f97316ff" },
+   { "name": "punch_far", "from": 21, "to": 22, "direction": "forward", "color": "#f59e0bff" },
+   { "name": "punch_close", "from": 23, "to": 24, "direction": "forward", "color": "#fbbf24ff" },
+   { "name": "kick_far", "from": 25, "to": 27, "direction": "forward", "color": "#ef4444ff" },
+   { "name": "crouch", "from": 28, "to": 28, "direction": "forward", "color": "#94a3b8ff" },
+   { "name": "kick_close", "from": 32, "to": 34, "direction": "forward", "color": "#ef4444ff" },
+   { "name": "crouch_punch", "from": 42, "to": 43, "direction": "forward", "color": "#f59e0bff" },
+   { "name": "crouch_kick", "from": 44, "to": 44, "direction": "forward", "color": "#ef4444ff" },
+   { "name": "block", "from": 45, "to": 45, "direction": "forward", "color": "#60a5faff" },
+   { "name": "crouch_block", "from": 46, "to": 46, "direction": "forward", "color": "#60a5faff" },
+   { "name": "hit", "from": 47, "to": 49, "direction": "forward", "color": "#f43f5eff" },
+   { "name": "down", "from": 50, "to": 51, "direction": "forward", "color": "#9f1239ff" },
+   { "name": "lose", "from": 55, "to": 55, "direction": "forward", "color": "#475569ff" },
+   { "name": "special_1", "from": 56, "to": 60, "direction": "forward", "color": "#06b6d4ff" },
+   { "name": "special_2", "from": 61, "to": 62, "direction": "forward", "color": "#0ea5e9ff" },
+   { "name": "getup", "from": 63, "to": 64, "direction": "forward", "color": "#64748bff" },
+   { "name": "win", "from": 65, "to": 67, "direction": "pingpong", "color": "#2dd4bfff" }
   ]
  }
 }

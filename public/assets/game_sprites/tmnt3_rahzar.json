@@ -170,6 +170,15 @@
   "size": { "w": 406, "h": 325 },
   "scale": "1",
   "frameTags": [
+   { "name": "walk", "from": 0, "to": 2, "direction": "forward", "color": "#22c55eff" },
+   { "name": "idle", "from": 0, "to": 0, "direction": "forward", "color": "#38bdf8ff" },
+   { "name": "special_1", "from": 3, "to": 4, "direction": "forward", "color": "#06b6d4ff" },
+   { "name": "win", "from": 3, "to": 4, "direction": "pingpong", "color": "#2dd4bfff" },
+   { "name": "hit", "from": 7, "to": 8, "direction": "forward", "color": "#f43f5eff" },
+   { "name": "down", "from": 9, "to": 9, "direction": "forward", "color": "#9f1239ff" },
+   { "name": "lose", "from": 9, "to": 9, "direction": "forward", "color": "#475569ff" },
+   { "name": "punch_far", "from": 12, "to": 14, "direction": "forward", "color": "#f59e0bff" },
+   { "name": "special_2", "from": 15, "to": 17, "direction": "forward", "color": "#0ea5e9ff" }
   ]
  }
 }

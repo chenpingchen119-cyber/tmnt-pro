@@ -114,8 +114,10 @@ export class SelectScene extends Phaser.Scene {
         .setInteractive({ useHandCursor: true });
 
       const shortName = cfg.displayName.replace(/\(.*\)/, '').slice(0, 2);
-      const mini = this.add.sprite(x, y + 9, cfg.key, '0').setOrigin(0.5, 1);
-      mini.setScale(Math.min(0.32, 16 / Math.max(24, cfg.manifest.height)));
+      const idleAnim = this.anims.get(resolveAnimKey(cfg, 'IDLE'));
+      const idleFrame = idleAnim?.frames?.[0]?.textureFrame !== undefined ? String(idleAnim.frames[0].textureFrame) : '0';
+      const mini = this.add.sprite(x, y + 9, cfg.key, idleFrame).setOrigin(0.5, 1);
+      mini.setScale(Math.min(0.32, Math.max(0.18, 16 / Math.max(24, cfg.manifest.avgBodyH || cfg.manifest.height))));
 
       this.add.text(x, y + 9, shortName, {
         fontFamily: 'monospace',
@@ -241,13 +243,21 @@ export class SelectScene extends Phaser.Scene {
     if (pos1) this.p1Cursor.setPosition(pos1.x, pos1.y);
     if (pos2) this.p2Cursor.setPosition(pos2.x, pos2.y);
 
-    if (this.textures.exists(p1.key)) this.p1Preview.setTexture(p1.key, '0').setScale(Math.min(1.05, p1.scale * 1.05));
-    this.p1Preview.play(resolveAnimKey(p1, 'IDLE'), true);
+    const p1IdleKey = resolveAnimKey(p1, 'IDLE');
+    const p1IdleFrame = this.anims.get(p1IdleKey)?.frames?.[0]?.textureFrame;
+    if (this.textures.exists(p1.key)) {
+      this.p1Preview.setTexture(p1.key, p1IdleFrame !== undefined ? String(p1IdleFrame) : '0').setScale(Math.min(1.05, p1.scale * 1.05));
+    }
+    this.p1Preview.play(p1IdleKey, true);
     this.p1NameTxt.setText(p1.displayName);
     this.p1SkillTxt.setText(`必:${p1.skills.special_1.name}\n技:${p1.skills.special_2.name}`);
 
-    if (this.textures.exists(p2.key)) this.p2Preview.setTexture(p2.key, '0').setScale(Math.min(1.05, p2.scale * 1.05));
-    this.p2Preview.play(resolveAnimKey(p2, 'IDLE'), true);
+    const p2IdleKey = resolveAnimKey(p2, 'IDLE');
+    const p2IdleFrame = this.anims.get(p2IdleKey)?.frames?.[0]?.textureFrame;
+    if (this.textures.exists(p2.key)) {
+      this.p2Preview.setTexture(p2.key, p2IdleFrame !== undefined ? String(p2IdleFrame) : '0').setScale(Math.min(1.05, p2.scale * 1.05));
+    }
+    this.p2Preview.play(p2IdleKey, true);
     this.p2NameTxt.setText(p2.displayName);
     this.p2SkillTxt.setText(`必:${p2.skills.special_1.name}\n技:${p2.skills.special_2.name}`);
 
@@ -259,7 +269,7 @@ export class SelectScene extends Phaser.Scene {
     const anyTagged = p1.manifest.tags.length > 0;
     this.untaggedNote.setText(
       anyTagged
-        ? '操作: WASD移动 · J拳 · K脚 · L必杀 · U第二技 · Q/E切场地'
+        ? 'WASD(双击跑) · J拳(近前投) · K脚 · L必杀 · U特技 · Q/E切场地'
         : '当前角色未打Tag(已启用自动猜帧) · 可在 Aseprite 打Tag后重跑导出脚本精调'
     );
   }

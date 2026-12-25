@@ -54,18 +54,38 @@ local function copyBinary(src, dst)
   return true
 end
 
--- 采样最多 10 帧估算角色非透明像素中位高度（用于跨游戏体型自动缩放）
+-- 优先从 idle/walk 标签帧估算角色站立像素中位高度（避免文本/特效/倒地帧干扰跨游戏体型缩放）
 local function measureAvgBodyHeight(spr)
   local n = #spr.frames
   if n == 0 then return spr.height end
   local w, h = spr.width, spr.height
-  local stepF = math.max(1, math.floor(n / 10))
-  local heights = {}
   local rgbaA = app.pixelColor.rgbaA
   local spec = ImageSpec{ width=w, height=h, colorMode=ColorMode.RGB }
   local tmp = Image(spec)
 
-  for fi = 1, n, stepF do
+  local sampleFrames = {}
+  for _, tg in ipairs(spr.tags) do
+    local tn = string.lower(tg.name or "")
+    if tn == "idle" or tn == "stand" then
+      local f0 = tg.fromFrame.frameNumber or 1
+      local f1 = tg.toFrame.frameNumber or f0
+      for fi = f0, math.min(n, f1) do
+        table.insert(sampleFrames, fi)
+      end
+      break
+    end
+  end
+
+  if #sampleFrames == 0 then
+    local stepF = math.max(1, math.floor(n / 16))
+    for fi = 1, n, stepF do
+      table.insert(sampleFrames, fi)
+    end
+  end
+
+  local heights = {}
+  local maxSeen = 0
+  for _, fi in ipairs(sampleFrames) do
     tmp:clear()
     tmp:drawSprite(spr, spr.frames[fi])
     local minY, maxY = h, -1
@@ -83,13 +103,21 @@ local function measureAvgBodyHeight(spr)
       end
     end
     if maxY >= minY then
-      table.insert(heights, maxY - minY + 1)
+      local bh = maxY - minY + 1
+      table.insert(heights, bh)
+      if bh > maxSeen then maxSeen = bh end
     end
   end
 
   if #heights == 0 then return math.floor(h * 0.72) end
-  table.sort(heights)
-  return heights[math.floor((#heights + 1) / 2)]
+  local filtered = {}
+  local minKeep = math.max(20, math.floor(maxSeen * 0.45))
+  for _, bh in ipairs(heights) do
+    if bh >= minKeep then table.insert(filtered, bh) end
+  end
+  if #filtered == 0 then filtered = heights end
+  table.sort(filtered)
+  return filtered[math.floor((#filtered + 1) / 2)]
 end
 
 local aseDir = trimTrailingSlash(app.fs.filePath(curSpr.filename))
@@ -188,9 +216,13 @@ for _, item in ipairs(aseFiles) do
       for _, tg in ipairs(s.tags) do
         local fFrom = (tg.fromFrame.frameNumber or 1) - 1
         local fTo   = (tg.toFrame.frameNumber or 1) - 1
+        local dirStr = "forward"
+        if tg.aniDir == AniDir.PING_PONG then dirStr = "pingpong"
+        elseif tg.aniDir == AniDir.REVERSE then dirStr = "reverse"
+        end
         table.insert(tagParts, string.format(
-          '{"name":"%s","from":%d,"to":%d}',
-          jsonEscape(tg.name), fFrom, fTo
+          '{"name":"%s","from":%d,"to":%d,"dir":"%s"}',
+          jsonEscape(tg.name), fFrom, fTo, dirStr
         ))
       end
 

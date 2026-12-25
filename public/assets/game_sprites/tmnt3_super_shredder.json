@@ -269,6 +269,18 @@
   "size": { "w": 583, "h": 486 },
   "scale": "1",
   "frameTags": [
+   { "name": "walk", "from": 4, "to": 7, "direction": "forward", "color": "#22c55eff" },
+   { "name": "idle", "from": 4, "to": 5, "direction": "pingpong", "color": "#38bdf8ff" },
+   { "name": "kick_far", "from": 8, "to": 9, "direction": "forward", "color": "#ef4444ff" },
+   { "name": "block", "from": 10, "to": 11, "direction": "forward", "color": "#60a5faff" },
+   { "name": "crouch", "from": 12, "to": 12, "direction": "forward", "color": "#94a3b8ff" },
+   { "name": "special_1", "from": 13, "to": 13, "direction": "forward", "color": "#06b6d4ff" },
+   { "name": "hit", "from": 14, "to": 15, "direction": "forward", "color": "#f43f5eff" },
+   { "name": "down", "from": 16, "to": 16, "direction": "forward", "color": "#9f1239ff" },
+   { "name": "lose", "from": 16, "to": 16, "direction": "forward", "color": "#475569ff" },
+   { "name": "punch_far", "from": 17, "to": 19, "direction": "forward", "color": "#f59e0bff" },
+   { "name": "special_2", "from": 20, "to": 23, "direction": "forward", "color": "#0ea5e9ff" },
+   { "name": "win", "from": 24, "to": 27, "direction": "forward", "color": "#2dd4bfff" }
   ]
  }
 }

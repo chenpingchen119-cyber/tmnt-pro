@@ -512,6 +512,27 @@
   "size": { "w": 456, "h": 456 },
   "scale": "1",
   "frameTags": [
+   { "name": "idle", "from": 0, "to": 2, "direction": "pingpong", "color": "#38bdf8ff" },
+   { "name": "kick_far", "from": 3, "to": 5, "direction": "forward", "color": "#ef4444ff" },
+   { "name": "punch_far", "from": 6, "to": 7, "direction": "forward", "color": "#f59e0bff" },
+   { "name": "crouch", "from": 8, "to": 8, "direction": "forward", "color": "#94a3b8ff" },
+   { "name": "crouch_block", "from": 8, "to": 8, "direction": "forward", "color": "#60a5faff" },
+   { "name": "jump", "from": 9, "to": 12, "direction": "forward", "color": "#a855f7ff" },
+   { "name": "jump_atk", "from": 13, "to": 14, "direction": "forward", "color": "#f97316ff" },
+   { "name": "crouch_punch", "from": 15, "to": 16, "direction": "forward", "color": "#f59e0bff" },
+   { "name": "crouch_kick", "from": 19, "to": 19, "direction": "forward", "color": "#ef4444ff" },
+   { "name": "run", "from": 20, "to": 24, "direction": "forward", "color": "#84cc16ff" },
+   { "name": "walk", "from": 26, "to": 29, "direction": "forward", "color": "#22c55eff" },
+   { "name": "walk_back", "from": 30, "to": 33, "direction": "forward", "color": "#4ade80ff" },
+   { "name": "dizzy", "from": 34, "to": 36, "direction": "pingpong", "color": "#facc15ff" },
+   { "name": "block", "from": 37, "to": 37, "direction": "forward", "color": "#60a5faff" },
+   { "name": "special_1", "from": 38, "to": 43, "direction": "forward", "color": "#06b6d4ff" },
+   { "name": "special_2", "from": 44, "to": 45, "direction": "forward", "color": "#0ea5e9ff" },
+   { "name": "win", "from": 44, "to": 45, "direction": "pingpong", "color": "#2dd4bfff" },
+   { "name": "hit", "from": 46, "to": 48, "direction": "forward", "color": "#f43f5eff" },
+   { "name": "down", "from": 49, "to": 53, "direction": "forward", "color": "#9f1239ff" },
+   { "name": "lose", "from": 53, "to": 53, "direction": "forward", "color": "#475569ff" },
+   { "name": "getup", "from": 54, "to": 55, "direction": "forward", "color": "#64748bff" }
   ]
  }
 }

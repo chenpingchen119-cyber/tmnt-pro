@@ -611,6 +611,25 @@
   "size": { "w": 649, "h": 649 },
   "scale": "1",
   "frameTags": [
+   { "name": "walk", "from": 0, "to": 3, "direction": "forward", "color": "#22c55eff" },
+   { "name": "idle", "from": 0, "to": 1, "direction": "pingpong", "color": "#38bdf8ff" },
+   { "name": "punch_close", "from": 4, "to": 6, "direction": "forward", "color": "#fbbf24ff" },
+   { "name": "crouch", "from": 7, "to": 8, "direction": "forward", "color": "#94a3b8ff" },
+   { "name": "run", "from": 9, "to": 11, "direction": "forward", "color": "#84cc16ff" },
+   { "name": "punch_far", "from": 14, "to": 18, "direction": "forward", "color": "#f59e0bff" },
+   { "name": "jump", "from": 20, "to": 23, "direction": "forward", "color": "#a855f7ff" },
+   { "name": "jump_atk", "from": 24, "to": 24, "direction": "forward", "color": "#f97316ff" },
+   { "name": "down", "from": 26, "to": 29, "direction": "forward", "color": "#9f1239ff" },
+   { "name": "hit", "from": 30, "to": 30, "direction": "forward", "color": "#f43f5eff" },
+   { "name": "dizzy", "from": 31, "to": 33, "direction": "pingpong", "color": "#facc15ff" },
+   { "name": "getup", "from": 31, "to": 32, "direction": "forward", "color": "#64748bff" },
+   { "name": "lose", "from": 37, "to": 37, "direction": "forward", "color": "#475569ff" },
+   { "name": "special_2", "from": 38, "to": 39, "direction": "forward", "color": "#0ea5e9ff" },
+   { "name": "block", "from": 40, "to": 41, "direction": "forward", "color": "#60a5faff" },
+   { "name": "crouch_punch", "from": 42, "to": 43, "direction": "forward", "color": "#f59e0bff" },
+   { "name": "win", "from": 44, "to": 47, "direction": "pingpong", "color": "#2dd4bfff" },
+   { "name": "kick_far", "from": 50, "to": 51, "direction": "forward", "color": "#ef4444ff" },
+   { "name": "special_1", "from": 63, "to": 65, "direction": "forward", "color": "#06b6d4ff" }
   ]
  }
 }

@@ -1115,6 +1115,27 @@
   "size": { "w": 811, "h": 811 },
   "scale": "1",
   "frameTags": [
+   { "name": "idle", "from": 0, "to": 2, "direction": "pingpong", "color": "#38bdf8ff" },
+   { "name": "punch_far", "from": 3, "to": 5, "direction": "forward", "color": "#f59e0bff" },
+   { "name": "punch_close", "from": 6, "to": 9, "direction": "forward", "color": "#fbbf24ff" },
+   { "name": "kick_far", "from": 14, "to": 19, "direction": "forward", "color": "#ef4444ff" },
+   { "name": "kick_close", "from": 20, "to": 22, "direction": "forward", "color": "#ef4444ff" },
+   { "name": "block", "from": 23, "to": 26, "direction": "forward", "color": "#60a5faff" },
+   { "name": "walk", "from": 27, "to": 30, "direction": "forward", "color": "#22c55eff" },
+   { "name": "crouch_punch", "from": 33, "to": 34, "direction": "forward", "color": "#f59e0bff" },
+   { "name": "crouch_kick", "from": 35, "to": 37, "direction": "forward", "color": "#ef4444ff" },
+   { "name": "crouch", "from": 42, "to": 42, "direction": "forward", "color": "#94a3b8ff" },
+   { "name": "crouch_block", "from": 42, "to": 42, "direction": "forward", "color": "#60a5faff" },
+   { "name": "jump", "from": 45, "to": 48, "direction": "forward", "color": "#a855f7ff" },
+   { "name": "jump_atk", "from": 49, "to": 52, "direction": "forward", "color": "#f97316ff" },
+   { "name": "dizzy", "from": 65, "to": 67, "direction": "pingpong", "color": "#facc15ff" },
+   { "name": "hit", "from": 72, "to": 75, "direction": "forward", "color": "#f43f5eff" },
+   { "name": "down", "from": 77, "to": 79, "direction": "forward", "color": "#9f1239ff" },
+   { "name": "lose", "from": 79, "to": 79, "direction": "forward", "color": "#475569ff" },
+   { "name": "getup", "from": 87, "to": 87, "direction": "forward", "color": "#64748bff" },
+   { "name": "special_2", "from": 88, "to": 91, "direction": "forward", "color": "#0ea5e9ff" },
+   { "name": "special_1", "from": 112, "to": 115, "direction": "forward", "color": "#06b6d4ff" },
+   { "name": "win", "from": 116, "to": 120, "direction": "forward", "color": "#2dd4bfff" }
   ]
  }
 }

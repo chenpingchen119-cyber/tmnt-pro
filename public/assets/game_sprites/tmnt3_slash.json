@@ -341,6 +341,16 @@
   "size": { "w": 568, "h": 487 },
   "scale": "1",
   "frameTags": [
+   { "name": "walk", "from": 0, "to": 2, "direction": "forward", "color": "#22c55eff" },
+   { "name": "idle", "from": 0, "to": 1, "direction": "pingpong", "color": "#38bdf8ff" },
+   { "name": "jump", "from": 3, "to": 4, "direction": "forward", "color": "#a855f7ff" },
+   { "name": "special_1", "from": 10, "to": 10, "direction": "forward", "color": "#06b6d4ff" },
+   { "name": "crouch", "from": 12, "to": 13, "direction": "forward", "color": "#94a3b8ff" },
+   { "name": "punch_far", "from": 14, "to": 16, "direction": "forward", "color": "#f59e0bff" },
+   { "name": "special_2", "from": 17, "to": 19, "direction": "forward", "color": "#0ea5e9ff" },
+   { "name": "block", "from": 21, "to": 21, "direction": "forward", "color": "#60a5faff" },
+   { "name": "down", "from": 23, "to": 23, "direction": "forward", "color": "#9f1239ff" },
+   { "name": "lose", "from": 23, "to": 23, "direction": "forward", "color": "#475569ff" }
   ]
  }
 }

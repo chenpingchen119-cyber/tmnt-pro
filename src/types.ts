@@ -2,6 +2,7 @@ export interface ManifestTag {
   name: string;
   from: number;
   to: number;
+  dir?: 'forward' | 'pingpong' | 'reverse';
 }
 
 export interface ManifestFighter {
@@ -45,6 +46,7 @@ export interface SkillDef {
 export type FState =
   | 'IDLE'
   | 'WALK'
+  | 'WALK_BACK'
   | 'RUN'
   | 'CROUCH'
   | 'JUMP'
@@ -60,6 +62,7 @@ export type FState =
   | 'SPECIAL_1'
   | 'SPECIAL_2'
   | 'SUPER'
+  | 'THROW'
   | 'HIT'
   | 'DIZZY'
   | 'DOWN'

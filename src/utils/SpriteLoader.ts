@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
-import type { FighterConfig, FState, ManifestData } from '../types';
+import { ANIM_OVERRIDES } from '../data/AnimationMaps';
+import type { FighterConfig, FState, ManifestData, ManifestTag } from '../types';
 
 const TAG_ALIASES: Record<string, string[]> = {
   idle: ['idle', 'stand', 'standing'],
   walk: ['walk', 'walk_forward', 'walk_forwards', 'walking'],
+  walk_back: ['walk_back', 'walk_backward', 'walk_backwards'],
   run: ['run', 'running', 'dash'],
   crouch: ['crouch', 'crouching', 'duck'],
   jump: ['jump', 'jump_neutral', 'jump_up', 'jumping'],
@@ -19,12 +21,43 @@ const TAG_ALIASES: Record<string, string[]> = {
   special_1: ['special_1', 'special1', 'special', 'sp1'],
   special_2: ['special_2', 'special2', 'sp2'],
   super: ['super', 'ultra', 'special_1'],
+  throw: ['throw', 'grab', 'suplex'],
   hit: ['hit', 'hurt', 'get_hit', 'get_hits'],
   dizzy: ['dizzy', 'stun'],
   down: ['down', 'knockdown', 'dead'],
   getup: ['getup', 'get_up'],
   win: ['win', 'win_pose', 'victory'],
   lose: ['lose', 'defeat'],
+};
+
+const LOOP_SLOTS = new Set(['idle', 'walk', 'walk_back', 'run', 'dizzy', 'win']);
+
+const DEFAULT_SLOT_DURATION: Record<string, number> = {
+  idle: 165,
+  walk: 105,
+  walk_back: 115,
+  run: 72,
+  crouch: 180,
+  jump: 105,
+  block: 180,
+  crouch_block: 180,
+  punch_far: 68,
+  punch_close: 68,
+  kick_far: 78,
+  kick_close: 76,
+  crouch_punch: 70,
+  crouch_kick: 82,
+  jump_atk: 85,
+  special_1: 72,
+  special_2: 76,
+  super: 60,
+  throw: 88,
+  hit: 78,
+  dizzy: 145,
+  down: 95,
+  getup: 90,
+  win: 165,
+  lose: 260,
 };
 
 interface AseJsonFrame {
@@ -40,7 +73,7 @@ interface AseJsonFrame {
 interface AseJsonData {
   frames: AseJsonFrame[];
   meta?: {
-    frameTags?: Array<{ name: string; from: number; to: number }>;
+    frameTags?: Array<{ name: string; from: number; to: number; direction?: string }>;
   };
 }
 
@@ -99,36 +132,15 @@ function registerNormalizedAtlas(
   return raw;
 }
 
-function pickFallbackRange(slot: string, n: number): [number, number] {
-  const c = (idx: number) => Math.max(0, Math.min(n - 1, idx));
-  const p = (ratio: number) => c(Math.floor(n * ratio));
-  if (n <= 2) return [0, n - 1];
-  switch (slot) {
-    case 'idle': return [0, c(1)];
-    case 'walk': return [c(2), c(Math.min(5, Math.max(2, p(0.14))))];
-    case 'run': return [c(3), c(Math.min(6, Math.max(3, p(0.18))))];
-    case 'crouch': return [p(0.20), p(0.20)];
-    case 'jump': return [p(0.22), Math.min(n - 1, p(0.22) + 2)];
-    case 'block': return [p(0.32), p(0.32)];
-    case 'crouch_block': return [p(0.33), p(0.33)];
-    case 'punch_far': return [p(0.36), Math.min(n - 1, p(0.36) + 2)];
-    case 'punch_close': return [p(0.40), Math.min(n - 1, p(0.40) + 1)];
-    case 'kick_far': return [p(0.46), Math.min(n - 1, p(0.46) + 2)];
-    case 'kick_close': return [p(0.50), Math.min(n - 1, p(0.50) + 1)];
-    case 'crouch_punch': return [p(0.55), Math.min(n - 1, p(0.55) + 1)];
-    case 'crouch_kick': return [p(0.58), Math.min(n - 1, p(0.58) + 1)];
-    case 'jump_atk': return [p(0.62), Math.min(n - 1, p(0.62) + 1)];
-    case 'special_1': return [p(0.68), Math.min(n - 1, p(0.68) + 2)];
-    case 'special_2': return [p(0.75), Math.min(n - 1, p(0.75) + 2)];
-    case 'super': return [p(0.68), Math.min(n - 1, p(0.68) + 3)];
-    case 'hit': return [p(0.84), Math.min(n - 1, p(0.84) + 1)];
-    case 'dizzy': return [p(0.88), Math.min(n - 1, p(0.88) + 1)];
-    case 'down': return [p(0.92), p(0.92)];
-    case 'getup': return [p(0.94), p(0.94)];
-    case 'win': return [c(n - 2), c(n - 1)];
-    case 'lose': return [p(0.92), p(0.92)];
-    default: return [0, 0];
+function expandRange(fromIdx: number, toIdx: number, dir?: string): number[] {
+  const seq: number[] = [];
+  for (let i = fromIdx; i <= toIdx; i++) seq.push(i);
+  if (seq.length <= 1) return seq;
+  if (dir === 'reverse') return seq.reverse();
+  if (dir === 'pingpong' && seq.length >= 3) {
+    for (let i = seq.length - 2; i >= 1; i--) seq.push(seq[i]);
   }
+  return seq;
 }
 
 export function registerFighterAssets(scene: Phaser.Scene, cfg: FighterConfig): void {
@@ -136,52 +148,86 @@ export function registerFighterAssets(scene: Phaser.Scene, cfg: FighterConfig): 
   if (!data) return;
 
   const totalFrames = data.frames.length;
-  const tagMap = new Map<string, { from: number; to: number }>();
+  const tagMap = new Map<string, ManifestTag>();
   for (const tg of cfg.manifest.tags || []) {
-    tagMap.set(tg.name.toLowerCase().trim(), { from: tg.from, to: tg.to });
+    tagMap.set(tg.name.toLowerCase().trim(), tg);
   }
   for (const tg of data.meta?.frameTags || []) {
     const k = tg.name.toLowerCase().trim();
-    if (!tagMap.has(k)) tagMap.set(k, { from: tg.from, to: tg.to });
+    if (!tagMap.has(k)) {
+      const dir =
+        tg.direction === 'pingpong'
+          ? 'pingpong'
+          : tg.direction === 'reverse'
+          ? 'reverse'
+          : 'forward';
+      tagMap.set(k, { name: tg.name, from: tg.from, to: tg.to, dir });
+    }
   }
 
-  const loopSet = new Set(['idle', 'walk', 'run', 'dizzy', 'win']);
+  const overrides = ANIM_OVERRIDES[cfg.key] ?? {};
   const avail: Record<string, string> = {};
 
   for (const [slot, aliases] of Object.entries(TAG_ALIASES)) {
-    let found: { from: number; to: number } | undefined;
-    for (const a of aliases) {
-      if (tagMap.has(a)) {
-        found = tagMap.get(a);
-        break;
+    let frameIndices: number[] | null = null;
+    let overrideDur: number | undefined;
+    let overrideRepeat: number | undefined;
+
+    // 1. 优先使用手工校对的非连续帧 / 特殊节奏覆盖表
+    const ov = overrides[slot];
+    if (ov && ov.frames.length > 0) {
+      frameIndices = ov.frames.filter((idx) => idx >= 0 && idx < totalFrames);
+      overrideDur = ov.duration;
+      overrideRepeat = ov.repeat;
+    }
+
+    // 2. 否则读取 .aseprite 导出的精准 Frame Tags
+    if (!frameIndices || frameIndices.length === 0) {
+      for (const a of aliases) {
+        const tg = tagMap.get(a);
+        if (tg) {
+          const f0 = Math.max(0, Math.min(totalFrames - 1, tg.from));
+          const f1 = Math.max(f0, Math.min(totalFrames - 1, tg.to));
+          frameIndices = expandRange(f0, f1, tg.dir);
+          break;
+        }
       }
     }
-    const [fromIdx, toIdx] = found
-      ? [Math.max(0, found.from), Math.min(totalFrames - 1, found.to)]
-      : pickFallbackRange(slot, totalFrames);
 
-    const frames: Phaser.Types.Animations.AnimationFrame[] = [];
-    for (let i = fromIdx; i <= toIdx; i++) {
-      const dur = data.frames[i]?.duration;
-      frames.push({
-        key: cfg.key,
-        frame: String(i),
-        duration: dur && dur >= 20 ? dur : slot === 'idle' ? 180 : slot === 'walk' ? 110 : slot === 'run' ? 75 : 95,
-      });
+    // 若该槽位既无 override 也无对应 tag，留空交给 resolveAnimKey 智能回退（绝不用随机帧污染画面）
+    if (!frameIndices || frameIndices.length === 0) {
+      continue;
     }
-    if (frames.length === 0) {
-      frames.push({ key: cfg.key, frame: '0', duration: 150 });
-    }
+
+    const defaultDur = overrideDur ?? DEFAULT_SLOT_DURATION[slot] ?? 95;
+    const frames: Phaser.Types.Animations.AnimationFrame[] = frameIndices.map((idx) => ({
+      key: cfg.key,
+      frame: String(idx),
+      duration: defaultDur,
+    }));
 
     const animKey = `${cfg.key}:${slot}`;
     if (!scene.anims.exists(animKey)) {
       scene.anims.create({
         key: animKey,
         frames,
-        repeat: loopSet.has(slot) ? -1 : 0,
+        repeat: overrideRepeat !== undefined ? overrideRepeat : LOOP_SLOTS.has(slot) ? -1 : 0,
       });
     }
     avail[slot] = animKey;
+  }
+
+  // 保底确保每个角色一定有 idle
+  if (!avail.idle) {
+    const animKey = `${cfg.key}:idle`;
+    if (!scene.anims.exists(animKey)) {
+      scene.anims.create({
+        key: animKey,
+        frames: [{ key: cfg.key, frame: '0', duration: 180 }],
+        repeat: -1,
+      });
+    }
+    avail.idle = animKey;
   }
 
   cfg.availableAnims = avail;
@@ -194,7 +240,7 @@ export function registerFighterAssets(scene: Phaser.Scene, cfg: FighterConfig): 
       const fxFrames = fxData.frames.slice(0, Math.min(6, fxData.frames.length)).map((_, i) => ({
         key: fxKey,
         frame: String(i),
-        duration: 75,
+        duration: 70,
       }));
       scene.anims.create({
         key: `${fxKey}:play`,
@@ -209,8 +255,9 @@ export function resolveAnimKey(cfg: FighterConfig, state: FState): string {
   const map: Record<FState, string[]> = {
     IDLE: ['idle'],
     WALK: ['walk', 'idle'],
+    WALK_BACK: ['walk_back', 'walk', 'idle'],
     RUN: ['run', 'walk', 'idle'],
-    CROUCH: ['crouch', 'idle'],
+    CROUCH: ['crouch', 'crouch_block', 'idle'],
     JUMP: ['jump', 'idle'],
     BLOCK: ['block', 'idle'],
     CROUCH_BLOCK: ['crouch_block', 'block', 'crouch', 'idle'],
@@ -223,10 +270,11 @@ export function resolveAnimKey(cfg: FighterConfig, state: FState): string {
     JUMP_ATK: ['jump_atk', 'kick_far', 'jump', 'idle'],
     SPECIAL_1: ['special_1', 'punch_far', 'idle'],
     SPECIAL_2: ['special_2', 'special_1', 'kick_far', 'idle'],
-    SUPER: ['super', 'special_1', 'punch_far', 'idle'],
-    HIT: ['hit', 'idle'],
+    SUPER: ['super', 'special_1', 'special_2', 'punch_far', 'idle'],
+    THROW: ['throw', 'punch_close', 'special_2', 'punch_far', 'idle'],
+    HIT: ['hit', 'dizzy', 'idle'],
     DIZZY: ['dizzy', 'hit', 'idle'],
-    DOWN: ['down', 'hit', 'idle'],
+    DOWN: ['down', 'lose', 'hit', 'idle'],
     GETUP: ['getup', 'crouch', 'idle'],
     WIN: ['win', 'idle'],
     LOSE: ['lose', 'down', 'idle'],
@@ -236,4 +284,14 @@ export function resolveAnimKey(cfg: FighterConfig, state: FState): string {
     if (key) return key;
   }
   return `${cfg.key}:idle`;
+}
+
+export function getAnimDurationSec(scene: Phaser.Scene, animKey: string, fallbackSec = 0.25): number {
+  const anim = scene.anims.get(animKey);
+  if (!anim || !anim.frames || anim.frames.length === 0) return fallbackSec;
+  let totalMs = 0;
+  for (const fr of anim.frames) {
+    totalMs += fr.duration || 80;
+  }
+  return totalMs > 0 ? totalMs / 1000 : fallbackSec;
 }
