@@ -841,6 +841,34 @@ export class FightScene extends Phaser.Scene {
     }
   }
 
+  private setSpriteTint(sprite: Phaser.GameObjects.Sprite, mode: 'flash' | 'super' | 'clear'): void {
+    const s = sprite as unknown as {
+      setTint: (color?: number) => void;
+      clearTint: () => void;
+      setTintFill: (color?: number) => void;
+      setTintMode?: (mode: number) => void;
+    };
+    const tintModes = (Phaser as unknown as { TintModes?: { FILL: number; MULTIPLY: number } }).TintModes;
+    if (mode === 'flash') {
+      if (tintModes && typeof s.setTintMode === 'function') {
+        s.setTint(0xffffff);
+        s.setTintMode(tintModes.FILL);
+      } else {
+        s.setTintFill(0xffffff);
+      }
+    } else if (mode === 'super') {
+      if (tintModes && typeof s.setTintMode === 'function') {
+        s.setTintMode(tintModes.MULTIPLY);
+      }
+      s.setTint(0xfff08a);
+    } else {
+      if (tintModes && typeof s.setTintMode === 'function') {
+        s.setTintMode(tintModes.MULTIPLY);
+      }
+      s.clearTint();
+    }
+  }
+
   private syncVisuals(dt: number): void {
     for (const f of [this.p1, this.p2]) {
       f.sprite.setPosition(Math.round(f.x), Math.round(f.y));
@@ -850,11 +878,11 @@ export class FightScene extends Phaser.Scene {
       f.shadow.setScale(airRatio, 1);
 
       if (f.flashTimer > 0) {
-        f.sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+        this.setSpriteTint(f.sprite, 'flash');
       } else if (f.state === 'SUPER') {
-        f.sprite.setTintMode(Phaser.TintModes.MULTIPLY).setTint(0xfff08a);
+        this.setSpriteTint(f.sprite, 'super');
       } else {
-        f.sprite.setTintMode(Phaser.TintModes.MULTIPLY).clearTint();
+        this.setSpriteTint(f.sprite, 'clear');
       }
 
       const animKey = resolveAnimKey(f.cfg, f.state);
