@@ -20,13 +20,13 @@ export interface TouchState {
   backJust: boolean;
 }
 
-function haptic(ms = 10): void {
+function haptic(ms = 6): void {
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
       navigator.vibrate(ms);
     }
   } catch {
-    // 忽略不支持震动的设备
+    // ignore unsupported devices
   }
 }
 
@@ -56,9 +56,13 @@ class TouchController {
   private initialized = false;
   private layer: HTMLElement | null = null;
   private dpadZone: HTMLElement | null = null;
+  private dpadThumb: HTMLElement | null = null;
   private toggleBtn: HTMLElement | null = null;
   private dpadPointerId: number | null = null;
+  private dpadOriginX = 0;
+  private dpadOriginY = 0;
   private visible = false;
+  private activeBtnPointers = new Map<number, HTMLElement>();
   private dpadArms: Record<'up' | 'down' | 'left' | 'right', HTMLElement | null> = {
     up: null,
     down: null,
@@ -72,6 +76,7 @@ class TouchController {
 
     this.layer = document.getElementById('touch-layer');
     this.dpadZone = document.getElementById('dpad-zone');
+    this.dpadThumb = document.querySelector('#dpad-zone .dpad-center');
     this.toggleBtn = document.getElementById('touch-toggle');
     this.dpadArms = {
       up: document.querySelector('#dpad-zone .dpad-up'),
@@ -85,7 +90,7 @@ class TouchController {
 
     this.toggleBtn?.addEventListener('click', (e) => {
       e.preventDefault();
-      haptic(8);
+      haptic(6);
       this.setVisible(!this.visible);
     });
 
@@ -123,6 +128,8 @@ class TouchController {
     this.state.punchJust = this.state.kickJust = this.state.sp1Just = this.state.sp2Just = false;
     this.state.startJust = this.state.targetJust = this.state.backJust = false;
     this.dpadPointerId = null;
+    this.activeBtnPointers.clear();
+    if (this.dpadThumb) this.dpadThumb.style.transform = 'translate(0px, 0px)';
     this.syncDpadVisuals();
     document.querySelectorAll('.act-btn.active, .sys-btn.active').forEach((el) => el.classList.remove('active'));
   }
@@ -185,7 +192,7 @@ class TouchController {
     this.state.down = dir.down;
 
     if (changed) {
-      if (dir.left || dir.right || dir.up || dir.down) haptic(6);
+      if (dir.left || dir.right || dir.up || dir.down) haptic(5);
       this.syncDpadVisuals();
     }
   }
@@ -197,33 +204,57 @@ class TouchController {
     this.dpadArms.right?.classList.toggle('active', this.state.right);
   }
 
+  /**
+   * 极速低延迟 8 向方向键：
+   *   - 小死区 (8px)，轻触即响应
+   *   - 加宽左右纯水平扇区 (±32°)，大幅减少走位/防御时误跳！
+   *   - 实时跟手拇指滑点 + 动态漂移防跑偏（拖动超过最大半径后中心微跟随，搓半圆极其丝滑！）
+   */
   private bindDpad(): void {
     const zone = this.dpadZone;
     if (!zone) return;
 
     const updateFromPoint = (clientX: number, clientY: number) => {
-      const rect = zone.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const dx = clientX - cx;
-      const dy = clientY - cy;
+      let dx = clientX - this.dpadOriginX;
+      let dy = clientY - this.dpadOriginY;
       const dist = Math.hypot(dx, dy);
-      if (dist < 14) {
+
+      // 拇指超出最大半径时动态微调锚点，反向急停/搓招瞬间跟手！
+      const maxR = 46;
+      if (dist > maxR) {
+        const pull = dist - maxR;
+        const ang = Math.atan2(dy, dx);
+        this.dpadOriginX += Math.cos(ang) * pull;
+        this.dpadOriginY += Math.sin(ang) * pull;
+        dx = clientX - this.dpadOriginX;
+        dy = clientY - this.dpadOriginY;
+      }
+
+      const showR = Math.min(Math.hypot(dx, dy), 26);
+      const showAng = Math.atan2(dy, dx);
+      if (this.dpadThumb) {
+        this.dpadThumb.style.transform = `translate(${(Math.cos(showAng) * showR).toFixed(1)}px, ${(Math.sin(showAng) * showR).toFixed(1)}px)`;
+      }
+
+      const d2 = Math.hypot(dx, dy);
+      if (d2 < 8) {
         this.setDir({ left: false, right: false, up: false, down: false });
         return;
       }
-      // 8 向街机扇区（±22.5° 为纯四向，斜角区域同时触发两方向）
+
+      // 职业格斗扇区：纯左右 ±32°（防止走位误跳），斜角 32°~60° 同时触发双方向
       const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
       this.setDir({
-        right: deg > -67.5 && deg < 67.5,
-        left: deg > 112.5 || deg < -112.5,
-        down: deg > 22.5 && deg < 157.5,
-        up: deg < -22.5 && deg > -157.5,
+        right: deg > -58 && deg < 58,
+        left: deg > 122 || deg < -122,
+        down: deg > 32 && deg < 148,
+        up: deg < -32 && deg > -148,
       });
     };
 
     const end = () => {
       this.dpadPointerId = null;
+      if (this.dpadThumb) this.dpadThumb.style.transform = 'translate(0px, 0px)';
       this.setDir({ left: false, right: false, up: false, down: false });
     };
 
@@ -236,6 +267,10 @@ class TouchController {
       } catch {
         // ignore
       }
+      // 以控件中心为基准，立即根据首次触碰位置响应方向
+      const rect = zone.getBoundingClientRect();
+      this.dpadOriginX = rect.left + rect.width / 2;
+      this.dpadOriginY = rect.top + rect.height / 2;
       updateFromPoint(e.clientX, e.clientY);
     });
 
@@ -255,6 +290,11 @@ class TouchController {
     });
   }
 
+  /**
+   * 零断触动作键：
+   *   - 使用 pointerId + setPointerCapture，手指微滑不会误断触发！
+   *   - 支持多指同时按（如一边跳一边出拳、连按拳脚）
+   */
   private bindActionButtons(): void {
     const btns = document.querySelectorAll<HTMLButtonElement>('#btn-zone .act-btn');
     btns.forEach((btn) => {
@@ -263,15 +303,24 @@ class TouchController {
 
       const press = (e: PointerEvent) => {
         e.preventDefault();
+        try {
+          btn.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore
+        }
+        this.activeBtnPointers.set(e.pointerId, btn);
         btn.classList.add('active');
         this.state[role] = true;
         if (role === 'punch') this.state.punchJust = true;
         if (role === 'kick') this.state.kickJust = true;
         if (role === 'sp1') this.state.sp1Just = true;
         if (role === 'sp2') this.state.sp2Just = true;
-        haptic(10);
+        haptic(8);
       };
-      const release = () => {
+
+      const release = (e: PointerEvent) => {
+        if (!this.activeBtnPointers.has(e.pointerId)) return;
+        this.activeBtnPointers.delete(e.pointerId);
         btn.classList.remove('active');
         this.state[role] = false;
       };
@@ -279,7 +328,6 @@ class TouchController {
       btn.addEventListener('pointerdown', press);
       btn.addEventListener('pointerup', release);
       btn.addEventListener('pointercancel', release);
-      btn.addEventListener('pointerleave', release);
     });
   }
 
@@ -291,11 +339,16 @@ class TouchController {
 
       const press = (e: PointerEvent) => {
         e.preventDefault();
+        try {
+          btn.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore
+        }
         btn.classList.add('active');
         if (role === 'start') this.state.startJust = true;
         if (role === 'target') this.state.targetJust = true;
         if (role === 'back') this.state.backJust = true;
-        haptic(12);
+        haptic(10);
       };
       const release = () => {
         btn.classList.remove('active');
@@ -304,7 +357,6 @@ class TouchController {
       btn.addEventListener('pointerdown', press);
       btn.addEventListener('pointerup', release);
       btn.addEventListener('pointercancel', release);
-      btn.addEventListener('pointerleave', release);
     });
   }
 }

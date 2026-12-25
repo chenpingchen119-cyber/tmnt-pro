@@ -68,6 +68,12 @@ interface FighterRuntime {
   grabLifesteal: number;
   dashHitsLeft: number;
   dashHitCooldown: number;
+  // 职业格斗手感优化：SOCD 最后按下优先 + 120ms 输入缓冲
+  lastHorizDir: -1 | 0 | 1;
+  prevLeft: boolean;
+  prevRight: boolean;
+  bufAction: 'none' | 'punch' | 'kick' | 'sp1' | 'sp2' | 'jump';
+  bufExpireAt: number;
 }
 
 interface ProjectileRuntime {
@@ -240,6 +246,11 @@ export class FightScene extends Phaser.Scene {
       grabLifesteal: 0,
       dashHitsLeft: 0,
       dashHitCooldown: 0,
+      lastHorizDir: 0,
+      prevLeft: false,
+      prevRight: false,
+      bufAction: 'none',
+      bufExpireAt: 0,
     };
   }
 
@@ -340,11 +351,13 @@ export class FightScene extends Phaser.Scene {
     const t = touchControls.state;
     const tj = touchControls.consumeJust();
     const gp = pollHardwareGamepad(0);
+    // 单人模式下同时支持 WASD + 方向键，左右手都能丝滑操作！
+    const allowArrows = !this.initData.twoPlayer;
     return {
-      left: this.p1Keys.left.isDown || t.left || gp.left,
-      right: this.p1Keys.right.isDown || t.right || gp.right,
-      up: this.p1Keys.up.isDown || t.up || gp.up,
-      down: this.p1Keys.down.isDown || t.down || gp.down,
+      left: this.p1Keys.left.isDown || (allowArrows && this.p2Keys.left.isDown) || t.left || gp.left,
+      right: this.p1Keys.right.isDown || (allowArrows && this.p2Keys.right.isDown) || t.right || gp.right,
+      up: this.p1Keys.up.isDown || (allowArrows && this.p2Keys.up.isDown) || t.up || gp.up,
+      down: this.p1Keys.down.isDown || (allowArrows && this.p2Keys.down.isDown) || t.down || gp.down,
       punchJust: Phaser.Input.Keyboard.JustDown(this.p1Keys.punch) || tj.punch || gp.punchJust,
       kickJust: Phaser.Input.Keyboard.JustDown(this.p1Keys.kick) || tj.kick || gp.kickJust,
       sp1Just: Phaser.Input.Keyboard.JustDown(this.p1Keys.sp1) || tj.sp1 || gp.sp1Just,
@@ -784,24 +797,50 @@ export class FightScene extends Phaser.Scene {
       'SPECIAL_1', 'SPECIAL_2', 'SUPER', 'THROW', 'THROWN', 'HIT', 'DIZZY', 'DOWN', 'GETUP', 'WIN', 'LOSE',
     ];
     const locked = lockStates.includes(f.state);
-    const hasIncomingProj = this.projectiles.some((p) => p.owner !== f.id && Math.abs(p.x - f.x) < 160);
+    const hasIncomingProj = this.projectiles.some((p) => p.owner !== f.id && Math.abs(p.x - f.x) < 190);
+    const nowMs = this.time.now;
+
+    // SOCD（最后按下方向优先）：快速前后拉扯、瞬防、回头反击零迟滞！
+    if (inp.left && !f.prevLeft) f.lastHorizDir = -1;
+    if (inp.right && !f.prevRight) f.lastHorizDir = 1;
+    if (inp.left && !inp.right) f.lastHorizDir = -1;
+    else if (inp.right && !inp.left) f.lastHorizDir = 1;
+    else if (!inp.left && !inp.right) f.lastHorizDir = 0;
+    f.prevLeft = inp.left;
+    f.prevRight = inp.right;
+
+    // 120ms 输入缓冲：提前按的拳/脚/必杀/跳跃在收招/落地第一帧立即触发！
+    if (this.phase === 'FIGHT') {
+      if (inp.sp1Just) { f.bufAction = 'sp1'; f.bufExpireAt = nowMs + 130; }
+      else if (inp.sp2Just) { f.bufAction = 'sp2'; f.bufExpireAt = nowMs + 130; }
+      else if (inp.punchJust) { f.bufAction = 'punch'; f.bufExpireAt = nowMs + 120; }
+      else if (inp.kickJust) { f.bufAction = 'kick'; f.bufExpireAt = nowMs + 120; }
+      else if (inp.up && !onGround) { f.bufAction = 'jump'; f.bufExpireAt = nowMs + 110; }
+      if (f.bufAction !== 'none' && nowMs > f.bufExpireAt) f.bufAction = 'none';
+    }
+
+    const effectiveLeft = f.lastHorizDir === -1;
+    const effectiveRight = f.lastHorizDir === 1;
+
+    // 经典格斗搓招指令缓冲持续更新（硬直期间也能提前搓招！）
+    f.cmdBuf.pushDirection(effectiveLeft, effectiveRight, inp.up, inp.down, f.facing, nowMs);
+    const motion = f.cmdBuf.detectMotion(inp.punchJust, inp.kickJust, f.meter, nowMs);
 
     if (this.phase === 'FIGHT') {
       if (!locked) {
         f.facing = foe.x >= f.x ? 1 : -1;
-        const holdingBack = (f.facing === 1 && inp.left) || (f.facing === -1 && inp.right);
-        const holdingFwd = (f.facing === 1 && inp.right) || (f.facing === -1 && inp.left);
+        const holdingBack = (f.facing === 1 && effectiveLeft) || (f.facing === -1 && effectiveRight);
+        const holdingFwd = (f.facing === 1 && effectiveRight) || (f.facing === -1 && effectiveLeft);
         const dist = Math.abs(foe.x - f.x);
 
-        // 双击前跑边沿检测（松开前方向后停止奔跑）
+        // 双击前跑边沿检测（280ms 宽容窗口，起跑更跟手！）
         if (holdingFwd && !f.wasHoldingFwd) {
-          const now = this.time.now;
-          if (now - f.dashLastTap < 250 && f.dashLastDir === f.facing) {
+          if (nowMs - f.dashLastTap < 280 && f.dashLastDir === f.facing) {
             f.isRunning = true;
             f.dashLastTap = 0;
             this.spawnDust(f.x, FLOOR_Y, 2);
           } else {
-            f.dashLastTap = now;
+            f.dashLastTap = nowMs;
             f.dashLastDir = f.facing;
           }
         } else if (!holdingFwd) {
@@ -809,40 +848,49 @@ export class FightScene extends Phaser.Scene {
         }
         f.wasHoldingFwd = holdingFwd;
 
-        // 经典格斗搓招指令缓冲更新（236P / 623P / 214K / 236236P/K）
-        f.cmdBuf.pushDirection(inp.left, inp.right, inp.up, inp.down, f.facing, this.time.now);
-        const motion = f.cmdBuf.detectMotion(inp.punchJust, inp.kickJust, f.meter, this.time.now);
+        // 读取即时或缓冲动作
+        const useSp1 = inp.sp1Just || f.bufAction === 'sp1';
+        const useSp2 = inp.sp2Just || f.bufAction === 'sp2';
+        const usePunch = inp.punchJust || f.bufAction === 'punch';
+        const useKick = inp.kickJust || f.bufAction === 'kick';
+        const useJump = inp.up || (onGround && f.bufAction === 'jump');
 
-        // 出招判定（支持经典搓招 + 单键快捷键双模式）
-        if (motion === 'super' || (inp.sp1Just && f.meter >= 100)) {
+        // 出招判定（支持经典搓招 + 单键快捷 + 120ms 输入缓冲）
+        if (motion === 'super' || (useSp1 && f.meter >= 100)) {
+          f.bufAction = 'none';
           this.startSkill(f, 'super');
-        } else if (motion === 'special_2' || inp.sp2Just || (inp.sp1Just && (inp.down || holdingFwd))) {
+        } else if (motion === 'special_2' || useSp2 || (useSp1 && (inp.down || holdingFwd))) {
+          f.bufAction = 'none';
           this.startSkill(f, 'special_2');
-        } else if (motion === 'special_1' || inp.sp1Just) {
+        } else if (motion === 'special_1' || useSp1) {
+          f.bufAction = 'none';
           this.startSkill(f, 'special_1');
-        } else if (inp.punchJust) {
+        } else if (usePunch) {
+          f.bufAction = 'none';
           if (!onGround) {
             this.setState(f, 'JUMP_ATK');
             sfx.whiff();
           } else if (inp.down) {
             this.setState(f, 'CROUCH_PUNCH');
             sfx.whiff();
-          } else if (holdingFwd && dist < 34 && foe.state !== 'DOWN') {
+          } else if (holdingFwd && dist < 38 && foe.state !== 'DOWN') {
             this.startThrow(f, foe);
           } else {
             this.setState(f, dist < 44 ? 'PUNCH_CLOSE' : 'PUNCH_FAR');
             sfx.whiff();
           }
-        } else if (inp.kickJust) {
+        } else if (useKick) {
+          f.bufAction = 'none';
           if (!onGround) this.setState(f, 'JUMP_ATK');
           else if (inp.down) this.setState(f, 'CROUCH_KICK');
           else this.setState(f, dist < 46 ? 'KICK_CLOSE' : 'KICK_FAR');
           sfx.whiff();
         } else if (onGround) {
-          const threatNear = (foe.state !== 'IDLE' && foe.state !== 'WALK' && foe.state !== 'WALK_BACK' && dist < 130) || hasIncomingProj;
-          if (inp.up) {
+          const threatNear = (foe.state !== 'IDLE' && foe.state !== 'WALK' && foe.state !== 'WALK_BACK' && dist < 170) || hasIncomingProj;
+          if (useJump) {
+            f.bufAction = 'none';
             f.vy = f.cfg.jumpVy;
-            f.vx = (inp.right ? 1 : inp.left ? -1 : 0) * f.cfg.walkSpeed * (f.isRunning ? 1.45 : 1.15);
+            f.vx = (effectiveRight ? 1 : effectiveLeft ? -1 : 0) * f.cfg.walkSpeed * (f.isRunning ? 1.52 : 1.24);
             this.setState(f, 'JUMP', 0.65);
             this.spawnDust(f.x, FLOOR_Y, 2);
             sfx.jump();
@@ -850,12 +898,13 @@ export class FightScene extends Phaser.Scene {
             f.vx = 0;
             f.state = holdingBack ? 'CROUCH_BLOCK' : 'CROUCH';
           } else if (holdingBack && threatNear) {
-            f.vx = -f.facing * f.cfg.walkSpeed * 0.4;
+            f.vx = -f.facing * f.cfg.walkSpeed * 0.44;
             f.state = 'BLOCK';
-          } else if (inp.left || inp.right) {
-            const moveDir = inp.right ? 1 : -1;
+          } else if (effectiveLeft || effectiveRight) {
+            const moveDir = effectiveRight ? 1 : -1;
             const fast = holdingFwd && f.isRunning;
-            f.vx = moveDir * (fast ? f.cfg.runSpeed : f.cfg.walkSpeed);
+            // 提升前后移动响应速度（+12%），微操拉扯更丝滑！
+            f.vx = moveDir * (fast ? f.cfg.runSpeed * 1.12 : f.cfg.walkSpeed * 1.12);
             f.state = fast ? 'RUN' : holdingBack ? 'WALK_BACK' : 'WALK';
             if (fast && f.dustCooldown <= 0) {
               this.spawnDust(f.x - f.facing * 8, FLOOR_Y, 1);
@@ -864,6 +913,12 @@ export class FightScene extends Phaser.Scene {
           } else {
             f.vx = 0;
             f.state = 'IDLE';
+          }
+        } else {
+          // 空中微调水平位移，跳踢手感更灵活
+          if (effectiveLeft || effectiveRight) {
+            const airTarget = (effectiveRight ? 1 : -1) * f.cfg.walkSpeed * 1.15;
+            f.vx = Phaser.Math.Linear(f.vx, airTarget, Math.min(1, dt * 4.5));
           }
         }
         if (f.cfg.frameData) {
@@ -982,6 +1037,32 @@ export class FightScene extends Phaser.Scene {
           }
         }
         f.stateTimer += dt;
+
+        // 普攻取消必杀 / 轻拳链踢腿（主流格斗游戏“目押/取消”丝滑手感！）
+        const normalAttackStates: FState[] = ['PUNCH_FAR', 'PUNCH_CLOSE', 'CROUCH_PUNCH', 'KICK_FAR', 'KICK_CLOSE', 'CROUCH_KICK'];
+        const isCancelWindow = normalAttackStates.includes(f.state) && f.stateTimer >= f.stateTotal * 0.36;
+        if (isCancelWindow) {
+          const bufSp1 = f.bufAction === 'sp1';
+          const bufSp2 = f.bufAction === 'sp2';
+          const canSpCancel = motion !== 'none' || inp.sp1Just || inp.sp2Just || bufSp1 || bufSp2;
+          if (canSpCancel) {
+            f.bufAction = 'none';
+            if (motion === 'super' || ((inp.sp1Just || bufSp1) && f.meter >= 100)) {
+              this.startSkill(f, 'super');
+            } else if (motion === 'special_2' || inp.sp2Just || bufSp2) {
+              this.startSkill(f, 'special_2');
+            } else {
+              this.startSkill(f, 'special_1');
+            }
+            return;
+          }
+          if ((f.state === 'PUNCH_FAR' || f.state === 'PUNCH_CLOSE') && (inp.kickJust || f.bufAction === 'kick') && f.hitDone) {
+            f.bufAction = 'none';
+            this.setState(f, 'KICK_CLOSE');
+            sfx.whiff();
+            return;
+          }
+        }
         // 攻击判定帧窗口触发（M.U.G.E.N 角色优先使用真实 Clsn1 vs Clsn2 矩形碰撞！）
         const dist = Math.abs(foe.x - f.x);
         const yDiff = Math.abs(foe.y - f.y);
