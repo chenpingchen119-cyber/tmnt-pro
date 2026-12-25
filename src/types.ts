@@ -12,6 +12,7 @@ export interface ManifestFighter {
   frameCount: number;
   avgBodyH: number;
   hasFx: boolean;
+  hasPortrait?: boolean;
   tags: ManifestTag[];
 }
 

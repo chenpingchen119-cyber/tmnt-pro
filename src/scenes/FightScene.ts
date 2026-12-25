@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { sfx } from '../audio/Sfx';
+import { addCrispText, UI_FONT } from '../ui/CrispText';
 import { touchControls } from '../ui/TouchControls';
 import { GAME_REGISTRY } from './BootScene';
 import type { FighterConfig, FightInitData, FState, SkillDef } from '../types';
@@ -109,6 +110,7 @@ export class FightScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.cameras.main.setZoom(2).centerOn(213, 120);
     this.projectiles = [];
     this.hitstopTimer = 0;
     this.roundNum = 1;
@@ -220,9 +222,9 @@ export class FightScene extends Phaser.Scene {
     this.add.rectangle(406 - 62, 28, 124, 5, 0x111827).setStrokeStyle(1, 0x475569).setDepth(30);
     this.p2MeterBar = this.add.rectangle(405, 28, 122, 3, 0xf472b6).setOrigin(1, 0.5).setScale(0, 1).setDepth(31);
 
-    // 名字
-    this.add.text(20, 2, this.p1.cfg.displayName, { fontFamily: 'monospace', fontSize: '7px', color: '#fff', stroke: '#000', strokeThickness: 2 }).setDepth(33);
-    this.add.text(406, 2, this.p2.cfg.displayName, { fontFamily: 'monospace', fontSize: '7px', color: '#fff', stroke: '#000', strokeThickness: 2 }).setOrigin(1, 0).setDepth(33);
+    // 名字（使用 2x 超清字体渲染）
+    addCrispText(this, 20, 1, this.p1.cfg.displayName, 8, { color: '#fff', stroke: '#000', strokeThickness: 1.5 }).setDepth(33);
+    addCrispText(this, 406, 1, this.p2.cfg.displayName, 8, { color: '#fff', stroke: '#000', strokeThickness: 1.5 }).setOrigin(1, 0).setDepth(33);
 
     // 局数点
     this.p1Pips = [
@@ -235,28 +237,25 @@ export class FightScene extends Phaser.Scene {
     ];
 
     // 计时器
-    this.add.rectangle(213, 18, 32, 22, 0x090d1a, 0.9).setStrokeStyle(1, 0xfacc15).setDepth(30);
-    this.timerTxt = this.add.text(213, 18, '99', { fontFamily: 'monospace', fontSize: '14px', fontStyle: 'bold', color: '#fef08a' }).setOrigin(0.5).setDepth(33);
+    this.add.rectangle(213, 18, 32, 22, 0x090d1a, 0.92).setStrokeStyle(1, 0xfacc15).setDepth(30);
+    this.timerTxt = addCrispText(this, 213, 18, '99', 13, { fontStyle: 'bold', color: '#fef08a', stroke: '#000', strokeThickness: 1.5 }).setOrigin(0.5).setDepth(33);
 
     // 提示横幅 & 连击
-    this.bannerTxt = this.add.text(213, 98, '', {
-      fontFamily: 'monospace',
-      fontSize: '20px',
+    this.bannerTxt = addCrispText(this, 213, 98, '', 20, {
+      fontFamily: UI_FONT,
       fontStyle: 'bold',
       color: '#ffd166',
       stroke: '#000000',
-      strokeThickness: 4,
+      strokeThickness: 3,
     }).setOrigin(0.5).setDepth(45);
 
-    this.combo1Txt = this.add.text(30, 56, '', { fontFamily: 'monospace', fontSize: '11px', fontStyle: 'bold', color: '#fde047', stroke: '#000', strokeThickness: 2 }).setDepth(35);
-    this.combo2Txt = this.add.text(396, 56, '', { fontFamily: 'monospace', fontSize: '11px', fontStyle: 'bold', color: '#fde047', stroke: '#000', strokeThickness: 2 }).setOrigin(1, 0).setDepth(35);
+    this.combo1Txt = addCrispText(this, 28, 52, '', 11, { fontStyle: 'bold', color: '#fde047', stroke: '#000', strokeThickness: 2 }).setDepth(35);
+    this.combo2Txt = addCrispText(this, 398, 52, '', 11, { fontStyle: 'bold', color: '#fde047', stroke: '#000', strokeThickness: 2 }).setOrigin(1, 0).setDepth(35);
 
-    // 左上角返回选人按钮（方便手机直接点）
-    this.backBtn = this.add.text(8, 228, '← 选人', {
-      fontFamily: 'monospace',
-      fontSize: '8px',
-      color: '#cbd5e1',
-      backgroundColor: '#00000088',
+    // 左下角返回选人按钮
+    this.backBtn = addCrispText(this, 8, 229, '← 选人', 8, {
+      color: '#f8fafc',
+      backgroundColor: '#000000aa',
       padding: { x: 4, y: 2 },
     }).setOrigin(0, 1).setDepth(40).setInteractive({ useHandCursor: true });
     this.backBtn.on('pointerdown', () => {
@@ -292,8 +291,8 @@ export class FightScene extends Phaser.Scene {
   }
 
   private showBanner(text: string, color: string): void {
-    this.bannerTxt.setText(text).setColor(color).setAlpha(1).setScale(1.2);
-    this.tweens.add({ targets: this.bannerTxt, scale: 1, duration: 180, ease: 'Back.easeOut' });
+    this.bannerTxt.setText(text).setColor(color).setAlpha(1).setScale(0.62);
+    this.tweens.add({ targets: this.bannerTxt, scale: 0.5, duration: 180, ease: 'Back.easeOut' });
   }
 
   private readP1Input(): InputSnap {
@@ -457,13 +456,10 @@ export class FightScene extends Phaser.Scene {
   }
 
   private showFloatingText(x: number, y: number, txt: string, color: string): void {
-    const t = this.add.text(x, y, txt, {
-      fontFamily: 'monospace',
-      fontSize: '9px',
-      fontStyle: 'bold',
+    const t = addCrispText(this, x, y, txt, 9, {
       color,
       stroke: '#000',
-      strokeThickness: 2,
+      strokeThickness: 1.5,
     }).setOrigin(0.5).setDepth(50);
     this.tweens.add({
       targets: t,
@@ -916,7 +912,8 @@ export class FightScene extends Phaser.Scene {
 
   update(_time: number, deltaMs: number): void {
     const dt = Math.min(0.05, deltaMs / 1000);
-    if (Phaser.Input.Keyboard.JustDown(this.escKey)) {
+    if (Phaser.Input.Keyboard.JustDown(this.escKey) || touchControls.state.backJust) {
+      touchControls.consumeJust();
       this.scene.start('SelectScene');
       return;
     }
@@ -978,15 +975,17 @@ export class FightScene extends Phaser.Scene {
           this.phase = 'MATCH_END';
           const champ = this.p1.roundsWon >= 2 ? this.p1.cfg.displayName : this.p2.cfg.displayName;
           this.showBanner(`${champ} 获胜!`, '#ffd166');
-          const retry = this.add.text(165, 138, '再来一局', {
-            fontFamily: 'monospace', fontSize: '10px', color: '#fff',
-            backgroundColor: '#ef4444', padding: { x: 8, y: 4 },
+          const retry = addCrispText(this, 165, 138, '再来一局', 10, {
+            color: '#fff',
+            backgroundColor: '#ef4444',
+            padding: { x: 8, y: 4 },
           }).setOrigin(0.5).setDepth(50).setInteractive({ useHandCursor: true });
           retry.on('pointerdown', () => this.scene.restart(this.initData));
 
-          const sel = this.add.text(262, 138, '返回选人', {
-            fontFamily: 'monospace', fontSize: '10px', color: '#fff',
-            backgroundColor: '#2563eb', padding: { x: 8, y: 4 },
+          const sel = addCrispText(this, 262, 138, '返回选人', 10, {
+            color: '#fff',
+            backgroundColor: '#2563eb',
+            padding: { x: 8, y: 4 },
           }).setOrigin(0.5).setDepth(50).setInteractive({ useHandCursor: true });
           sel.on('pointerdown', () => this.scene.start('SelectScene'));
         } else {

@@ -8,25 +8,35 @@
     />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <title>激龟快打 PRO · 全明星像素格斗</title>
+    <title>激龟快打 PRO · 全明星街机格斗</title>
   </head>
   <body>
     <div id="game-wrap">
       <div id="game-container"></div>
     </div>
 
-    <!-- 移动端 / iPad 360° 虚拟摇杆 + 多点触控按键层 -->
+    <!-- 街机十字键 + 四键弧形布局 + 选人确认/切换功能键 -->
     <div id="touch-layer" class="hidden" aria-hidden="true">
-      <div id="joy-zone">
-        <div id="joy-base">
-          <div id="joy-knob"></div>
-        </div>
+      <div id="dpad-zone" aria-label="方向键">
+        <div class="dpad-ring"></div>
+        <div class="dpad-arm dpad-up" data-dir="up">▲</div>
+        <div class="dpad-arm dpad-down" data-dir="down">▼</div>
+        <div class="dpad-arm dpad-left" data-dir="left">◀</div>
+        <div class="dpad-arm dpad-right" data-dir="right">▶</div>
+        <div class="dpad-center"></div>
       </div>
-      <div id="btn-zone">
-        <button class="act-btn btn-sp2" data-btn="sp2">技</button>
-        <button class="act-btn btn-sp1" data-btn="sp1">必</button>
-        <button class="act-btn btn-p" data-btn="punch">拳</button>
-        <button class="act-btn btn-k" data-btn="kick">脚</button>
+
+      <div id="pad-center-bar">
+        <button class="sys-btn" data-sys="target" title="切换 P1 / P2">P1/P2</button>
+        <button class="sys-btn sys-start" data-sys="start" title="确认 / 开始战斗">确定 START</button>
+        <button class="sys-btn" data-sys="back" title="返回选人 / 切场地">返回/场地</button>
+      </div>
+
+      <div id="btn-zone" aria-label="动作按键">
+        <button class="act-btn btn-sp2" data-btn="sp2"><span>技</span><small>U</small></button>
+        <button class="act-btn btn-sp1" data-btn="sp1"><span>必</span><small>L</small></button>
+        <button class="act-btn btn-p" data-btn="punch"><span>拳</span><small>J</small></button>
+        <button class="act-btn btn-k" data-btn="kick"><span>脚</span><small>K</small></button>
       </div>
     </div>
 

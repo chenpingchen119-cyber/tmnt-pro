@@ -15,9 +15,9 @@ window.addEventListener('keydown', () => sfx.unlock(), { once: false, passive: t
 new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game-container',
-  width: 426,
-  height: 240,
-  backgroundColor: '#06070d',
+  width: 852,
+  height: 480,
+  backgroundColor: '#050712',
   pixelArt: true,
   roundPixels: true,
   antialias: false,
@@ -27,8 +27,8 @@ new Phaser.Game({
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
-    width: 426,
-    height: 240,
+    width: 852,
+    height: 480,
   },
   scene: [BootScene, SelectScene, FightScene],
 });

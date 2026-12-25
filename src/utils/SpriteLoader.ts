@@ -97,6 +97,12 @@ export function queueManifestAssets(scene: Phaser.Scene, manifest: ManifestData)
         scene.load.json(fxJsonKey, `assets/game_sprites/${mf.key}_fx.json`);
       }
     }
+    if (mf.hasPortrait) {
+      const pKey = `portrait_${mf.key}`;
+      if (!scene.textures.exists(pKey)) {
+        scene.load.image(pKey, `assets/portraits/${mf.key}.png`);
+      }
+    }
   }
 
   for (const stFile of manifest.stages || []) {

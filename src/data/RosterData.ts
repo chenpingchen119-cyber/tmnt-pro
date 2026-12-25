@@ -181,6 +181,143 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     },
   },
 
+  // === SNES 超级街霸 2：新挑战者（15 位官方角色） ===
+  ssf2_ryu: {
+    displayName: '隆', gameTag: 'SSF2', color: 0xf8fafc,
+    hp: 104, walkSpeed: 80, runSpeed: 146, jumpVy: -250, targetHeight: 62,
+    skills: {
+      special_1: mkProj('波动拳', 13, 0x38bdf8, 238, 'special_1'),
+      special_2: mkAnti('升龙拳', 16, 0xfef08a, -238, 92, 'special_2'),
+      super: mkProj('真空波动拳', 25, 0x7dd3fc, 295, 'special_1'),
+    },
+  },
+  ssf2_ken: {
+    displayName: '肯', gameTag: 'SSF2', color: 0xef4444,
+    hp: 102, walkSpeed: 84, runSpeed: 152, jumpVy: -254, targetHeight: 62,
+    skills: {
+      special_1: mkProj('红莲波动拳', 12, 0xfb923c, 240, 'special_1'),
+      special_2: mkAnti('炎狱升龙拳', 16, 0xff5a1f, -242, 102, 'special_2'),
+      super: mkDash('神龙旋风脚', 24, 0xfbbf24, 285, 0.38, 'special_2'),
+    },
+  },
+  ssf2_chunli: {
+    displayName: '春丽(SSF2)', gameTag: 'SSF2', color: 0x0ea5e9,
+    hp: 96, walkSpeed: 92, runSpeed: 162, jumpVy: -262, targetHeight: 61,
+    skills: {
+      special_1: mkProj('气功拳', 12, 0x7dd3fc, 232, 'special_1'),
+      special_2: mkAnti('回旋鹤脚蹴', 15, 0x38bdf8, -238, 118, 'special_2'),
+      super: mkDash('千裂脚', 24, 0xbae6fd, 288, 0.38, 'special_1'),
+    },
+  },
+  ssf2_guile: {
+    displayName: '古烈(SSF2)', gameTag: 'SSF2', color: 0x84cc16,
+    hp: 106, walkSpeed: 78, runSpeed: 136, jumpVy: -244, targetHeight: 63,
+    skills: {
+      special_1: mkProj('音速手刀', 14, 0xd9f99d, 255, 'special_1'),
+      special_2: mkAnti('倒跃脚刀', 16, 0xfef08a, -242, 85, 'special_2'),
+      super: mkWave('音速飓风', 24, 0xbef264, 5, 28, 70, 'special_1'),
+    },
+  },
+  ssf2_ehonda: {
+    displayName: '本田', gameTag: 'SSF2', color: 0xf59e0b,
+    hp: 118, walkSpeed: 68, runSpeed: 122, jumpVy: -230, targetHeight: 66,
+    skills: {
+      special_1: mkDash('超级头槌', 16, 0xfbbf24, 245, 0.32, 'special_1'),
+      special_2: mkDash('百裂张手', 14, 0xfde68a, 200, 0.30, 'special_2'),
+      super: mkWave('鬼无双震地', 25, 0xfb923c, 5, 28, 72, 'special_1'),
+    },
+  },
+  ssf2_blanka: {
+    displayName: '布兰卡', gameTag: 'SSF2', color: 0x22c55e,
+    hp: 106, walkSpeed: 84, runSpeed: 152, jumpVy: -252, targetHeight: 61,
+    skills: {
+      special_1: mkDash('狂兽回旋球', 14, 0x4ade80, 265, 0.32, 'special_1'),
+      special_2: mkWave('雷电放电', 15, 0xfde047, 4, 24, 78, 'special_2'),
+      super: mkDash('超电磁冲撞', 24, 0x86efac, 300, 0.40, 'special_1'),
+    },
+  },
+  ssf2_zangief: {
+    displayName: '桑吉尔夫', gameTag: 'SSF2', color: 0xdc2626,
+    hp: 124, walkSpeed: 64, runSpeed: 116, jumpVy: -226, targetHeight: 70,
+    skills: {
+      special_1: mkDash('双重金臂钩', 15, 0xf87171, 210, 0.32, 'special_1'),
+      special_2: mkGrab('螺旋打桩机', 20, 0xfca5a5, 44, 'special_2'),
+      super: mkGrab('终极原子爆摔', 28, 0xfef08a, 50, 'special_2'),
+    },
+  },
+  ssf2_dhalsim: {
+    displayName: '达尔西姆', gameTag: 'SSF2', color: 0xf97316,
+    hp: 94, walkSpeed: 74, runSpeed: 130, jumpVy: -242, targetHeight: 63,
+    skills: {
+      special_1: mkProj('瑜伽之火', 13, 0xff5a1f, 212, 'special_1'),
+      special_2: mkWave('瑜伽烈焰', 14, 0xfb923c, 4, 26, 85, 'special_2'),
+      super: mkProj('瑜伽地狱火', 23, 0xfde047, 250, 'special_1'),
+    },
+  },
+  ssf2_feilong: {
+    displayName: '飞龙', gameTag: 'SSF2', color: 0xf43f5e,
+    hp: 100, walkSpeed: 90, runSpeed: 160, jumpVy: -258, targetHeight: 62,
+    skills: {
+      special_1: mkDash('烈火拳连击', 14, 0xfb7185, 248, 0.30, 'special_1'),
+      special_2: mkAnti('炽炎脚', 15, 0xfb923c, -238, 118, 'special_2'),
+      super: mkDash('炽炎龙舞', 24, 0xfda4af, 292, 0.38, 'special_1'),
+    },
+  },
+  ssf2_deejay: {
+    displayName: '迪杰', gameTag: 'SSF2', color: 0x34d399,
+    hp: 104, walkSpeed: 84, runSpeed: 150, jumpVy: -252, targetHeight: 64,
+    skills: {
+      special_1: mkProj('气功波', 12, 0x6ee7b7, 240, 'special_1'),
+      special_2: mkAnti('杰克刀踢', 15, 0xa7f3d0, -238, 102, 'special_2'),
+      super: mkDash('机关枪连击', 24, 0x34d399, 280, 0.38, 'special_1'),
+    },
+  },
+  ssf2_cammy: {
+    displayName: '嘉米', gameTag: 'SSF2', color: 0x10b981,
+    hp: 94, walkSpeed: 94, runSpeed: 166, jumpVy: -264, targetHeight: 59,
+    skills: {
+      special_1: mkDash('加农螺旋箭', 13, 0x6ee7b7, 275, 0.30, 'special_1'),
+      special_2: mkAnti('加农钉刺', 15, 0xfde047, -242, 122, 'special_2'),
+      super: mkDash('高速旋转突袭', 23, 0xa7f3d0, 315, 0.38, 'special_1'),
+    },
+  },
+  ssf2_balrog: {
+    displayName: '拜森', gameTag: 'SSF2', color: 0x3b82f6,
+    hp: 112, walkSpeed: 80, runSpeed: 144, jumpVy: -242, targetHeight: 65,
+    skills: {
+      special_1: mkDash('疾风冲刺直拳', 15, 0x60a5fa, 270, 0.32, 'special_1'),
+      special_2: mkAnti('升龙勾拳', 15, 0x93c5fd, -230, 96, 'special_2'),
+      super: mkDash('终极疯狂重拳', 25, 0xbfdbfe, 308, 0.38, 'special_1'),
+    },
+  },
+  ssf2_vega: {
+    displayName: '巴洛克', gameTag: 'SSF2', color: 0xc084fc,
+    hp: 96, walkSpeed: 96, runSpeed: 168, jumpVy: -266, targetHeight: 64,
+    skills: {
+      special_1: mkDash('飞天利爪俯冲', 14, 0xd8b4fe, 272, 0.32, 'special_1'),
+      special_2: mkAnti('猩红幻影翻', 14, 0xf0abfc, -246, 126, 'special_2'),
+      super: mkDash('血色狂爪风暴', 23, 0xf5d0fe, 312, 0.40, 'special_1'),
+    },
+  },
+  ssf2_sagat: {
+    displayName: '沙加特', gameTag: 'SSF2', color: 0xeab308,
+    hp: 114, walkSpeed: 74, runSpeed: 132, jumpVy: -242, targetHeight: 70,
+    skills: {
+      special_1: mkProj('猛虎波', 15, 0xfde047, 248, 'special_1'),
+      special_2: mkAnti('猛虎升龙膝', 17, 0xfb923c, -248, 108, 'special_2'),
+      super: mkProj('帝王猛虎炮', 25, 0xfef08a, 302, 'special_1'),
+    },
+  },
+  ssf2_mbison: {
+    displayName: '维加(SSF2)', gameTag: 'BOSS', color: 0xef4444,
+    hp: 118, walkSpeed: 84, runSpeed: 152, jumpVy: -250, targetHeight: 66,
+    skills: {
+      special_1: mkDash('精神粉碎冲撞', 16, 0xff5a1f, 285, 0.35, 'special_1'),
+      special_2: mkAnti('剪刀双膝压', 15, 0xfbbf24, -228, 134, 'special_2'),
+      super: mkWave('终极精神风暴', 26, 0xf87171, 6, 26, 62, 'special_1'),
+    },
+  },
+
   // === Street Fighter 改版 ===
   sf_guile: {
     displayName: '古烈', gameTag: '街霸', color: 0x84cc16,
@@ -277,6 +414,13 @@ const STAGE_NAMES: Record<string, string> = {
   stage_mk2_pit2_clean: 'MK2 · 深渊断桥',
   stage_mk2_tower_clean: 'MK2 · 虚空高塔',
   stage_tmnt3_beach_clean: 'TMNT3 · 阳光海滩',
+  stage_ssf2_cammy: 'SSF2 · 英国古堡 (嘉米)',
+  stage_ssf2_deejay: 'SSF2 · 牙买加海滩 (迪杰)',
+  stage_ssf2_feilong: 'SSF2 · 香港虎豹别墅 (飞龙)',
+  stage_ssf2_guile: 'SSF2 · 空军基地 (古烈)',
+  stage_ssf2_mbison: 'SSF2 · 泰国神殿 (维加)',
+  stage_ssf2_sagat: 'SSF2 · 日落卧佛 (沙加特)',
+  stage_ssf2_thawk: 'SSF2 · 墨西哥广场 (猎鹰)',
 };
 
 function prettifyKey(key: string): string {
