@@ -408,6 +408,29 @@ class ArcadeMusicEngine {
     this.startTimer();
   }
 
+  /** 角色专属音乐短乐句（超杀 / 胜利时触发，按角色 hash 独一无二！） */
+  public playFighterMotif(fighterKey: string, isWin = false): void {
+    if (this.muted) return;
+    this.unlock();
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    let h = 2166136261;
+    for (let i = 0; i < fighterKey.length; i++) {
+      h ^= fighterKey.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    h = Math.abs(h);
+    const roots = [57, 60, 62, 64, 65, 67, 69];
+    const root = roots[h % roots.length];
+    const scale = isWin ? [0, 4, 7, 12] : [0, 3, 7, 10, 12];
+    const now = this.ctx.currentTime;
+    scale.forEach((semi, idx) => {
+      const f = mtof(root + semi);
+      const delay = idx * (isWin ? 0.085 : 0.055);
+      const dur = idx === scale.length - 1 ? (isWin ? 0.36 : 0.24) : 0.095;
+      this.playLead(idx % 2 === 0 ? '25' : '12.5', f, now + delay, dur, isWin ? 0.042 : 0.032);
+    });
+  }
+
   public stop(): void {
     if (this.timer !== null) {
       window.clearInterval(this.timer);
@@ -431,23 +454,25 @@ class ArcadeMusicEngine {
       const now = this.ctx.currentTime;
       const dur = (stepMs / 1000) * 0.90;
 
+      const duck = performance.now() < voiceManager.duckUntil ? 0.42 : 1.0;
+
       const bassF = mtof(tr.bass[i]);
-      if (bassF > 0) this.playNote(tr.waveBass, bassF, now, dur, 0.044);
+      if (bassF > 0) this.playNote(tr.waveBass, bassF, now, dur, 0.044 * duck);
 
       const leadF = mtof(tr.lead[i]);
       if (leadF > 0) {
-        this.playLead(tr.dutyLead ?? '25', leadF, now, dur * 1.08, 0.025);
+        this.playLead(tr.dutyLead ?? '25', leadF, now, dur * 1.08, 0.025 * duck);
       }
 
       if (tr.arp) {
         const arpF = mtof(tr.arp[i]);
-        if (arpF > 0) this.playLead('12.5', arpF, now, dur * 0.52, 0.009);
+        if (arpF > 0) this.playLead('12.5', arpF, now, dur * 0.52, 0.009 * duck);
       }
 
       if (tr.loop) {
-        if (i % 4 === 0) this.playKick(now, 0.062);
-        else if (i % 4 === 2) this.playSnare(now, 0.026);
-        if (i % 2 === 1) this.playHat(now, 0.009);
+        if (i % 4 === 0) this.playKick(now, 0.062 * duck);
+        else if (i % 4 === 2) this.playSnare(now, 0.026 * duck);
+        if (i % 2 === 1) this.playHat(now, 0.009 * duck);
       }
 
       this.step++;

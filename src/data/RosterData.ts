@@ -758,7 +758,16 @@ export function buildRosterFromManifest(manifest: ManifestData): FighterConfig[]
     };
 
     const rawH = mf.avgBodyH >= 18 ? mf.avgBodyH : Math.max(36, mf.height * 0.72);
-    const scale = Math.max(0.55, Math.min(1.35, preset.targetHeight / rawH));
+    // 解除旧的 0.55 下限，让 SF6 / Rugal / Sieger 等高大图集角色严格回归统一身高（彻底告别巨人 vs 小矮人！）
+    const normalizedTarget =
+      mf.key === 'hothead' || mf.key === 'cvssieger' || mf.key === 'cvsrugal' || mf.key === 'cvsg_rugal' || mf.key === 'cvszangief' || mf.key === 'ssf2_zangief' || mf.key === 'tmnt3_super_shredder'
+        ? 67
+        : mf.key === 'shredder' || mf.key === 'sf6_akuma' || mf.key === 'cvsgeese' || mf.key === 'ssf2_sagat' || mf.key === 'ssf2_mbison' || mf.key === 'cvsvega'
+        ? 64
+        : preset.targetHeight < 58
+        ? 58
+        : Math.min(64, preset.targetHeight);
+    const scale = Math.max(0.35, Math.min(1.50, normalizedTarget / rawH));
 
     return {
       key: mf.key,
@@ -769,7 +778,7 @@ export function buildRosterFromManifest(manifest: ManifestData): FighterConfig[]
       walkSpeed: preset.walkSpeed,
       runSpeed: preset.runSpeed,
       jumpVy: preset.jumpVy,
-      targetHeight: preset.targetHeight,
+      targetHeight: normalizedTarget,
       skills: preset.skills,
       manifest: mf,
       scale,
