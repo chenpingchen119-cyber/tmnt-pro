@@ -86,9 +86,10 @@ interface FighterRuntime {
   backTapTime: number;
   wasHoldingBack: boolean;
   shakeAmp: number;
-  // 防止技能连按无限滞空/飞出屏幕 & 远程技能必发保障标记
+  // 防止技能连按无限滞空/飞出屏幕 & 远程技能必发保障标记 & 摔投动态旋转
   skillCooldown: number;
   projSpawned: boolean;
+  visualRot: number;
 }
 
 interface ProjectileRuntime {
@@ -306,6 +307,7 @@ export class FightScene extends Phaser.Scene {
       shakeAmp: 0,
       skillCooldown: 0,
       projSpawned: false,
+      visualRot: 0,
     };
   }
 
@@ -593,6 +595,10 @@ export class FightScene extends Phaser.Scene {
     f.stateTotal = total !== undefined ? total : Math.max(0.16, Math.min(0.65, animDur));
     f.hitDone = false;
     f.projSpawned = false;
+    if (st !== 'THROW' && st !== 'THROWN') {
+      f.visualRot = 0;
+      f.sprite.setRotation(0);
+    }
     if (st !== 'SPECIAL_1' && st !== 'SPECIAL_2' && st !== 'SUPER') {
       f.activeSkill = null;
       f.dashHitsLeft = 0;
@@ -619,34 +625,45 @@ export class FightScene extends Phaser.Scene {
     }
   }
 
-  private spawnEnergyExplosion(x: number, y: number, color: number, isSuper = false): void {
-    // 街机级多层能量爆炸（类似古烈手刀/超杀命中震撼爆破！）
-    const coreR = isSuper ? 18 : 11;
-    const ringR = isSuper ? 30 : 18;
-    const core = this.add.circle(x, y, coreR, 0xffffff, 0.96).setDepth(30);
-    const halo = this.add.circle(x, y, ringR, color, 0.62).setDepth(29);
+  private spawnSharedHitBurst(x: number, y: number, color: number, fighterKey: string, isSuper = false): void {
+    // 为全部 71 位角色提供统一高清 M.U.G.E.N 爆裂星芒精灵（cvsryu 7005 / sf6_guile 1007！）
+    const useSf6 = fighterKey.startsWith('sf6_');
+    const texKey = useSf6 && this.textures.exists('shared_proj_hit_sf6') ? 'shared_proj_hit_sf6' : 'shared_proj_hit_cvs';
+    const animKey = `${texKey}:burst`;
+    if (!this.textures.exists(texKey) || !this.anims.exists(animKey)) return;
+
+    const sp = this.add.sprite(x, y, texKey, '0').setDepth(32);
+    sp.setBlendMode(Phaser.BlendModes.ADD);
+    sp.setTint(color === 0x000000 ? 0xffffff : color);
+    sp.setScale(isSuper ? (useSf6 ? 1.08 : 1.02) : (useSf6 ? 0.80 : 0.72));
+    sp.play(animKey);
+    sp.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => sp.destroy());
+  }
+
+  private spawnEnergyExplosion(x: number, y: number, color: number, isSuper = false, fighterKey = ''): void {
+    // 1. 真实街机精灵爆裂星芒层（全 71 角色无遗漏！）
+    this.spawnSharedHitBurst(x, y, color, fighterKey, isSuper);
+
+    // 2. 叠加高能核心闪光 + 双层冲击环 + 四散火星
+    const coreR = isSuper ? 16 : 10;
+    const ringR = isSuper ? 26 : 16;
+    const core = this.add.circle(x, y, coreR, 0xffffff, 0.88).setDepth(30);
+    const halo = this.add.circle(x, y, ringR, color, 0.50).setDepth(29);
     const ring = this.add.graphics({ x, y }).setDepth(31);
-    ring.lineStyle(isSuper ? 3.5 : 2.5, 0xfef08a, 0.98);
-    ring.strokeCircle(0, 0, isSuper ? 14 : 9);
-    ring.lineStyle(isSuper ? 2.5 : 1.5, color, 0.9);
-    ring.strokeCircle(0, 0, isSuper ? 22 : 14);
+    ring.lineStyle(isSuper ? 3 : 2, 0xfef08a, 0.92);
+    ring.strokeCircle(0, 0, isSuper ? 13 : 8);
+    ring.lineStyle(isSuper ? 2 : 1.3, color, 0.86);
+    ring.strokeCircle(0, 0, isSuper ? 20 : 13);
 
-    // 十字爆裂光芒
-    const len = isSuper ? 36 : 22;
-    ring.lineStyle(isSuper ? 3 : 2, 0xffffff, 0.95);
-    ring.lineBetween(-len, 0, len, 0);
-    ring.lineBetween(0, -len, 0, len);
+    this.tweens.add({ targets: core, scale: isSuper ? 2.3 : 1.8, alpha: 0, duration: isSuper ? 220 : 140, onComplete: () => core.destroy() });
+    this.tweens.add({ targets: halo, scale: isSuper ? 2.7 : 2.0, alpha: 0, duration: isSuper ? 280 : 190, onComplete: () => halo.destroy() });
+    this.tweens.add({ targets: ring, scale: isSuper ? 2.3 : 1.8, alpha: 0, rotation: 0.35, duration: isSuper ? 240 : 180, onComplete: () => ring.destroy() });
 
-    this.tweens.add({ targets: core, scale: isSuper ? 2.5 : 2.0, alpha: 0, duration: isSuper ? 240 : 160, onComplete: () => core.destroy() });
-    this.tweens.add({ targets: halo, scale: isSuper ? 2.9 : 2.2, alpha: 0, duration: isSuper ? 300 : 210, onComplete: () => halo.destroy() });
-    this.tweens.add({ targets: ring, scale: isSuper ? 2.4 : 1.9, alpha: 0, rotation: 0.38, duration: isSuper ? 260 : 190, onComplete: () => ring.destroy() });
-
-    // 四散火星碎片
     const shards = isSuper ? 10 : 6;
     for (let i = 0; i < shards; i++) {
       const a = (Math.PI * 2 * i) / shards + (Math.random() - 0.5) * 0.4;
-      const dist = (isSuper ? 36 : 22) + Math.random() * (isSuper ? 26 : 16);
-      const sz = isSuper ? 3.2 : 2.2;
+      const dist = (isSuper ? 34 : 20) + Math.random() * (isSuper ? 24 : 14);
+      const sz = isSuper ? 3.0 : 2.0;
       const dot = this.add.circle(x, y, sz, i % 2 === 0 ? 0xfef08a : color, 0.95).setDepth(30);
       this.tweens.add({
         targets: dot,
@@ -654,7 +671,7 @@ export class FightScene extends Phaser.Scene {
         y: y + Math.sin(a) * dist,
         alpha: 0,
         scale: 0.4,
-        duration: (isSuper ? 280 : 200) + Math.random() * 90,
+        duration: (isSuper ? 260 : 190) + Math.random() * 80,
         onComplete: () => dot.destroy(),
       });
     }
@@ -1078,7 +1095,7 @@ export class FightScene extends Phaser.Scene {
         spawnGroundWaveVisual(this, sx, FLOOR_Y, sk.color, waveShape);
 
         if (Math.abs(foe.x - sx) <= 22 && foe.y >= FLOOR_Y - hitHeight && foe.invulnTimer <= 0) {
-          this.spawnEnergyExplosion(sx, Math.min(foe.y - 24, FLOOR_Y - 22), sk.color, f.state === 'SUPER');
+          this.spawnEnergyExplosion(sx, Math.min(foe.y - 24, FLOOR_Y - 22), sk.color, f.state === 'SUPER', f.cfg.key);
           this.applyHit(f, foe, Math.ceil(sk.dmg * 0.65), true, 108);
         }
       });
@@ -1153,7 +1170,7 @@ export class FightScene extends Phaser.Scene {
     // 街机反馈：超必杀每次命中必触发连锁大爆炸；普通近战命中触发鲜红受击飞溅（不再闪白！）
     const hitColor = att.activeSkill?.color ?? 0xffb703;
     if (isSuperAtt) {
-      this.spawnEnergyExplosion(sparkX, sparkY, hitColor, true);
+      this.spawnEnergyExplosion(sparkX, sparkY, hitColor, true, att.cfg.key);
     } else {
       this.spawnBloodSplash(sparkX, sparkY, att.facing, heavy || isCounter);
       if (heavy || isCounter) this.spawnImpactSpark(sparkX, sparkY, true, false);
@@ -1424,77 +1441,126 @@ export class FightScene extends Phaser.Scene {
           }
         }
       } else {
-        // 真实 TargetBind 抓投/锁喉狂咬吸血演出逻辑
+        // 真实多阶段摔投 / 锁喉狂咬吸血演出逻辑（流畅推进双方真实 throw/down 帧 + 360° 翻转抛投！）
         if (f.grabActive) {
           f.stateTimer += dt;
+          // 关键修复：推进摔投方自身的多帧 throw 动画，告别定格第 0 帧僵硬动作！
+          if (f.cfg.frameData) {
+            const slot = resolveSlotForState(f.cfg, f.state);
+            const list = f.cfg.frameData.actions[slot];
+            if (list && list.length > 0) {
+              f.fdTickAccum += dt * ANIM_FPS_PACE;
+              const cur = list[Math.min(f.fdFrameIdx, list.length - 1)];
+              const durTicks = Math.max(1, cur?.ticks || 4);
+              if (f.fdTickAccum >= durTicks) {
+                f.fdTickAccum -= durTicks;
+                f.fdFrameIdx = Math.min(list.length - 1, f.fdFrameIdx + 1);
+              }
+            }
+          }
+
           if (f.grabStyle === 'bite') {
-            // 将对手紧紧按在嘴前并连续啃咬吸血！
-            foe.x = Phaser.Math.Clamp(f.x + f.facing * 20, LEFT_WALL, RIGHT_WALL);
+            // 锁喉狂咬吸血：动态撕扯晃动 + 鲜红溅血 + 绿色回血！
+            const tug = Math.sin(f.stateTimer * 48) * 3;
+            f.visualRot = f.facing * 0.14;
+            foe.x = Phaser.Math.Clamp(f.x + f.facing * (20 + tug), LEFT_WALL, RIGHT_WALL);
             foe.y = FLOOR_Y - 2;
             foe.facing = f.facing === 1 ? -1 : 1;
+            foe.visualRot = -f.facing * (0.22 + Math.sin(f.stateTimer * 42) * 0.1);
             f.grabTimer -= dt;
             if (f.grabTimer <= 0 && f.grabHitsLeft > 0) {
               f.grabHitsLeft -= 1;
               f.grabTimer = 0.14;
               foe.hp = Math.max(0, foe.hp - f.grabPerHitDmg);
-              foe.flashTimer = 0.08;
+              foe.flashTimer = 0.09;
               f.combo += 1;
-              f.comboTimer = 1.2;
+              f.comboTimer = 1.25;
               sfx.hit(true);
+              this.spawnBloodSplash(foe.x, foe.y - 28, f.facing, true);
               this.cameras.main.shake(70, 0.008);
               this.showFloatingText(foe.x, foe.y - 46, `-${f.grabPerHitDmg}`, '#fb7185');
-              // 吸血回复效果！
               if (f.grabLifesteal > 0 && f.hp < f.maxHp) {
                 const heal = Math.min(f.grabLifesteal, f.maxHp - f.hp);
                 f.hp += heal;
                 this.showFloatingText(f.x, f.y - 54, `+${heal} HP`, '#4ade80');
               }
-              const sp = this.add.star(foe.x, foe.y - 26, 5, 3, 10, 0xf43f5e).setDepth(28);
-              this.tweens.add({ targets: sp, alpha: 0, scale: 1.4, duration: 110, onComplete: () => sp.destroy() });
-
               if (foe.hp <= 0) {
                 f.grabActive = false;
+                f.visualRot = 0;
+                foe.visualRot = 0;
                 this.triggerKo(f, foe);
                 return;
               }
               if (f.grabHitsLeft <= 0) {
                 f.grabActive = false;
-                this.setState(foe, 'DOWN', 0.54);
+                f.visualRot = 0;
+                foe.visualRot = 0;
+                this.setState(foe, 'DOWN', 0.56);
                 foe.vx = f.facing * 165;
-                foe.vy = -150;
+                foe.vy = -145;
                 foe.invulnTimer = 0.45;
-                this.spawnDust(foe.x, FLOOR_Y, 3);
+                this.spawnDust(foe.x, FLOOR_Y, 4);
               }
             }
           } else {
-            // 过肩背摔：举过头顶 -> 弧线狠狠砸向身后地面！
-            const prog = Math.min(1, f.stateTimer / Math.max(0.2, f.stateTotal * 0.72));
-            const arcAngle = Math.PI * prog; // 0 (面前) -> PI/2 (头顶) -> PI (身后)
-            foe.x = Phaser.Math.Clamp(f.x + f.facing * Math.cos(arcAngle) * 32, LEFT_WALL, RIGHT_WALL);
-            foe.y = FLOOR_Y - Math.sin(arcAngle) * 44;
+            // 三段式动态过肩背摔：抱紧下蹲 -> 缓动翻身倒立过肩弧线 -> 狠狠砸地冲击波弹起！
+            const totalThrow = Math.max(0.32, f.stateTotal * 0.78);
+            const prog = Math.min(1, f.stateTimer / totalThrow);
+            const ease = prog < 0.5 ? 2 * prog * prog : 1 - Math.pow(-2 * prog + 2, 2) / 2;
+
+            if (prog < 0.24) {
+              // Phase 1: 抱摔发力前倾
+              const p1 = prog / 0.24;
+              f.visualRot = f.facing * 0.14 * p1;
+              foe.x = Phaser.Math.Clamp(f.x + f.facing * (28 - 10 * p1), LEFT_WALL, RIGHT_WALL);
+              foe.y = FLOOR_Y - 12 * p1;
+              foe.visualRot = -f.facing * 0.35 * p1;
+            } else if (prog < 0.98) {
+              // Phase 2: 倒立过肩甩投弧线（顺滑翻转！）
+              const p2 = (prog - 0.24) / 0.74;
+              const arc = Math.PI * (p2 < 0.5 ? 2 * p2 * p2 : 1 - Math.pow(-2 * p2 + 2, 2) / 2);
+              f.visualRot = f.facing * (0.14 - 0.32 * Math.sin(p2 * Math.PI));
+              foe.x = Phaser.Math.Clamp(f.x + f.facing * Math.cos(arc) * 36, LEFT_WALL, RIGHT_WALL);
+              foe.y = Math.max(TOP_CEILING + 10, FLOOR_Y - Math.sin(arc) * 52);
+              foe.visualRot = -f.facing * (0.35 + p2 * Math.PI * 1.15);
+            }
+
             if (prog >= 1) {
+              // Phase 3: 重重砸地 + 冲击波环 + 烟尘 + 鲜红撞击！
               f.grabActive = false;
+              f.visualRot = f.facing * 0.12;
+              foe.visualRot = 0;
               foe.y = FLOOR_Y;
               foe.hp = Math.max(0, foe.hp - f.grabPerHitDmg);
               foe.flashTimer = 0.12;
               f.combo += 1;
-              f.comboTimer = 1.2;
-              this.cameras.main.shake(150, 0.012);
-              this.spawnDust(foe.x, FLOOR_Y, 4);
+              f.comboTimer = 1.25;
+              this.hitstopTimer = 0.085;
+              this.cameras.main.shake(175, 0.014);
+              const crater = this.add.ellipse(foe.x, FLOOR_Y - 1, 28, 7, 0xfde047, 0.7).setDepth(27);
+              this.tweens.add({ targets: crater, scaleX: 2.3, scaleY: 1.8, alpha: 0, duration: 240, onComplete: () => crater.destroy() });
+              this.spawnDust(foe.x, FLOOR_Y, 6);
+              this.spawnBloodSplash(foe.x, FLOOR_Y - 16, -f.facing as 1 | -1, true);
               sfx.hit(true);
-              this.showFloatingText(foe.x, foe.y - 42, `-${f.grabPerHitDmg}`, '#fb923c');
+              this.showFloatingText(foe.x, foe.y - 44, `砸地 -${f.grabPerHitDmg}!`, '#fb923c');
               if (foe.hp <= 0) {
+                f.visualRot = 0;
                 this.triggerKo(f, foe);
                 return;
               }
-              this.setState(foe, 'DOWN', 0.58);
-              foe.vx = -f.facing * 125;
-              foe.vy = -130;
-              foe.invulnTimer = 0.46;
+              this.setState(foe, 'DOWN', 0.62);
+              foe.vx = -f.facing * 132;
+              foe.vy = -126;
+              foe.invulnTimer = 0.48;
+            }
+            if (ease > 0.85 && !f.grabActive) {
+              f.visualRot *= 0.85;
             }
           }
           if (f.stateTimer >= f.stateTotal) {
             f.grabActive = false;
+            f.visualRot = 0;
+            foe.visualRot = 0;
             this.setState(f, 'IDLE', 0.18);
           }
           return;
@@ -1730,9 +1796,9 @@ export class FightScene extends Phaser.Scene {
 
       if (hit && foe.invulnTimer <= 0 && this.phase === 'FIGHT') {
         const isSuperProj = att.state === 'SUPER' || p.hitH >= 52;
-        this.spawnEnergyExplosion(p.x, p.y, p.color, isSuperProj);
+        this.spawnEnergyExplosion(p.x, p.y, p.color, isSuperProj, att.cfg.key);
         this.applyHit(att, foe, p.dmg, true, 108);
-        // 同时叠加原版 M.U.G.E.N 消散/爆裂动画 (如 7005 / 7305 / 3006)
+        // 同时叠加该角色专属 M.U.G.E.N 消散/爆裂动画（已全部强制 ADD 消除黑框！）
         if (p.fxKey && p.fxHitSeq && p.fxHitSeq.frames.length > 0) {
           this.spawnExplod(att, p.fxKey, p.fxHitSeq, p.x, p.y, false);
         }
@@ -1791,6 +1857,7 @@ export class FightScene extends Phaser.Scene {
         f.sprite.setPosition(Math.round(f.x + jitterX), Math.round(f.y));
         f.sprite.setFlipX(f.facing === -1);
       }
+      f.sprite.setRotation(f.visualRot);
       f.shadow.setPosition(Math.round(f.x), FLOOR_Y - 1);
       const airRatio = Math.max(0.45, 1 - (FLOOR_Y - f.y) / 140);
       f.shadow.setScale(airRatio, 1);
