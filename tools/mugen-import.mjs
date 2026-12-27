@@ -72,9 +72,9 @@ const CHAR_ACTION_OVERRIDES = {
     throw: [810, 800],
   },
   mikey: {
-    special_1: [1200, 1210],
-    special_2: [1210, 1000],
-    super: [2000, 2100],
+    special_1: [1200],
+    special_2: [1210],
+    super: [2100, 2000],
     throw: [830, 801],
   },
   casey: {
@@ -86,7 +86,7 @@ const CHAR_ACTION_OVERRIDES = {
   shredder: {
     special_1: [1000],
     special_2: [1050],
-    super: [2000, 2050, 2100],
+    super: [2100, 2050, 2000],
     throw: [810, 800],
   },
   hothead: {
@@ -99,6 +99,26 @@ const CHAR_ACTION_OVERRIDES = {
     special_1: [1000],
     special_2: [1100, 1050],
     super: [3000, 3050, 3100, 4000],
+  },
+  cvsdan: {
+    special_1: [1000],
+    special_2: [1100],
+    super: [1400, 1220, 3000],
+  },
+  cvsguy: {
+    special_1: [1000],
+    special_2: [1100],
+    super: [1220, 1200, 3000],
+  },
+  cvsjill: {
+    special_1: [1000],
+    special_2: [1100],
+    super: [3000, 3010],
+  },
+  cvsking: {
+    special_1: [1000],
+    special_2: [1100],
+    super: [1200, 3000],
   },
 };
 

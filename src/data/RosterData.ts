@@ -113,7 +113,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('宗师步法突', 12, 0xe9c46a, 235, 0.25, 'special_1'),
       special_2: mkGrab('太极过肩摔', 15, 0xf4a261, 36, 'special_2'),
-      super: mkDash('影鼠疾风连', 21, 0xffe6a7, 290, 0.34, 'special_1'),
+      super: mkDash('影鼠疾风连', 21, 0xffe6a7, 290, 0.34, 'super'),
     },
   },
 
@@ -124,7 +124,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('百裂闪电脚', 13, 0x7dd3fc, 195, 0.30, 'special_1'),
       special_2: mkAnti('回旋鹤脚蹴', 14, 0xc084fc, -238, 120, 'special_2'),
-      super: mkDash('千裂凤翼脚', 22, 0xbae6fd, 280, 0.38, 'special_1'),
+      super: mkDash('千裂凤翼脚', 22, 0xbae6fd, 280, 0.38, 'super'),
     },
   },
   janifer: {
@@ -133,7 +133,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('烈焰火球', 13, 0xfb7185, 225, 'special_1'),
       special_2: mkAnti('倒立旋踢', 12, 0xf9a8d4, -232, 95, 'special_2'),
-      super: mkWave('红莲爆炎柱', 22, 0xfda4af, 5, 28, 70, 'special_1'),
+      super: mkWave('红莲爆炎柱', 22, 0xfda4af, 5, 28, 70, 'super'),
     },
   },
   jean: {
@@ -142,7 +142,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('绯红冲击波', 13, 0xfca5a5, 230, 'special_1'),
       special_2: mkDash('长发旋风踢', 12, 0x86efac, 230, 0.27, 'special_2'),
-      super: mkProj('满月双炎弹', 22, 0xfecaca, 290, 'special_1'),
+      super: mkProj('满月双炎弹', 22, 0xfecaca, 290, 'super'),
     },
   },
   marry: {
@@ -151,7 +151,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('幻影飞牌', 11, 0xf5d0fe, 255, 'special_1'),
       special_2: mkAnti('空翻剪刀脚', 13, 0xc084fc, -236, 108, 'special_2'),
-      super: mkProj('魔术大火球', 22, 0xf0abfc, 260, 'special_1'),
+      super: mkProj('魔术大火球', 22, 0xf0abfc, 260, 'super'),
     },
   },
   niny: {
@@ -160,7 +160,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('龙炎吐息', 13, 0xfb923c, 228, 'special_1'),
       special_2: mkWave('烈火升柱', 14, 0xfde047, 4, 26, 85, 'special_2'),
-      super: mkWave('真·龙炎领域', 23, 0xfef08a, 6, 26, 65, 'special_2'),
+      super: mkWave('真·龙炎领域', 23, 0xfef08a, 6, 26, 65, 'super'),
     },
   },
   ramma: {
@@ -169,7 +169,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('青龙火焰波', 13, 0x5eead4, 232, 'special_1'),
       special_2: mkDash('翻滚冲击拳', 12, 0xfda4af, 240, 0.28, 'special_2'),
-      super: mkAnti('翔天火月斩', 22, 0x99f6e4, -245, 130, 'special_2'),
+      super: mkAnti('翔天火月斩', 22, 0x99f6e4, -245, 130, 'super'),
     },
   },
   sugico: {
@@ -178,7 +178,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('水色炎弹', 13, 0x6ee7b7, 225, 'special_1'),
       special_2: mkAnti('月光倒立踢', 13, 0xa7f3d0, -230, 96, 'special_2'),
-      super: mkWave('碧波星涌', 22, 0xd1fae5, 5, 28, 70, 'special_1'),
+      super: mkWave('碧波星涌', 22, 0xd1fae5, 5, 28, 70, 'super'),
     },
   },
   vivian: {
@@ -187,7 +187,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('绯光能量球', 13, 0xfecdd3, 235, 'special_1'),
       special_2: mkDash('急速幻影拳', 12, 0xfda4af, 230, 0.28, 'special_2'),
-      super: mkProj('超新星光球', 23, 0xfff1f2, 275, 'special_1'),
+      super: mkProj('超新星光球', 23, 0xfff1f2, 275, 'super'),
     },
   },
 
@@ -198,7 +198,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('波动拳', 14, 0x38bdf8, 244, 'special_1'),
       special_2: mkAnti('升龙拳', 17, 0xfef08a, -242, 98, 'special_2'),
-      super: mkProj('真·升龙波', 26, 0x7dd3fc, 305, 'special_1'),
+      super: mkProj('真·升龙波', 26, 0x7dd3fc, 305, 'super'),
     },
   },
   sf6_ken: {
@@ -225,7 +225,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('音速手刀', 15, 0xd9f99d, 260, 'special_1'),
       special_2: mkAnti('倒跃脚刀', 17, 0xfef08a, -244, 88, 'special_2'),
-      super: mkWave('音速飓风阵', 26, 0xbef264, 6, 28, 65, 'special_1'),
+      super: mkWave('音速飓风阵', 26, 0xbef264, 6, 28, 65, 'super'),
     },
   },
   sf6_cammy: {
@@ -254,7 +254,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('波动拳', 13, 0x38bdf8, 240, 'special_1'),
       special_2: mkAnti('升龙拳', 16, 0xfef08a, -240, 96, 'special_2'),
-      super: mkProj('真空波动拳', 25, 0x7dd3fc, 298, 'special_1'),
+      super: mkProj('真空波动拳', 25, 0x7dd3fc, 298, 'super'),
     },
   },
   cvsken: {
@@ -263,7 +263,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('红莲波动拳', 12, 0xfb923c, 242, 'special_1'),
       special_2: mkAnti('炎狱升龙拳', 16, 0xff5a1f, -242, 102, 'special_2'),
-      super: mkDash('神龙裂破', 25, 0xfbbf24, 290, 0.38, 'special_2'),
+      super: mkDash('神龙裂破', 25, 0xfbbf24, 290, 0.38, 'super'),
     },
   },
   cvschunli: {
@@ -272,7 +272,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('气功拳', 12, 0x7dd3fc, 232, 'special_1'),
       special_2: mkAnti('回旋鹤脚蹴', 15, 0x38bdf8, -240, 120, 'special_2'),
-      super: mkDash('凤翼扇', 25, 0xbae6fd, 295, 0.40, 'special_1'),
+      super: mkDash('凤翼扇', 25, 0xbae6fd, 295, 0.40, 'super'),
     },
   },
   cvsguile: {
@@ -281,7 +281,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('音速手刀', 14, 0xd9f99d, 256, 'special_1'),
       special_2: mkAnti('倒跃脚刀', 16, 0xfef08a, -244, 86, 'special_2'),
-      super: mkWave('音速飓风', 25, 0xbef264, 5, 28, 70, 'special_1'),
+      super: mkWave('音速飓风', 25, 0xbef264, 5, 28, 70, 'super'),
     },
   },
   cvscammy: {
@@ -290,7 +290,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('加农螺旋箭', 13, 0x6ee7b7, 276, 0.30, 'special_1'),
       special_2: mkAnti('加农钉刺', 15, 0xfde047, -244, 122, 'special_2'),
-      super: mkDash('杀手蜂突击', 24, 0xa7f3d0, 315, 0.38, 'special_1'),
+      super: mkDash('杀手蜂突击', 24, 0xa7f3d0, 315, 0.38, 'super'),
     },
   },
   cvsfeilong: {
@@ -299,7 +299,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('烈火拳', 14, 0xfb7185, 250, 0.30, 'special_1'),
       special_2: mkAnti('炽炎脚', 15, 0xfb923c, -240, 118, 'special_2'),
-      super: mkDash('炽炎龙舞', 24, 0xfda4af, 294, 0.38, 'special_1'),
+      super: mkDash('炽炎龙舞', 24, 0xfda4af, 294, 0.38, 'super'),
     },
   },
   cvsvega: {
@@ -308,7 +308,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('精神粉碎', 16, 0xff5a1f, 286, 0.35, 'special_1'),
       special_2: mkAnti('双膝压杀', 15, 0xfbbf24, -230, 134, 'special_2'),
-      super: mkWave('终极精神风暴', 26, 0xf87171, 6, 26, 62, 'special_1'),
+      super: mkWave('终极精神风暴', 26, 0xf87171, 6, 26, 62, 'super'),
     },
   },
   cvszangief: {
@@ -317,7 +317,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('双重金臂钩', 15, 0xf87171, 212, 0.32, 'special_1'),
       special_2: mkGrab('螺旋打桩机', 20, 0xfca5a5, 44, 'special_2'),
-      super: mkGrab('终极原子摔', 28, 0xfef08a, 50, 'special_2'),
+      super: mkGrab('终极原子摔', 28, 0xfef08a, 50, 'super'),
     },
   },
   cvsdan: {
@@ -326,7 +326,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('我道拳', 10, 0xf9a8d4, 185, 'special_1'),
       special_2: mkAnti('晃龙拳', 14, 0xf472b6, -225, 92, 'special_2'),
-      super: mkDash('必胜无赖拳', 23, 0xfbcfe8, 265, 0.38, 'special_1'),
+      super: mkDash('必胜无赖拳', 23, 0xfbcfe8, 265, 0.38, 'super'),
     },
   },
   cvsgen: {
@@ -335,7 +335,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('百连勾', 13, 0xd8b4fe, 255, 0.28, 'special_1'),
       special_2: mkAnti('逆泷蹴', 15, 0xe9d5ff, -238, 110, 'special_2'),
-      super: mkDash('惨影', 25, 0xf5d0fe, 308, 0.38, 'special_1'),
+      super: mkDash('惨影', 25, 0xf5d0fe, 308, 0.38, 'super'),
     },
   },
   cvsguy: {
@@ -344,7 +344,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('武神旋风脚', 14, 0xfb923c, 260, 0.30, 'special_1'),
       special_2: mkAnti('崩山斗', 14, 0xfdba74, -236, 116, 'special_2'),
-      super: mkDash('武神八双拳', 24, 0xfed7aa, 298, 0.38, 'special_1'),
+      super: mkDash('武神八双拳', 24, 0xfed7aa, 298, 0.38, 'super'),
     },
   },
   cvssakura: {
@@ -353,7 +353,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('波动拳', 12, 0xfda4af, 230, 'special_1'),
       special_2: mkAnti('咲樱拳', 15, 0xfecdd3, -242, 108, 'special_2'),
-      super: mkDash('春一番', 23, 0xffe4e6, 286, 0.38, 'special_2'),
+      super: mkDash('春一番', 23, 0xffe4e6, 286, 0.38, 'super'),
     },
   },
   cvskarin: {
@@ -362,7 +362,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('红莲拳', 13, 0xfde047, 252, 0.30, 'special_1'),
       special_2: mkAnti('天狐升击', 14, 0xfef08a, -236, 112, 'special_2'),
-      super: mkDash('神月流奥义', 24, 0xfef9c3, 294, 0.38, 'special_1'),
+      super: mkDash('神月流奥义', 24, 0xfef9c3, 294, 0.38, 'super'),
     },
   },
   cvsjuni: {
@@ -371,7 +371,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('螺旋钻箭', 13, 0x22d3ee, 272, 0.30, 'special_1'),
       special_2: mkAnti('加农刺蹴', 14, 0x67e8f9, -240, 120, 'special_2'),
-      super: mkDash('精神连环刺', 24, 0xa5f3fc, 310, 0.38, 'special_1'),
+      super: mkDash('精神连环刺', 24, 0xa5f3fc, 310, 0.38, 'super'),
     },
   },
   cvsingrid: {
@@ -380,7 +380,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('太阳光球', 13, 0xc4b5fd, 238, 'special_1'),
       special_2: mkAnti('日耀升空', 14, 0xddd6fe, -238, 108, 'special_2'),
-      super: mkWave('太阳神爆', 24, 0xede9fe, 5, 28, 70, 'special_1'),
+      super: mkWave('太阳神爆', 24, 0xede9fe, 5, 28, 70, 'super'),
     },
   },
   cvsjill: {
@@ -389,7 +389,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('手枪射击', 12, 0x60a5fa, 290, 'special_1'),
       special_2: mkWave('榴弹轰炸', 15, 0xfb923c, 4, 28, 82, 'special_2'),
-      super: mkProj('火箭筒连发', 24, 0x93c5fd, 315, 'special_1'),
+      super: mkProj('火箭筒连发', 24, 0x93c5fd, 315, 'super'),
     },
   },
   cvshibiki: {
@@ -398,7 +398,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('居合拔刀斩', 15, 0xfda4af, 275, 0.28, 'special_1'),
       special_2: mkAnti('月影升斩', 15, 0xfecdd3, -238, 105, 'special_2'),
-      super: mkDash('神鸣一闪', 25, 0xffffff, 325, 0.34, 'special_1'),
+      super: mkDash('神鸣一闪', 25, 0xffffff, 325, 0.34, 'super'),
     },
   },
   cvshotaru: {
@@ -407,7 +407,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('发劲掌波', 12, 0x5eead4, 228, 'special_1'),
       special_2: mkAnti('虎尾脚', 14, 0x99f6e4, -242, 112, 'special_2'),
-      super: mkDash('天翔乱姬', 23, 0xccfbf1, 292, 0.38, 'special_2'),
+      super: mkDash('天翔乱姬', 23, 0xccfbf1, 292, 0.38, 'super'),
     },
   },
   cvsathena: {
@@ -416,7 +416,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('超能力球', 12, 0xf0abfc, 232, 'special_1'),
       special_2: mkAnti('精神之剑', 15, 0xf5d0fe, -240, 108, 'special_2'),
-      super: mkDash('闪光水晶波', 24, 0xfae8ff, 290, 0.38, 'special_1'),
+      super: mkDash('闪光水晶波', 24, 0xfae8ff, 290, 0.38, 'super'),
     },
   },
   cvsbenimaru: {
@@ -425,7 +425,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('雷韧拳', 13, 0xfef08a, 240, 'special_1'),
       special_2: mkAnti('真空片手驹', 15, 0xfacc15, -240, 102, 'special_2'),
-      super: mkWave('幻影飓风雷', 24, 0xfef9c3, 5, 28, 70, 'special_1'),
+      super: mkWave('幻影飓风雷', 24, 0xfef9c3, 5, 28, 70, 'super'),
     },
   },
   cvsgeese: {
@@ -434,7 +434,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('烈风拳', 14, 0xfbbf24, 245, 'special_1'),
       special_2: mkWave('疾风拳', 15, 0xfde68a, 4, 28, 78, 'special_2'),
-      super: mkWave('斗气风暴', 26, 0xfef08a, 6, 26, 62, 'special_1'),
+      super: mkWave('斗气风暴', 26, 0xfef08a, 6, 26, 62, 'super'),
     },
   },
   cvskim: {
@@ -443,7 +443,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('飞燕斩', 14, 0x60a5fa, 250, 0.30, 'special_1'),
       special_2: mkAnti('半月斩', 15, 0x93c5fd, -240, 114, 'special_2'),
-      super: mkDash('凤凰脚', 25, 0xbfdbfe, 305, 0.40, 'special_1'),
+      super: mkDash('凤凰脚', 25, 0xbfdbfe, 305, 0.40, 'super'),
     },
   },
   cvsking: {
@@ -452,7 +452,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('毒蛇击', 12, 0xfda4af, 245, 'special_1'),
       special_2: mkAnti('落阱踢', 14, 0xfecdd3, -238, 112, 'special_2'),
-      super: mkDash('幻想之舞', 24, 0xffe4e6, 290, 0.38, 'special_1'),
+      super: mkDash('幻想之舞', 24, 0xffe4e6, 290, 0.38, 'super'),
     },
   },
   cvsrugal: {
@@ -461,7 +461,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('烈风波', 15, 0xf87171, 250, 'special_1'),
       special_2: mkAnti('灭族切割', 17, 0xfef08a, -244, 116, 'special_2'),
-      super: mkDash('巨人压杀', 26, 0xfca5a5, 302, 0.38, 'special_1'),
+      super: mkDash('巨人压杀', 26, 0xfca5a5, 302, 0.38, 'super'),
     },
   },
   cvsg_rugal: {
@@ -470,7 +470,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('神之烈风', 16, 0xfb7185, 268, 'special_1'),
       special_2: mkAnti('暗黑灭族斩', 18, 0xfde047, -250, 122, 'special_2'),
-      super: mkWave('凯撒波动爆', 28, 0xfecdd3, 6, 26, 58, 'special_1'),
+      super: mkWave('凯撒波动爆', 28, 0xfecdd3, 6, 26, 58, 'super'),
     },
   },
   cvssieger: {
@@ -479,7 +479,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('铁甲重锤突', 15, 0x38bdf8, 252, 0.32, 'special_1'),
       special_2: mkWave('大地冲击波', 15, 0x7dd3fc, 4, 28, 82, 'special_2'),
-      super: mkDash('终极钢炮轰', 25, 0xbae6fd, 298, 0.38, 'special_1'),
+      super: mkDash('终极钢炮轰', 25, 0xbae6fd, 298, 0.38, 'super'),
     },
   },
 
@@ -490,7 +490,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('波动拳', 13, 0x38bdf8, 238, 'special_1'),
       special_2: mkAnti('升龙拳', 16, 0xfef08a, -238, 92, 'special_2'),
-      super: mkProj('真空波动拳', 25, 0x7dd3fc, 295, 'special_1'),
+      super: mkProj('真空波动拳', 25, 0x7dd3fc, 295, 'super'),
     },
   },
   ssf2_ken: {
@@ -499,7 +499,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('红莲波动拳', 12, 0xfb923c, 240, 'special_1'),
       special_2: mkAnti('炎狱升龙拳', 16, 0xff5a1f, -242, 102, 'special_2'),
-      super: mkDash('神龙旋风脚', 24, 0xfbbf24, 285, 0.38, 'special_2'),
+      super: mkDash('神龙旋风脚', 24, 0xfbbf24, 285, 0.38, 'super'),
     },
   },
   ssf2_chunli: {
@@ -508,7 +508,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('气功拳', 12, 0x7dd3fc, 232, 'special_1'),
       special_2: mkAnti('回旋鹤脚蹴', 15, 0x38bdf8, -238, 118, 'special_2'),
-      super: mkDash('千裂脚', 24, 0xbae6fd, 288, 0.38, 'special_1'),
+      super: mkDash('千裂脚', 24, 0xbae6fd, 288, 0.38, 'super'),
     },
   },
   ssf2_guile: {
@@ -517,7 +517,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('音速手刀', 14, 0xd9f99d, 255, 'special_1'),
       special_2: mkAnti('倒跃脚刀', 16, 0xfef08a, -242, 85, 'special_2'),
-      super: mkWave('音速飓风', 24, 0xbef264, 5, 28, 70, 'special_1'),
+      super: mkWave('音速飓风', 24, 0xbef264, 5, 28, 70, 'super'),
     },
   },
   ssf2_ehonda: {
@@ -526,7 +526,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('超级头槌', 16, 0xfbbf24, 245, 0.32, 'special_1'),
       special_2: mkDash('百裂张手', 14, 0xfde68a, 200, 0.30, 'special_2'),
-      super: mkWave('鬼无双震地', 25, 0xfb923c, 5, 28, 72, 'special_1'),
+      super: mkWave('鬼无双震地', 25, 0xfb923c, 5, 28, 72, 'super'),
     },
   },
   ssf2_blanka: {
@@ -535,7 +535,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('狂兽回旋球', 14, 0x4ade80, 265, 0.32, 'special_1'),
       special_2: mkWave('雷电放电', 15, 0xfde047, 4, 24, 78, 'special_2'),
-      super: mkDash('超电磁冲撞', 24, 0x86efac, 300, 0.40, 'special_1'),
+      super: mkDash('超电磁冲撞', 24, 0x86efac, 300, 0.40, 'super'),
     },
   },
   ssf2_zangief: {
@@ -544,7 +544,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('双重金臂钩', 15, 0xf87171, 210, 0.32, 'special_1'),
       special_2: mkGrab('螺旋打桩机', 20, 0xfca5a5, 44, 'special_2'),
-      super: mkGrab('终极原子爆摔', 28, 0xfef08a, 50, 'special_2'),
+      super: mkGrab('终极原子爆摔', 28, 0xfef08a, 50, 'super'),
     },
   },
   ssf2_dhalsim: {
@@ -553,7 +553,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('瑜伽之火', 13, 0xff5a1f, 212, 'special_1'),
       special_2: mkWave('瑜伽烈焰', 14, 0xfb923c, 4, 26, 85, 'special_2'),
-      super: mkProj('瑜伽地狱火', 23, 0xfde047, 250, 'special_1'),
+      super: mkProj('瑜伽地狱火', 23, 0xfde047, 250, 'super'),
     },
   },
   ssf2_feilong: {
@@ -562,7 +562,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('烈火拳连击', 14, 0xfb7185, 248, 0.30, 'special_1'),
       special_2: mkAnti('炽炎脚', 15, 0xfb923c, -238, 118, 'special_2'),
-      super: mkDash('炽炎龙舞', 24, 0xfda4af, 292, 0.38, 'special_1'),
+      super: mkDash('炽炎龙舞', 24, 0xfda4af, 292, 0.38, 'super'),
     },
   },
   ssf2_deejay: {
@@ -571,7 +571,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('气功波', 12, 0x6ee7b7, 240, 'special_1'),
       special_2: mkAnti('杰克刀踢', 15, 0xa7f3d0, -238, 102, 'special_2'),
-      super: mkDash('机关枪连击', 24, 0x34d399, 280, 0.38, 'special_1'),
+      super: mkDash('机关枪连击', 24, 0x34d399, 280, 0.38, 'super'),
     },
   },
   ssf2_cammy: {
@@ -580,7 +580,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('加农螺旋箭', 13, 0x6ee7b7, 275, 0.30, 'special_1'),
       special_2: mkAnti('加农钉刺', 15, 0xfde047, -242, 122, 'special_2'),
-      super: mkDash('高速旋转突袭', 23, 0xa7f3d0, 315, 0.38, 'special_1'),
+      super: mkDash('高速旋转突袭', 23, 0xa7f3d0, 315, 0.38, 'super'),
     },
   },
   ssf2_balrog: {
@@ -589,7 +589,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('疾风冲刺直拳', 15, 0x60a5fa, 270, 0.32, 'special_1'),
       special_2: mkAnti('升龙勾拳', 15, 0x93c5fd, -230, 96, 'special_2'),
-      super: mkDash('终极疯狂重拳', 25, 0xbfdbfe, 308, 0.38, 'special_1'),
+      super: mkDash('终极疯狂重拳', 25, 0xbfdbfe, 308, 0.38, 'super'),
     },
   },
   ssf2_vega: {
@@ -598,7 +598,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('飞天利爪俯冲', 14, 0xd8b4fe, 272, 0.32, 'special_1'),
       special_2: mkAnti('猩红幻影翻', 14, 0xf0abfc, -246, 126, 'special_2'),
-      super: mkDash('血色狂爪风暴', 23, 0xf5d0fe, 312, 0.40, 'special_1'),
+      super: mkDash('血色狂爪风暴', 23, 0xf5d0fe, 312, 0.40, 'super'),
     },
   },
   ssf2_sagat: {
@@ -607,7 +607,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('猛虎波', 15, 0xfde047, 248, 'special_1'),
       special_2: mkAnti('猛虎升龙膝', 17, 0xfb923c, -248, 108, 'special_2'),
-      super: mkProj('帝王猛虎炮', 25, 0xfef08a, 302, 'special_1'),
+      super: mkProj('帝王猛虎炮', 25, 0xfef08a, 302, 'super'),
     },
   },
   ssf2_mbison: {
@@ -616,7 +616,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('精神粉碎冲撞', 16, 0xff5a1f, 285, 0.35, 'special_1'),
       special_2: mkAnti('剪刀双膝压', 15, 0xfbbf24, -228, 134, 'special_2'),
-      super: mkWave('终极精神风暴', 26, 0xf87171, 6, 26, 62, 'special_1'),
+      super: mkWave('终极精神风暴', 26, 0xf87171, 6, 26, 62, 'super'),
     },
   },
 
@@ -627,7 +627,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('音速手刀波', 13, 0xd9f99d, 255, 'special_1'),
       special_2: mkAnti('倒跃脚刀', 15, 0xfef08a, -242, 85, 'special_2'),
-      super: mkWave('音速飓风阵', 22, 0xbef264, 5, 28, 70, 'special_1'),
+      super: mkWave('音速飓风阵', 22, 0xbef264, 5, 28, 70, 'super'),
     },
   },
   sf_viga: {
@@ -636,7 +636,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('精神火焰突', 15, 0xff7043, 275, 0.34, 'special_1'),
       special_2: mkAnti('恶魔双膝压', 14, 0xfbbf24, -225, 130, 'special_2'),
-      super: mkDash('终极精神粉碎', 25, 0xfca5a5, 315, 0.40, 'special_1'),
+      super: mkDash('终极精神粉碎', 25, 0xfca5a5, 315, 0.40, 'super'),
     },
   },
 
@@ -647,7 +647,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('木棍回旋突', 13, 0xc084fc, 232, 0.28, 'special_1'),
       special_2: mkAnti('凌空棍击', 13, 0xd8b4fe, -225, 95, 'special_2'),
-      super: mkWave('晶体震波', 22, 0x60a5fa, 5, 28, 75, 'special_1'),
+      super: mkWave('晶体震波', 22, 0x60a5fa, 5, 28, 75, 'super'),
     },
   },
   tmnt3_leo: {
@@ -656,7 +656,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('双刀旋风斩', 13, 0x60a5fa, 240, 0.28, 'special_1'),
       special_2: mkAnti('飞天剑舞', 14, 0x93c5fd, -230, 105, 'special_2'),
-      super: mkWave('苍冰裂空', 22, 0xbae6fd, 5, 28, 75, 'special_1'),
+      super: mkWave('苍冰裂空', 22, 0xbae6fd, 5, 28, 75, 'super'),
     },
   },
   tmnt3_mikey: {
@@ -665,7 +665,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('双节棍飞踢', 13, 0xfbbf24, 248, 0.29, 'special_1'),
       special_2: mkAnti('旋空飞蹬', 13, 0xfde68a, -235, 110, 'special_2'),
-      super: mkWave('烈焰爆冲', 22, 0xfdba74, 5, 28, 75, 'special_1'),
+      super: mkWave('烈焰爆冲', 22, 0xfdba74, 5, 28, 75, 'super'),
     },
   },
   tmnt3_raph: {
@@ -674,7 +674,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('铁叉螺旋钻', 14, 0xfb7185, 255, 0.29, 'special_1'),
       special_2: mkGrab('擒拿背摔', 15, 0xfda4af, 36, 'special_2'),
-      super: mkDash('绯红旋钻', 23, 0xfecdd3, 305, 0.38, 'special_1'),
+      super: mkDash('绯红旋钻', 23, 0xfecdd3, 305, 0.38, 'super'),
     },
   },
   tmnt3_rahzar: {
@@ -683,7 +683,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('寒霜月牙波', 13, 0xe2e8f0, 238, 'special_1'),
       special_2: mkDash('巨狼猛扑', 15, 0xfb923c, 240, 0.30, 'special_2'),
-      super: mkWave('狂兽咆哮波', 23, 0xfdba74, 5, 28, 75, 'special_1'),
+      super: mkWave('狂兽咆哮波', 23, 0xfdba74, 5, 28, 75, 'super'),
     },
   },
   tmnt3_slash: {
@@ -692,7 +692,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkDash('尖刺陀螺撞', 14, 0x22d3ee, 250, 0.34, 'special_1'),
       special_2: mkAnti('狂刃斜斩', 13, 0xfb923c, -210, 100, 'special_2'),
-      super: mkDash('暴走刺球风暴', 23, 0x67e8f9, 305, 0.42, 'special_1'),
+      super: mkDash('暴走刺球风暴', 23, 0x67e8f9, 305, 0.42, 'super'),
     },
   },
   tmnt3_super_shredder: {
@@ -701,7 +701,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkWave('灭世雷霆柱', 16, 0xfde047, 4, 30, 80, 'special_1'),
       special_2: mkProj('暗炎火球', 14, 0xff5a1f, 245, 'special_2'),
-      super: mkWave('超神天罚闪电', 26, 0x67e8f9, 6, 26, 60, 'special_1'),
+      super: mkWave('超神天罚闪电', 26, 0x67e8f9, 6, 26, 60, 'super'),
     },
   },
 };
@@ -753,7 +753,7 @@ export function buildRosterFromManifest(manifest: ManifestData): FighterConfig[]
       skills: {
         special_1: mkProj('能量波', 12, 0x38bdf8, 230, 'special_1'),
         special_2: mkDash('疾风突进', 13, 0xfbbf24, 240, 0.28, 'special_2'),
-        super: mkWave('超能震荡', 22, 0x67e8f9, 5, 26, 75, 'special_1'),
+        super: mkWave('超能震荡', 22, 0x67e8f9, 5, 26, 75, 'super'),
       },
     };
 

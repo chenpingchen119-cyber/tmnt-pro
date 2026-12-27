@@ -148,12 +148,11 @@ export class FightScene extends Phaser.Scene {
   private phase: 'INTRO' | 'FIGHT' | 'KO' | 'MATCH_END' = 'INTRO';
   private phaseTimer = 0;
 
-  private p1HpBar!: Phaser.GameObjects.Rectangle;
-  private p1TrailBar!: Phaser.GameObjects.Rectangle;
-  private p2HpBar!: Phaser.GameObjects.Rectangle;
-  private p2TrailBar!: Phaser.GameObjects.Rectangle;
-  private p1MeterBar!: Phaser.GameObjects.Rectangle;
-  private p2MeterBar!: Phaser.GameObjects.Rectangle;
+  private hudGfx!: Phaser.GameObjects.Graphics;
+  private p1GuardBar!: Phaser.GameObjects.Rectangle;
+  private p2GuardBar!: Phaser.GameObjects.Rectangle;
+  private p1MaxTxt!: Phaser.GameObjects.Text;
+  private p2MaxTxt!: Phaser.GameObjects.Text;
   private p1Pips: Phaser.GameObjects.Arc[] = [];
   private p2Pips: Phaser.GameObjects.Arc[] = [];
   private timerTxt!: Phaser.GameObjects.Text;
@@ -309,41 +308,70 @@ export class FightScene extends Phaser.Scene {
   }
 
   private buildHud(): void {
-    const barW = 158;
-    // P1 血条（从右向左掉血）
-    this.add.rectangle(20 + barW / 2, 17, barW + 2, 11, 0x000000).setStrokeStyle(1, 0xe2e8f0).setDepth(30);
-    this.p1TrailBar = this.add.rectangle(20 + barW, 17, barW, 7, 0xfacc15).setOrigin(1, 0.5).setDepth(31);
-    this.p1HpBar = this.add.rectangle(20 + barW, 17, barW, 7, 0x22c55e).setOrigin(1, 0.5).setDepth(32);
+    // 顶部暗渐变街机HUD底带，提升血条科技感与对比度
+    const topShade = this.add.graphics().setDepth(28);
+    topShade.fillGradientStyle(0x020617, 0x020617, 0x020617, 0x020617, 0.72, 0.72, 0.0, 0.0);
+    topShade.fillRect(0, 0, STAGE_W, 44);
 
-    // P2 血条（从左向右掉血）
-    this.add.rectangle(406 - barW / 2, 17, barW + 2, 11, 0x000000).setStrokeStyle(1, 0xe2e8f0).setDepth(30);
-    this.p2TrailBar = this.add.rectangle(406 - barW, 17, barW, 7, 0xfacc15).setOrigin(0, 0.5).setDepth(31);
-    this.p2HpBar = this.add.rectangle(406 - barW, 17, barW, 7, 0xef4444).setOrigin(0, 0.5).setDepth(32);
+    // 两侧角色小头像框（P1 霓虹青 / P2 烈焰红）
+    const addMiniAvatar = (x: number, cfg: FighterConfig, border: number, flip: boolean) => {
+      this.add.rectangle(x, 18, 26, 26, 0x060d24, 0.96).setStrokeStyle(1.5, border).setDepth(31);
+      const pKey = `portrait_${cfg.key}`;
+      if (cfg.manifest.hasPortrait && this.textures.exists(pKey)) {
+        const av = this.add.image(x, 18, pKey).setDepth(32).setFlipX(flip);
+        const sc = Math.min(23 / av.width, 23 / av.height);
+        av.setScale(sc);
+      } else {
+        const sp = this.add.sprite(x, 28, cfg.key, '0').setOrigin(0.5, 1).setDepth(32).setFlipX(flip);
+        sp.setScale(Math.min(0.45, 22 / Math.max(24, cfg.manifest.avgBodyH || 50)));
+      }
+    };
+    addMiniAvatar(17, this.p1.cfg, 0x38bdf8, false);
+    addMiniAvatar(409, this.p2.cfg, 0xf87171, true);
 
-    // 能量条（固定基础宽度 122，用 scaleX 缩放避免右对齐溢出边框）
-    this.add.rectangle(20 + 62, 28, 124, 5, 0x111827).setStrokeStyle(1, 0x475569).setDepth(30);
-    this.p1MeterBar = this.add.rectangle(21, 28, 122, 3, 0x38bdf8).setOrigin(0, 0.5).setScale(0, 1).setDepth(31);
+    // 斜切平行四边形炫酷动态血条与能量槽绘制层
+    this.hudGfx = this.add.graphics().setDepth(31);
 
-    this.add.rectangle(406 - 62, 28, 124, 5, 0x111827).setStrokeStyle(1, 0x475569).setDepth(30);
-    this.p2MeterBar = this.add.rectangle(405, 28, 122, 3, 0xf472b6).setOrigin(1, 0.5).setScale(0, 1).setDepth(31);
+    // 破防微槽（紧贴血条下方）
+    this.p1GuardBar = this.add.rectangle(34, 24, 110, 2, 0x38bdf8).setOrigin(0, 0.5).setScale(0, 1).setDepth(32);
+    this.p2GuardBar = this.add.rectangle(392, 24, 110, 2, 0xf97316).setOrigin(1, 0.5).setScale(0, 1).setDepth(32);
 
-    // 名字（使用 2x 超清字体渲染）
-    addCrispText(this, 20, 1, this.p1.cfg.displayName, 8, { color: '#fff', stroke: '#000', strokeThickness: 1.5 }).setDepth(33);
-    addCrispText(this, 406, 1, this.p2.cfg.displayName, 8, { color: '#fff', stroke: '#000', strokeThickness: 1.5 }).setOrigin(1, 0).setDepth(33);
+    // 角色名称 & MAX 超杀就绪闪烁标签
+    addCrispText(this, 34, 1, this.p1.cfg.displayName, 8, { color: '#f8fafc', stroke: '#020617', strokeThickness: 2 }).setDepth(34);
+    addCrispText(this, 392, 1, this.p2.cfg.displayName, 8, { color: '#f8fafc', stroke: '#020617', strokeThickness: 2 }).setOrigin(1, 0).setDepth(34);
 
-    // 局数点
+    this.p1MaxTxt = addCrispText(this, 34, 30, '★ MAX 超必杀!', 6.5, { color: '#fde047', stroke: '#000', strokeThickness: 1.5 }).setDepth(34).setVisible(false);
+    this.p2MaxTxt = addCrispText(this, 392, 30, '★ MAX 超必杀!', 6.5, { color: '#fde047', stroke: '#000', strokeThickness: 1.5 }).setOrigin(1, 0).setDepth(34).setVisible(false);
+
+    // 局数胜利菱形灯（P1 & P2）
     this.p1Pips = [
-      this.add.circle(162, 28, 3, 0x1e293b).setStrokeStyle(1, 0xffffff).setDepth(32),
-      this.add.circle(172, 28, 3, 0x1e293b).setStrokeStyle(1, 0xffffff).setDepth(32),
+      this.add.circle(172, 29, 3.2, 0x1e293b).setStrokeStyle(1, 0x7dd3fc).setDepth(33),
+      this.add.circle(182, 29, 3.2, 0x1e293b).setStrokeStyle(1, 0x7dd3fc).setDepth(33),
     ];
     this.p2Pips = [
-      this.add.circle(264, 28, 3, 0x1e293b).setStrokeStyle(1, 0xffffff).setDepth(32),
-      this.add.circle(254, 28, 3, 0x1e293b).setStrokeStyle(1, 0xffffff).setDepth(32),
+      this.add.circle(254, 29, 3.2, 0x1e293b).setStrokeStyle(1, 0xfca5a5).setDepth(33),
+      this.add.circle(244, 29, 3.2, 0x1e293b).setStrokeStyle(1, 0xfca5a5).setDepth(33),
     ];
 
-    // 计时器
-    this.add.rectangle(213, 18, 32, 22, 0x090d1a, 0.92).setStrokeStyle(1, 0xfacc15).setDepth(30);
-    this.timerTxt = addCrispText(this, 213, 18, '99', 13, { fontStyle: 'bold', color: '#fef08a', stroke: '#000', strokeThickness: 1.5 }).setOrigin(0.5).setDepth(33);
+    // 中央八角金属计时器铭牌
+    const tm = this.add.graphics().setDepth(30);
+    const tracePoly = (gfx: Phaser.GameObjects.Graphics, pts: Array<[number, number]>) => {
+      gfx.beginPath();
+      gfx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) gfx.lineTo(pts[i][0], pts[i][1]);
+      gfx.closePath();
+    };
+    const octPts: Array<[number, number]> = [
+      [199, 6], [227, 6], [233, 12], [233, 24],
+      [227, 30], [199, 30], [193, 24], [193, 12],
+    ];
+    tm.fillStyle(0x090d1a, 0.96);
+    tracePoly(tm, octPts);
+    tm.fillPath();
+    tm.lineStyle(1.8, 0xfacc15, 0.95);
+    tracePoly(tm, octPts);
+    tm.strokePath();
+    this.timerTxt = addCrispText(this, 213, 18, '99', 13, { fontStyle: 'bold', color: '#fef08a', stroke: '#000', strokeThickness: 1.5 }).setOrigin(0.5).setDepth(34);
 
     // 提示横幅 & 连击
     this.bannerTxt = addCrispText(this, 213, 98, '', 20, {
@@ -354,8 +382,8 @@ export class FightScene extends Phaser.Scene {
       strokeThickness: 3,
     }).setOrigin(0.5).setDepth(45);
 
-    this.combo1Txt = addCrispText(this, 28, 52, '', 11, { fontStyle: 'bold', color: '#fde047', stroke: '#000', strokeThickness: 2 }).setDepth(35);
-    this.combo2Txt = addCrispText(this, 398, 52, '', 11, { fontStyle: 'bold', color: '#fde047', stroke: '#000', strokeThickness: 2 }).setOrigin(1, 0).setDepth(35);
+    this.combo1Txt = addCrispText(this, 28, 56, '', 11, { fontStyle: 'bold', color: '#fde047', stroke: '#000', strokeThickness: 2 }).setDepth(35);
+    this.combo2Txt = addCrispText(this, 398, 56, '', 11, { fontStyle: 'bold', color: '#fde047', stroke: '#000', strokeThickness: 2 }).setOrigin(1, 0).setDepth(35);
 
     // 左上角返回选人按钮（避开左下角摇杆/十字键）
     this.backBtn = addCrispText(this, 8, 36, '← 选人', 7.5, {
@@ -628,16 +656,61 @@ export class FightScene extends Phaser.Scene {
   }
 
   private triggerSuperFlash(f: FighterRuntime, title: string): void {
-    const dim = this.add.rectangle(STAGE_W / 2, STAGE_H / 2, STAGE_W, STAGE_H, 0x020617, 0.68).setDepth(10);
+    // 1. 全屏瞬暗 + 同心能量环
+    const dim = this.add.rectangle(STAGE_W / 2, STAGE_H / 2, STAGE_W, STAGE_H, 0x020617, 0.72).setDepth(10);
     const ring = this.add.graphics({ x: f.x, y: f.y - 32 }).setDepth(11);
     ring.lineStyle(4, 0xfde047, 1);
     ring.strokeCircle(0, 0, 14);
     ring.lineStyle(2, 0x38bdf8, 0.9);
     ring.strokeCircle(0, 0, 26);
-    this.hitstopTimer = Math.max(this.hitstopTimer, 0.16);
-    this.tweens.add({ targets: ring, scale: 3.4, alpha: 0, duration: 280, onComplete: () => ring.destroy() });
-    this.tweens.add({ targets: dim, alpha: 0, duration: 300, onComplete: () => dim.destroy() });
-    this.showFloatingText(f.x, f.y - 72, `★ ${title}! ★`, '#fde047');
+
+    // 2. 斜切超杀立绘 Cut-In 横幅（街霸6 / CvS2 经典必杀特写！）
+    const dir = f.id === 1 ? 1 : -1;
+    const bandY = 108;
+    const band = this.add.rectangle(STAGE_W / 2, bandY, STAGE_W + 40, 48, f.id === 1 ? 0x0c4a6e : 0x7f1d1d, 0.88)
+      .setStrokeStyle(2, 0xfde047)
+      .setDepth(41);
+    const speedGfx = this.add.graphics().setDepth(42);
+    speedGfx.lineStyle(1.5, 0xffffff, 0.65);
+    for (let i = 0; i < 8; i++) {
+      const ly = bandY - 20 + i * 5.8;
+      speedGfx.lineBetween(0, ly, STAGE_W, ly);
+    }
+    const pKey = `portrait_${f.cfg.key}`;
+    let cutImg: Phaser.GameObjects.Image | null = null;
+    if (f.cfg.manifest.hasPortrait && this.textures.exists(pKey)) {
+      cutImg = this.add.image(dir === 1 ? -40 : STAGE_W + 40, bandY, pKey).setDepth(43).setFlipX(dir === -1);
+      cutImg.setScale(Math.min(62 / cutImg.height, 84 / cutImg.width));
+      this.tweens.add({
+        targets: cutImg,
+        x: dir === 1 ? 105 : STAGE_W - 105,
+        duration: 130,
+        ease: 'Back.easeOut',
+      });
+    }
+    const superTitle = addCrispText(this, STAGE_W / 2 + dir * 24, bandY, `★ ${title}! ★`, 16, {
+      fontFamily: UI_FONT,
+      fontStyle: 'bold',
+      color: '#fde047',
+      stroke: '#020617',
+      strokeThickness: 3,
+    }).setOrigin(0.5).setDepth(44);
+
+    this.hitstopTimer = Math.max(this.hitstopTimer, 0.18);
+    this.tweens.add({ targets: ring, scale: 3.6, alpha: 0, duration: 300, onComplete: () => ring.destroy() });
+    this.tweens.add({ targets: dim, alpha: 0, duration: 340, onComplete: () => dim.destroy() });
+    this.tweens.add({
+      targets: [band, speedGfx, superTitle, ...(cutImg ? [cutImg] : [])],
+      alpha: 0,
+      duration: 240,
+      delay: 260,
+      onComplete: () => {
+        band.destroy();
+        speedGfx.destroy();
+        superTitle.destroy();
+        cutImg?.destroy();
+      },
+    });
   }
 
   private startSkill(f: FighterRuntime, slot: 'special_1' | 'special_2' | 'super'): void {
@@ -1663,21 +1736,101 @@ export class FightScene extends Phaser.Scene {
       f.trailHp = Phaser.Math.Linear(f.trailHp, f.hp, Math.min(1, dt * 6));
     }
 
+    // === 斜切霓虹街机血条与能量槽实时绘制 ===
     const p1HpRatio = Math.max(0, this.p1.hp / this.p1.maxHp);
     const p1TrailRatio = Math.max(p1HpRatio, this.p1.trailHp / this.p1.maxHp);
     const p2HpRatio = Math.max(0, this.p2.hp / this.p2.maxHp);
     const p2TrailRatio = Math.max(p2HpRatio, this.p2.trailHp / this.p2.maxHp);
-    this.p1HpBar.setScale(p1HpRatio, 1);
-    this.p1TrailBar.setScale(p1TrailRatio, 1);
-    this.p2HpBar.setScale(p2HpRatio, 1);
-    this.p2TrailBar.setScale(p2TrailRatio, 1);
+    const p1M = Math.max(0, Math.min(1, this.p1.meter / 100));
+    const p2M = Math.max(0, Math.min(1, this.p2.meter / 100));
+    const pulseOn = Math.sin(this.time.now * 0.015) > 0;
 
-    this.p1MeterBar.setScale(Math.max(0, Math.min(1, this.p1.meter / 100)), 1);
-    this.p2MeterBar.setScale(Math.max(0, Math.min(1, this.p2.meter / 100)), 1);
-    this.p1MeterBar.setFillStyle(this.p1.meter >= 100 ? 0xfacc15 : 0x38bdf8);
-    this.p2MeterBar.setFillStyle(this.p2.meter >= 100 ? 0xfacc15 : 0xf472b6);
+    const g = this.hudGfx;
+    g.clear();
 
-    this.timerTxt.setText(String(Math.max(0, Math.ceil(this.roundTimer))).padStart(2, '0'));
+    const traceQuad = (x1: number, y1: number, x2: number, y2: number, x3: number, y3: number, x4: number, y4: number) => {
+      g.beginPath();
+      g.moveTo(x1, y1);
+      g.lineTo(x2, y2);
+      g.lineTo(x3, y3);
+      g.lineTo(x4, y4);
+      g.closePath();
+    };
+
+    const drawSkewBar = (
+      xLeft: number,
+      xRight: number,
+      yTop: number,
+      h: number,
+      skew: number,
+      ratio: number,
+      fill: number,
+      alpha = 1
+    ) => {
+      if (ratio <= 0.002) return;
+      const w = (xRight - xLeft) * ratio;
+      const isRightAnchor = skew > 0;
+      const a = isRightAnchor ? xRight - w : xLeft;
+      const b = isRightAnchor ? xRight : xLeft + w;
+      g.fillStyle(fill, alpha);
+      traceQuad(a + skew, yTop, b + skew, yTop, b, yTop + h, a, yTop + h);
+      g.fillPath();
+    };
+
+    // P1 血条背景 + 延迟黄/红残血 + 主血条 + 高光玻璃边 + 刻度
+    g.fillStyle(0x090d1a, 0.92);
+    traceQuad(38, 12, 192, 12, 186, 21, 32, 21);
+    g.fillPath();
+    drawSkewBar(33, 186, 13, 7, 5, p1TrailRatio, 0xf59e0b, 0.95);
+    const p1Col = p1HpRatio < 0.25 ? (pulseOn ? 0xef4444 : 0xfbbf24) : 0x22c55e;
+    drawSkewBar(33, 186, 13, 7, 5, p1HpRatio, p1Col, 1);
+    drawSkewBar(33, 186, 13, 2, 5, p1HpRatio, 0xffffff, 0.35);
+    g.lineStyle(1.4, 0x38bdf8, 0.95);
+    traceQuad(38, 12, 192, 12, 186, 21, 32, 21);
+    g.strokePath();
+    g.lineStyle(0.7, 0x020617, 0.45);
+    for (let i = 1; i < 8; i++) {
+      const tx = 33 + (153 * i) / 8;
+      g.lineBetween(tx + 5, 13, tx, 20);
+    }
+
+    // P2 血条（镜像斜切）
+    g.fillStyle(0x090d1a, 0.92);
+    traceQuad(234, 12, 388, 12, 394, 21, 240, 21);
+    g.fillPath();
+    drawSkewBar(240, 393, 13, 7, -5, p2TrailRatio, 0xf59e0b, 0.95);
+    const p2Col = p2HpRatio < 0.25 ? (pulseOn ? 0xef4444 : 0xfbbf24) : 0xf43f5e;
+    drawSkewBar(240, 393, 13, 7, -5, p2HpRatio, p2Col, 1);
+    drawSkewBar(240, 393, 13, 2, -5, p2HpRatio, 0xffffff, 0.35);
+    g.lineStyle(1.4, 0xf87171, 0.95);
+    traceQuad(234, 12, 388, 12, 394, 21, 240, 21);
+    g.strokePath();
+    g.lineStyle(0.7, 0x020617, 0.45);
+    for (let i = 1; i < 8; i++) {
+      const tx = 240 + (153 * i) / 8;
+      g.lineBetween(tx - 5, 13, tx, 20);
+    }
+
+    // P1 / P2 超杀能量槽（满气金色闪烁！）
+    g.fillStyle(0x090d1a, 0.92);
+    g.fillRect(34, 27, 130, 5);
+    g.fillRect(262, 27, 130, 5);
+    g.fillStyle(p1M >= 1 ? (pulseOn ? 0xfde047 : 0xf59e0b) : 0x38bdf8, 1);
+    g.fillRect(35, 28, Math.round(128 * p1M), 3);
+    g.fillStyle(p2M >= 1 ? (pulseOn ? 0xfde047 : 0xf59e0b) : 0xe879f9, 1);
+    g.fillRect(391 - Math.round(128 * p2M), 28, Math.round(128 * p2M), 3);
+    g.lineStyle(1, p1M >= 1 ? 0xfde047 : 0x475569, 0.9);
+    g.strokeRect(34, 27, 130, 5);
+    g.lineStyle(1, p2M >= 1 ? 0xfde047 : 0x475569, 0.9);
+    g.strokeRect(262, 27, 130, 5);
+
+    this.p1MaxTxt.setVisible(p1M >= 1 && pulseOn);
+    this.p2MaxTxt.setVisible(p2M >= 1 && pulseOn);
+    this.p1GuardBar.setScale(Math.max(0, Math.min(1, this.p1.guardMeter / 100)), 1);
+    this.p2GuardBar.setScale(Math.max(0, Math.min(1, this.p2.guardMeter / 100)), 1);
+
+    const tSec = Math.max(0, Math.ceil(this.roundTimer));
+    this.timerTxt.setText(String(tSec).padStart(2, '0')).setColor(tSec <= 15 && pulseOn ? '#ff5a5f' : '#fef08a');
     this.combo1Txt.setText(this.p1.combo >= 2 ? `${this.p1.combo} 连击!` : '');
     this.combo2Txt.setText(this.p2.combo >= 2 ? `${this.p2.combo} 连击!` : '');
   }

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { musicEngine } from '../audio/MusicEngine';
 import { sfx } from '../audio/Sfx';
+import { voiceManager } from '../audio/VoiceManager';
 import { pollHardwareGamepad } from '../input/CommandBuffer';
 import { ARCADE_FONT, UI_FONT } from '../ui/CrispText';
 import { touchControls } from '../ui/TouchControls';
@@ -287,14 +288,23 @@ export class SelectScene extends Phaser.Scene {
     this.p1PanelFrame.on('pointerdown', () => { sfx.unlock(); this.pickingP2 = false; sfx.cursor(); this.refreshUI(); });
     this.p2PanelFrame.on('pointerdown', () => { sfx.unlock(); this.pickingP2 = true; sfx.cursor(); this.refreshUI(); });
 
-    this.add.rectangle(p1X, 152, 124, 124, 0x16a3d6, 0.32).setStrokeStyle(1.5, 0x7dd3fc, 0.7);
-    this.add.rectangle(p2X, 152, 124, 124, 0x16a3d6, 0.32).setStrokeStyle(1.5, 0xfca5a5, 0.7);
+    this.add.rectangle(p1X, 152, 126, 126, 0x061b3a, 0.85).setStrokeStyle(2, 0x38bdf8, 0.95);
+    this.add.rectangle(p2X, 152, 126, 126, 0x2d0b1e, 0.85).setStrokeStyle(2, 0xf87171, 0.95);
 
-    this.p1PortraitImg = this.add.image(p1X, 212, '__DEFAULT').setOrigin(0.5, 1).setVisible(false);
-    this.p2PortraitImg = this.add.image(p2X, 212, '__DEFAULT').setOrigin(0.5, 1).setFlipX(true).setVisible(false);
+    // 动态光环衬底 + 半透明立绘背景 + 实景动态待机/出招人物剪影！
+    const p1Aura = this.add.circle(p1X, 154, 48, 0x38bdf8, 0.16);
+    const p2Aura = this.add.circle(p2X, 154, 48, 0xf87171, 0.16);
+    this.tweens.add({ targets: [p1Aura, p2Aura], scale: 1.18, alpha: 0.08, duration: 900, yoyo: true, repeat: -1 });
 
-    this.p1AnimSprite = this.add.sprite(p1X, 210, this.roster[this.p1Idx].key, '0').setOrigin(0.5, 1);
-    this.p2AnimSprite = this.add.sprite(p2X, 210, this.roster[this.p2Idx].key, '0').setOrigin(0.5, 1).setFlipX(true);
+    this.p1PortraitImg = this.add.image(p1X, 212, '__DEFAULT').setOrigin(0.5, 1).setAlpha(0.42).setVisible(false);
+    this.p2PortraitImg = this.add.image(p2X, 212, '__DEFAULT').setOrigin(0.5, 1).setAlpha(0.42).setFlipX(true).setVisible(false);
+
+    // 脚下霓虹投影台
+    this.add.ellipse(p1X, 206, 86, 14, 0x38bdf8, 0.35);
+    this.add.ellipse(p2X, 206, 86, 14, 0xf87171, 0.35);
+
+    this.p1AnimSprite = this.add.sprite(p1X, 208, this.roster[this.p1Idx].key, '0').setOrigin(0.5, 1).setDepth(6);
+    this.p2AnimSprite = this.add.sprite(p2X, 208, this.roster[this.p2Idx].key, '0').setOrigin(0.5, 1).setFlipX(true).setDepth(6);
 
     this.p1ActiveBadge = this.add.text(p1X, 94, '▼ 选择中', {
       fontFamily: UI_FONT, fontSize: '10px', fontStyle: 'bold', color: '#0f172a', backgroundColor: '#fde047', padding: { x: 6, y: 2 },
@@ -544,6 +554,7 @@ export class SelectScene extends Phaser.Scene {
       this.rebuildGrid();
     }
     sfx.cursor();
+    voiceManager.play(this.roster[nextRosterIdx].key, 'punch', 0.50);
     this.refreshUI();
   }
 
@@ -561,22 +572,37 @@ export class SelectScene extends Phaser.Scene {
     this.scene.start('FightScene', data);
   }
 
-  private updateSidePreview(cfg: FighterConfig, portrait: Phaser.GameObjects.Image, sprite: Phaser.GameObjects.Sprite, isP2: boolean): void {
+  private updateSidePreview(cfg: FighterConfig, portrait: Phaser.GameObjects.Image, sprite: Phaser.GameObjects.Sprite, isP2: boolean, burstPose = false): void {
     const pKey = `portrait_${cfg.key}`;
     if (cfg.manifest.hasPortrait && this.textures.exists(pKey)) {
-      portrait.setTexture(pKey).setVisible(true).setFlipX(isP2);
-      portrait.setScale(Math.min(120 / portrait.width, 118 / portrait.height));
-      sprite.setVisible(false);
+      portrait.setTexture(pKey).setVisible(true).setFlipX(isP2).setAlpha(0.36);
+      portrait.setScale(Math.min(122 / portrait.width, 120 / portrait.height));
     } else {
       portrait.setVisible(false);
-      sprite.setVisible(true).setFlipX(isP2);
-      const idleKey = resolveAnimKey(cfg, 'IDLE');
-      const idleFrame = this.anims.get(idleKey)?.frames?.[0]?.textureFrame;
-      if (this.textures.exists(cfg.key)) {
-        sprite.setTexture(cfg.key, idleFrame !== undefined ? String(idleFrame) : '0');
-        sprite.setScale(Math.min(2.1, Math.max(1.2, 102 / Math.max(24, cfg.manifest.avgBodyH || cfg.manifest.height))));
+    }
+
+    // 始终同时展示炫酷动态角色本体（选定/切换时播放招牌起手式！）
+    sprite.setVisible(true).setFlipX(isP2);
+    const idleKey = resolveAnimKey(cfg, 'IDLE');
+    const poseKey = resolveAnimKey(cfg, burstPose ? 'SPECIAL_1' : 'IDLE');
+    const playKey = this.anims.exists(poseKey) ? poseKey : idleKey;
+    const firstFrame = this.anims.get(playKey)?.frames?.[0]?.textureFrame;
+    if (this.textures.exists(cfg.key)) {
+      sprite.setTexture(cfg.key, firstFrame !== undefined ? String(firstFrame) : '0');
+      const sc = Math.min(1.65, Math.max(0.68, 92 / Math.max(36, cfg.manifest.avgBodyH || cfg.manifest.height)));
+      sprite.setScale(sc);
+      if (burstPose) {
+        sprite.setY(202);
+        this.tweens.add({ targets: sprite, y: 208, duration: 180, ease: 'Back.easeOut' });
       }
-      sprite.play(idleKey, true);
+    }
+    sprite.play(playKey, true);
+    if (burstPose && playKey !== idleKey) {
+      sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+        if (sprite.active && this.scene.isActive('SelectScene')) {
+          sprite.play(idleKey, true);
+        }
+      });
     }
   }
 
@@ -596,15 +622,15 @@ export class SelectScene extends Phaser.Scene {
     this.p1ActiveBadge.setVisible(!this.pickingP2);
     this.p2ActiveBadge.setVisible(this.pickingP2);
 
-    this.updateSidePreview(p1, this.p1PortraitImg, this.p1AnimSprite, false);
-    this.updateSidePreview(p2, this.p2PortraitImg, this.p2AnimSprite, true);
+    this.updateSidePreview(p1, this.p1PortraitImg, this.p1AnimSprite, false, !this.pickingP2);
+    this.updateSidePreview(p2, this.p2PortraitImg, this.p2AnimSprite, true, this.pickingP2);
 
     this.p1NameTxt.setText(p1.displayName);
     this.p2NameTxt.setText(p2.displayName);
     this.p1TagTxt.setText(`[${p1.gameTag}${p1.manifest.hasFrameData ? '·真帧' : ''}] HP ${p1.hp}`);
     this.p2TagTxt.setText(`[${p2.gameTag}${p2.manifest.hasFrameData ? '·真帧' : ''}] HP ${p2.hp}`);
-    this.p1SkillTxt.setText(`必杀：${p1.skills.special_1.name}\n特技：${p1.skills.special_2.name}`);
-    this.p2SkillTxt.setText(`必杀：${p2.skills.special_1.name}\n特技：${p2.skills.special_2.name}`);
+    this.p1SkillTxt.setText(`技1:${p1.skills.special_1.name} · 技2:${p1.skills.special_2.name}\n★超杀:${p1.skills.super.name}`).setFontSize('9px').setColor('#fde68a');
+    this.p2SkillTxt.setText(`技1:${p2.skills.special_1.name} · 技2:${p2.skills.special_2.name}\n★超杀:${p2.skills.super.name}`).setFontSize('9px').setColor('#fde68a');
 
     const st = this.stages[this.stageIdx];
     this.stageTxt.setText(`◀ ${st?.displayName ?? '默认道场'} ▶`);
