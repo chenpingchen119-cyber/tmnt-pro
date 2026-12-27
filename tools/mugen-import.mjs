@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 /**
- * M.U.G.E.N 角色包 -> Phaser (tmnt-pro) 全自动转换器（零外部依赖，纯 Node.js）
+ * M.U.G.E.N 角色包 -> Phaser (tmnt-pro) 全自动转换器 v3（零外部依赖，纯 Node.js）
  *
- * 完整特性：
- *   - SFF v1 (ElecbyteSpr v1.01) 二进制解码（PCX RLE、共享调色板、链接帧）
- *   - 自动读取 .def 的 Pal.Defaults 首选 .act 调色板（自动反序匹配 M.U.G.E.N 约定）
- *   - 自动提取官方 (9000, 1) 大立绘（回退 9000,0）到 public/assets/portraits/<key>.png
- *   - .air 动作解析：精确 1/60s tick 时长、axisX/axisY 轴心、dx/dy 位移、H/V 翻转、Clsn1/Clsn2 判定框
- *   - 自动更新 public/assets/game_sprites/manifest.json（含 hasFrameData / hasPortrait）
+ * v3 重大升级：
+ *   - 完整保留角色动作帧（super 上限 40 帧，special 上限 28 帧，不再腰斩大招！）
+ *   - 自动解析 .cns / .st 中的 Projectile / Helper / Explod，精确提取角色专属真实技能与大招特效动画：
+ *       * 导出 public/assets/game_sprites/<key>_fx.png + <key>_fx.json（含 fxAnims 元数据）
+ *       * 保留 FX 帧自身原始调色板，不套用角色身体 .act 色板
+ *       * 自动识别黑底发光特效（additive: true），配合 Phaser ADD 混合模式彻底消除黑框、还原 M.U.G.E.N 真实图层！
+ *   - 自动读取 .def 的 Pal.Defaults 首选 .act 调色板（反序匹配 M.U.G.E.N 约定）
+ *   - 自动提取官方 (9000,1) 大立绘（回退 9000,0）
+ *   - 自动统计角色 Clsn1 攻击朝向 & 修正异常
  */
 
 import fs from 'node:fs';
@@ -39,7 +42,7 @@ const DEFAULT_ACTION_MAP = {
   throw: [800, 810, 820],
   special_1: [1000, 1010, 1020, 1050],
   special_2: [1100, 1050, 1200, 1020, 1000],
-  super: [3000, 3010, 3100, 1000],
+  super: [3000, 3050, 3100, 3010, 3200, 3300, 1000],
   hit: [5000, 5010, 5020],
   dizzy: [5300, 5000],
   down: [5050, 5070, 5100, 5110],
@@ -48,49 +51,116 @@ const DEFAULT_ACTION_MAP = {
   lose: [5150, 5110],
 };
 
-// 激龟快打 7 人专属精准 Action ID 映射（源自原版 M.U.G.E.N .cmd/.cns 真实状态）
+// 激龟快打 7 人 + 关键角色专属精准 Action ID 映射（源自原版 M.U.G.E.N .cmd/.cns 真实状态）
 const CHAR_ACTION_OVERRIDES = {
   leo: {
-    special_1: [1000],       // 苍蓝气功弹
-    special_2: [1100],       // 旋风回旋踢
-    super: [1200, 1100],     // 疾风龙卷斩
-    throw: [810, 800],       // 过肩摔
+    special_1: [1000],
+    special_2: [1100],
+    super: [1200, 1100],
+    throw: [810, 800],
   },
   raph: {
-    special_1: [1100, 1000], // 烈焰叉突刺
-    special_2: [840, 802],   // 锁喉狂咬（真实吸血动作！）
-    super: [2000, 2100],     // 猩红超级连环刺
-    throw: [840, 802],       // 吸血咬人投
+    special_1: [1100, 1000],
+    special_2: [840, 802],
+    super: [2000, 2100],
+    throw: [840, 802],
   },
   don: {
-    special_1: [1000, 1100], // 紫光滑铲突
-    special_2: [1100, 1200], // 腾空震棍击
-    super: [1300, 1200],     // 震荡地波
-    throw: [810, 800],       // 长棍撑摔
+    special_1: [1000, 1100],
+    special_2: [1100, 1200],
+    super: [1300, 1200],
+    throw: [810, 800],
   },
   mikey: {
-    special_1: [1200, 1210], // 火焰水平飞冲
-    special_2: [1210, 1000], // 橙光月牙波
-    super: [2000, 2100],     // 彗星超冲撞
-    throw: [830, 801],       // 过肩抱摔
+    special_1: [1200, 1210],
+    special_2: [1210, 1000],
+    super: [2000, 2100],
+    throw: [830, 801],
   },
   casey: {
-    special_1: [1000],       // 高能曲棍球
-    special_2: [1050],       // 翻身棒击 / 螺旋棍
-    super: [2000, 2100],     // 全垒打超级冲击
-    throw: [810, 800],       // 背摔
+    special_1: [1000],
+    special_2: [1050],
+    super: [2000, 2100],
+    throw: [810, 800],
   },
   shredder: {
-    special_1: [1000],       // 极寒地冰
-    special_2: [1050],       // 闪电掌突
-    super: [2000, 2050, 2100], // 超级地冰风暴 (Super Geyser)
-    throw: [810, 800],       // 铁爪摔投
+    special_1: [1000],
+    special_2: [1050],
+    super: [2000, 2050, 2100],
+    throw: [810, 800],
   },
   hothead: {
-    special_1: [1111, 1300], // 熔岩龙息波
-    special_2: [1500, 1300], // 地狱火柱
-    super: [1600, 1500],     // 天火燎原
-    throw: [810, 800],       // 巨龙抱摔
+    special_1: [1111, 1300],
+    special_2: [1500, 1300],
+    super: [1600, 1500],
+    throw: [810, 800],
+  },
+  sf6_akuma: {
+    special_1: [1000],
+    special_2: [1100, 1050],
+    super: [3000, 3050, 3100, 4000],
+  },
+};
+
+// 角色专属真实特效动画映射（优先于自动探测；其余角色由 CNS/AIR 自动识别！）
+const CHAR_FX_OVERRIDES = {
+  leo: {
+    special_1: { proj: 1001, velX: 250, offsetX: 26, offsetY: -26 },
+  },
+  raph: {
+    special_1: { proj: 1105, velX: 240, offsetX: 24, offsetY: -24 },
+    super: { proj: 2010, velX: 290, offsetX: 24, offsetY: -24 },
+  },
+  don: {
+    special_1: { proj: 1001, velX: 220, offsetX: 22, offsetY: -20 },
+    super: { proj: 1301, velX: 260, offsetX: 26, offsetY: -22 },
+  },
+  mikey: {
+    super: { proj: 2010, velX: 270, offsetX: 24, offsetY: -24 },
+  },
+  casey: {
+    special_1: { proj: 1010, velX: 280, offsetX: 24, offsetY: -18 },
+    special_2: { explods: [1055] },
+    super: { proj: 2110, velX: 320, offsetX: 24, offsetY: -18 },
+  },
+  shredder: {
+    special_1: { proj: 1010, velX: 250, offsetX: 26, offsetY: -18 },
+    special_2: { explods: [1052] },
+    super: { proj: 2011, velX: 220, offsetX: 28, offsetY: -6, explods: [2110, 2115] },
+  },
+  hothead: {
+    special_1: { proj: 1301, velX: 225, offsetX: 34, offsetY: -36 },
+    special_2: { explods: [1302] },
+    super: { proj: 1601, velX: 250, offsetX: 34, offsetY: -36 },
+  },
+  cvsryu: {
+    special_1: { proj: 7000, projHit: 7005, velX: 245, offsetX: 32, offsetY: -58 },
+    super: { proj: 7300, projHit: 7305, velX: 300, offsetX: 38, offsetY: -58, explods: [7450] },
+  },
+  cvsken: {
+    special_1: { proj: 7000, projHit: 7005, velX: 245, offsetX: 32, offsetY: -58 },
+    special_2: { explods: [7100, 7101] },
+    super: { proj: 7300, projHit: 7305, velX: 300, offsetX: 38, offsetY: -58, explods: [7100] },
+  },
+  sf6_ryu: {
+    special_1: { proj: 1005, velX: 245, offsetX: 32, offsetY: -62 },
+    super: { proj: 3005, projHit: 3006, velX: 340, offsetX: 40, offsetY: -62 },
+  },
+  sf6_ken: {
+    special_1: { proj: 1005, velX: 245, offsetX: 32, offsetY: -62 },
+    super: { proj: 3005, projHit: 3006, velX: 320, offsetX: 36, offsetY: -60 },
+  },
+  sf6_guile: {
+    special_1: { proj: 1005, projHit: 1007, velX: 250, offsetX: 34, offsetY: -60 },
+    super: { proj: 3005, projHit: 3006, velX: 270, offsetX: 38, offsetY: -60 },
+  },
+  sf6_chunli: {
+    special_1: { proj: 1005, projHit: 1007, velX: 240, offsetX: 30, offsetY: -56 },
+    super: { proj: 3005, projHit: 3006, velX: 290, offsetX: 34, offsetY: -56 },
+  },
+  sf6_akuma: {
+    special_1: { proj: 1005, velX: 255, offsetX: 32, offsetY: -60 },
+    super: { proj: 3005, velX: 320, offsetX: 36, offsetY: -60 },
   },
 };
 
@@ -131,7 +201,7 @@ function encodePNG(width, height, rgba) {
   return Buffer.concat([sig, pngChunk('IHDR', ihdr), pngChunk('IDAT', idat), pngChunk('IEND', Buffer.alloc(0))]);
 }
 
-// ==================== RGBA 等比缩放（用于把 3D 高清 SF6 大帧压至清晰轻巧尺寸） ====================
+// ==================== RGBA 等比缩放 ====================
 function resizeRGBA(srcRGBA, sw, sh, dw, dh) {
   if (dw === sw && dh === sh) return srcRGBA;
   const out = Buffer.alloc(dw * dh * 4);
@@ -169,7 +239,46 @@ function resizeRGBA(srcRGBA, sw, sh, dw, dh) {
   return out;
 }
 
-// ==================== 读取 M.U.G.E.N .act 调色板（反序 255 -> 0） ====================
+// 检测是否为黑底发光 FX 精灵（需要 Phaser BlendModes.ADD，绝不能出现黑框！）
+function detectBlackBgAdditive(rgba, w, h) {
+  if (w < 4 || h < 4) return false;
+  let opaqueCount = 0;
+  let nearBlackCount = 0;
+  let brightCount = 0;
+  let cornerBlack = 0;
+  const corners = [
+    [0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1],
+    [Math.floor(w / 2), 0], [Math.floor(w / 2), h - 1],
+  ];
+  for (const [cx, cy] of corners) {
+    const o = (cy * w + cx) * 4;
+    if (rgba[o + 3] > 200 && rgba[o] < 24 && rgba[o + 1] < 24 && rgba[o + 2] < 24) cornerBlack++;
+  }
+  for (let i = 0; i < w * h; i += 2) {
+    const o = i * 4;
+    if (rgba[o + 3] > 180) {
+      opaqueCount++;
+      const lum = rgba[o] + rgba[o + 1] + rgba[o + 2];
+      if (lum < 48) nearBlackCount++;
+      else if (lum > 420) brightCount++;
+    }
+  }
+  if (opaqueCount === 0) return false;
+  return (cornerBlack >= 3 && brightCount > 8) || (nearBlackCount / opaqueCount > 0.35 && brightCount > 12);
+}
+
+// 若某 FX 图被标记为黑底发光，把纯黑/极暗透明边软化为黑（ADD 下 0 = 完全透明）
+function softenForAdditive(rgba) {
+  const out = Buffer.from(rgba);
+  for (let i = 0; i < out.length; i += 4) {
+    if (out[i + 3] === 0) { out[i] = 0; out[i + 1] = 0; out[i + 2] = 0; continue; }
+    const m = Math.max(out[i], out[i + 1], out[i + 2]);
+    if (m < 14) { out[i] = 0; out[i + 1] = 0; out[i + 2] = 0; out[i + 3] = 0; }
+  }
+  return out;
+}
+
+// ==================== 读取 .act 调色板（反序 255 -> 0） ====================
 function loadActPalette(filePath) {
   if (!filePath || !fs.existsSync(filePath)) return null;
   const b = fs.readFileSync(filePath);
@@ -230,24 +339,31 @@ function decodePCX(buf, fallbackPalette = null, overridePalette = null) {
   }
 
   const rgba = Buffer.alloc(width * height * 4);
+  const rgbaOwn = embeddedPalette ? Buffer.alloc(width * height * 4) : null;
   for (let i = 0; i < width * height; i++) {
     const idx = pixels[i];
     const o = i * 4;
     if (idx === 0) {
-      rgba[o] = 0; rgba[o + 1] = 0; rgba[o + 2] = 0; rgba[o + 3] = 0;
+      // alpha=0
     } else {
       const po = idx * 3;
       rgba[o] = palette[po];
       rgba[o + 1] = palette[po + 1];
       rgba[o + 2] = palette[po + 2];
       rgba[o + 3] = 255;
+      if (rgbaOwn) {
+        rgbaOwn[o] = embeddedPalette[po];
+        rgbaOwn[o + 1] = embeddedPalette[po + 1];
+        rgbaOwn[o + 2] = embeddedPalette[po + 2];
+        rgbaOwn[o + 3] = 255;
+      }
     }
   }
 
-  return { width, height, rgba, palette: embeddedPalette || fallbackPalette };
+  return { width, height, rgba, rgbaOwn, palette: embeddedPalette || fallbackPalette };
 }
 
-// ==================== SFF v1 解析器 ====================
+// ==================== SFF v1 解析器（同时保存角色色板版与 FX 自身色板版） ====================
 function parseSFFv1(filePath, actPalette = null) {
   const buf = fs.readFileSync(filePath);
   const sig = buf.subarray(0, 12).toString('ascii').replace(/\0+$/, '');
@@ -272,7 +388,6 @@ function parseSFFv1(filePath, actPalette = null) {
     const linkIndex = buf.readUInt16LE(offset + 16);
     const samePalette = buf[offset + 18] === 1;
 
-    // 仅对角色本体（group != 9000 且使用主共享色板或 0..5999）应用默认 .act 色板
     const isPortrait = group === 9000;
     const useAct = !isPortrait && actPalette && (samePalette || (group === 0 && image === 0) || group < 6000);
 
@@ -280,7 +395,7 @@ function parseSFFv1(filePath, actPalette = null) {
     if (length === 0) {
       const target = list[linkIndex];
       if (target) {
-        decoded = { width: target.width, height: target.height, rgba: target.rgba, palette: target.palette };
+        decoded = { width: target.width, height: target.height, rgba: target.rgba, rgbaOwn: target.rgbaOwn, palette: target.palette };
       }
     } else {
       const pcxStart = offset + 32;
@@ -301,20 +416,33 @@ function parseSFFv1(filePath, actPalette = null) {
     }
 
     const entry = decoded
-      ? { group, image, axisX, axisY, width: decoded.width, height: decoded.height, rgba: decoded.rgba, palette: decoded.palette }
-      : { group, image, axisX, axisY, width: 1, height: 1, rgba: Buffer.alloc(4), palette: lastPalette };
+      ? {
+          group, image, axisX, axisY,
+          width: decoded.width, height: decoded.height,
+          rgba: decoded.rgba,
+          rgbaFx: decoded.rgbaOwn || decoded.rgba,
+          samePalette,
+          palette: decoded.palette,
+        }
+      : {
+          group, image, axisX, axisY,
+          width: 1, height: 1,
+          rgba: Buffer.alloc(4),
+          rgbaFx: Buffer.alloc(4),
+          samePalette: true,
+          palette: lastPalette,
+        };
 
     list.push(entry);
     const key = `${group},${image}`;
     if (!sprites.has(key)) sprites.set(key, entry);
-
     offset = nextOffset;
   }
 
   return sprites;
 }
 
-// ==================== .air 动画 & Clsn 碰撞框解析器 ====================
+// ==================== .air 动画解析器 ====================
 function parseAIR(filePath) {
   const text = fs.readFileSync(filePath, 'utf8');
   const lines = text.split(/\r?\n/);
@@ -374,7 +502,7 @@ function parseAIR(filePath) {
 
     if (/^Loopstart/i.test(line)) continue;
 
-    const frameMatch = line.match(/^(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)(?:\s*,\s*([HVhv]+))?/);
+    const frameMatch = line.match(/^(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)(?:\s*,\s*([HVhv]+))?(?:\s*,\s*(A1|AS\d+D\d+|A|S))?/i);
     if (frameMatch) {
       readingTarget = null;
       const group = Number(frameMatch[1]);
@@ -383,6 +511,7 @@ function parseAIR(filePath) {
       const dy = Number(frameMatch[4]);
       const ticks = Number(frameMatch[5]);
       const flipStr = (frameMatch[6] || '').toUpperCase();
+      const transStr = (frameMatch[7] || '').toUpperCase();
       if (group >= 0 && image >= 0) {
         actions.get(curAction).push({
           group,
@@ -391,6 +520,7 @@ function parseAIR(filePath) {
           dy,
           ticks: ticks <= 0 ? 4 : Math.min(60, ticks),
           flipH: flipStr.includes('H'),
+          add: transStr.startsWith('A'),
           clsn1: pendingClsn1 ? [...pendingClsn1] : [...clsn1Default],
           clsn2: pendingClsn2 ? [...pendingClsn2] : [...clsn2Default],
         });
@@ -402,7 +532,92 @@ function parseAIR(filePath) {
   return actions;
 }
 
-// ==================== 递归查找主 .def（自动跳过 intro/ending.def） ====================
+// ==================== CNS/ST 状态解析：自动发现 Projectile / Helper / Explod 特效 ====================
+function parseCNSFxMap(charDir) {
+  const cnsFiles = [];
+  function walk(d, dep) {
+    if (dep > 3) return;
+    for (const ent of fs.readdirSync(d, { withFileTypes: true })) {
+      const full = path.join(d, ent.name);
+      if (ent.isDirectory()) walk(full, dep + 1);
+      else if (/\.(cns|st)$/i.test(ent.name) && !/common|groove|ending|intro/i.test(ent.name)) {
+        cnsFiles.push(full);
+      }
+    }
+  }
+  walk(charDir, 0);
+
+  const states = new Map(); // stateId -> { bodyAnim, projectiles:[], helpers:[], explods:[] }
+  for (const fp of cnsFiles) {
+    const txt = fs.readFileSync(fp, 'utf8');
+    let curState = null;
+    let curCtrl = null;
+
+    const flushCtrl = () => {
+      if (!curState || !curCtrl) return;
+      if (curCtrl.type === 'projectile' && curCtrl.projanim) {
+        curState.projectiles.push(curCtrl);
+      } else if (curCtrl.type === 'helper' && curCtrl.stateno) {
+        curState.helpers.push(curCtrl);
+      } else if (curCtrl.type === 'explod' && curCtrl.anim) {
+        curState.explods.push(curCtrl);
+      }
+      curCtrl = null;
+    };
+
+    for (const raw of txt.split(/\r?\n/)) {
+      const ln = raw.split(';')[0].trim();
+      if (!ln) continue;
+      const ms = ln.match(/^\[\s*Statedef\s+(-?\d+)/i);
+      if (ms) {
+        flushCtrl();
+        const id = Number(ms[1]);
+        curState = states.get(id) || { id, bodyAnim: null, projectiles: [], helpers: [], explods: [] };
+        states.set(id, curState);
+        continue;
+      }
+      if (!curState) continue;
+      const mc = ln.match(/^\[\s*State\s+/i);
+      if (mc) {
+        flushCtrl();
+        curCtrl = { type: '' };
+        continue;
+      }
+      const kv = ln.match(/^([a-z0-9_.]+)\s*=\s*(.+)$/i);
+      if (!kv) continue;
+      const k = kv[1].toLowerCase();
+      const v = kv[2].trim();
+
+      if (!curCtrl) {
+        if (k === 'anim' && /^\d+$/.test(v)) curState.bodyAnim = Number(v);
+        continue;
+      }
+      if (k === 'type') curCtrl.type = v.toLowerCase();
+      else if (k === 'projanim') { const m = v.match(/(\d+)/); if (m) curCtrl.projanim = Number(m[1]); }
+      else if (k === 'anim') { const m = v.match(/(\d+)/); if (m && !/^f/i.test(v)) curCtrl.anim = Number(m[1]); }
+      else if (k === 'stateno') { const m = v.match(/^(\d+)/); if (m) curCtrl.stateno = Number(m[1]); }
+      else if (k === 'pos' || k === 'offset') {
+        const m = v.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+        if (m) { curCtrl.ox = Number(m[1]); curCtrl.oy = Number(m[2]); }
+      } else if (k === 'velocity') {
+        const m = v.match(/(-?\d+(?:\.\d+)?)/);
+        if (m) curCtrl.vx = Number(m[1]);
+      } else if (k === 'scale') {
+        const m = v.match(/(-?\d+(?:\.\d+)?)/);
+        if (m) curCtrl.scale = Number(m[1]);
+      } else if (k === 'trans') {
+        curCtrl.add = /add/i.test(v);
+      } else if (k === 'sprpriority') {
+        const m = v.match(/(-?\d+)/);
+        if (m) curCtrl.layer = Number(m[1]);
+      }
+    }
+    flushCtrl();
+  }
+  return states;
+}
+
+// 递归查找主 .def（自动跳过 intro/ending.def）
 function findCharDef(dir) {
   const candidates = [];
   function walk(d, depth) {
@@ -427,7 +642,6 @@ function findCharDef(dir) {
   const sffM = pick.text.match(/^\s*sprite\s*=\s*([^\r\n;]+)/im);
   const airM = pick.text.match(/^\s*anim\s*=\s*([^\r\n;]+)/im);
 
-  // 优先读取 Pal.Defaults 的第一号色板（例如 Ryu 的 4=act001.act 白道服！）
   const defPalM = pick.text.match(/pal\.defaults\s*=\s*(\d+)/i);
   const palNum = defPalM ? Number(defPalM[1]) : 1;
   const palRe = new RegExp(`^\\s*pal${palNum}\\s*=\\s*([^\\r\\n;]+)`, 'im');
@@ -442,102 +656,125 @@ function findCharDef(dir) {
     sffPath,
     airPath,
     palPath,
+    baseDir: pick.baseDir,
   };
 }
 
-// ==================== 导出单个 M.U.G.E.N 角色 ====================
-export function importMugenChar(charDir, customKey = null, updateManifest = true) {
-  const key = (customKey || path.basename(charDir)).toLowerCase().replace(/[^a-z0-9_]+/g, '_');
-  const meta = findCharDef(charDir);
-  if (!meta) throw new Error(`No character .def with sprite/anim in ${charDir}`);
-  if (!meta.sffPath || !fs.existsSync(meta.sffPath)) throw new Error(`Missing .sff: ${meta.sffPath}`);
-  if (!meta.airPath || !fs.existsSync(meta.airPath)) throw new Error(`Missing .air: ${meta.airPath}`);
+function usableFrames(airActions, sprites, actId, maxFrames = 24) {
+  const list = airActions.get(actId);
+  if (!list || list.length === 0) return null;
+  const filtered = list.filter((f) => {
+    const sp = sprites.get(`${f.group},${f.image}`);
+    return sp && sp.width >= 4 && sp.height >= 4;
+  });
+  return filtered.length > 0 ? filtered.slice(0, maxFrames) : null;
+}
 
-  const actPal = loadActPalette(meta.palPath);
-  const sprites = parseSFFv1(meta.sffPath, actPal);
-  const airActions = parseAIR(meta.airPath);
+// 过滤掉共享 Hitspark (8000..8999) 避免把通用受击火花当成大招动画
+function isSkillFxAction(actId) {
+  if (!actId || actId < 1000) return false;
+  if (actId >= 8000 && actId < 9000) return false;
+  if (actId >= 5000 && actId < 6999) return false;
+  return true;
+}
 
-  // 提取官方 (9000,1) 大立绘（回退 9000,0），过高时等比压缩至 160px
-  let hasPortrait = false;
-  const bigP = sprites.get('9000,1') || sprites.get('9000,0');
-  if (bigP && bigP.width >= 20 && bigP.height >= 20) {
-    let pw = bigP.width, ph = bigP.height, pRgba = bigP.rgba;
-    if (ph > 160) {
-      const ps = 160 / ph;
-      pw = Math.max(1, Math.round(pw * ps));
-      ph = 160;
-      pRgba = resizeRGBA(bigP.rgba, bigP.width, bigP.height, pw, ph);
-    }
-    fs.mkdirSync(PORTRAITS_DIR, { recursive: true });
-    fs.writeFileSync(path.join(PORTRAITS_DIR, `${key}.png`), encodePNG(pw, ph, pRgba));
-    hasPortrait = true;
+// 从 CNS/AIR 为某个技能槽自动匹配真实 Projectile / Explod 动画
+function discoverFxForSlot(key, slot, bodyActId, cnsStates, airActions, sprites) {
+  const ov = CHAR_FX_OVERRIDES[key]?.[slot];
+  const result = { proj: null, projHit: null, explods: [] };
+
+  const addProj = (animId, meta = {}) => {
+    const frs = usableFrames(airActions, sprites, animId, 20);
+    if (!frs) return false;
+    result.proj = { animId, frames: frs, meta };
+    return true;
+  };
+  const addProjHit = (animId) => {
+    const frs = usableFrames(airActions, sprites, animId, 16);
+    if (!frs) return false;
+    result.projHit = { animId, frames: frs };
+    return true;
+  };
+  const addExplod = (animId, meta = {}) => {
+    if (result.explods.length >= 2) return false;
+    if (result.proj && result.proj.animId === animId) return false;
+    if (result.explods.some((e) => e.animId === animId)) return false;
+    const frs = usableFrames(airActions, sprites, animId, 20);
+    if (!frs) return false;
+    result.explods.push({ animId, frames: frs, meta });
+    return true;
+  };
+
+  if (ov) {
+    if (ov.proj) addProj(ov.proj, { vx: ov.velX, ox: ov.offsetX, oy: ov.offsetY, scale: ov.scale, add: ov.add });
+    if (ov.projHit) addProjHit(ov.projHit);
+    if (ov.explods) for (const ex of ov.explods) addExplod(ex, { ox: ov.offsetX, oy: ov.offsetY, scale: ov.scale, add: ov.add });
+    if (result.proj || result.explods.length > 0) return result;
   }
 
-  // 只打包映射动作引用到的帧（优先使用角色专属 Action ID 覆盖表）
-  const usedKeys = new Set();
-  const slotFrames = {};
-  const actionMap = { ...DEFAULT_ACTION_MAP, ...(CHAR_ACTION_OVERRIDES[key] || {}) };
-  for (const [slot, candidateIds] of Object.entries(actionMap)) {
-    let chosen = null;
-    for (const id of candidateIds) {
-      const list = airActions.get(id);
-      if (list && list.length > 0 && list.some((f) => sprites.has(`${f.group},${f.image}`))) {
-        const filtered = list.filter((f) => {
-          const sp = sprites.get(`${f.group},${f.image}`);
-          return sp && sp.width >= 4 && sp.height >= 4;
-        });
-        if (filtered.length > 0) {
-          chosen = filtered.slice(0, slot === 'super' ? 16 : 14);
-          break;
+  // 自动扫描对应 Statedef 里的 Projectile / Helper / Explod
+  const candidateStates = slot === 'super'
+    ? [bodyActId, 3000, 3050, 3100, 3200, 3300, 3400, 7300, 7400]
+    : slot === 'special_1'
+    ? [bodyActId, 1000, 1010, 1020, 7000, 7050]
+    : [bodyActId, 1100, 1200, 1050, 7100, 7200];
+
+  for (const sid of candidateStates) {
+    if (!sid) continue;
+    const st = cnsStates.get(sid);
+    if (!st) continue;
+    if (!result.proj) {
+      for (const p of st.projectiles) {
+        if (isSkillFxAction(p.projanim) && p.projanim !== 7050) {
+          if (addProj(p.projanim, { vx: p.vx ? Math.abs(p.vx) * 52 : undefined, ox: p.ox, oy: p.oy, scale: p.scale, add: p.add })) break;
         }
       }
     }
-    if (!chosen || chosen.length === 0) continue;
-    slotFrames[slot] = chosen;
-    for (const f of chosen) usedKeys.add(`${f.group},${f.image}`);
-  }
-
-  if (usedKeys.size === 0) throw new Error(`No usable actions in ${meta.airPath}`);
-
-  // 检测是否属于高分辨率 3D 渲染角色（idle 高度 > 165px 时自动等比缩放到 128px，保持轴心与判定框 100% 同步！）
-  const idleRaw = slotFrames.idle || [];
-  let rawIdleH = 80;
-  if (idleRaw.length > 0) {
-    const hs = idleRaw.map((f) => sprites.get(`${f.group},${f.image}`).height).sort((a, b) => a - b);
-    rawIdleH = hs[Math.floor(hs.length / 2)];
-  }
-  const spriteScale = rawIdleH > 165 ? 128 / rawIdleH : 1;
-
-  // 紧凑 Shelf Packing（支持 3D 帧自动缩放瘦身）
-  const orderedSprites = [...usedKeys].map((k) => {
-    const orig = sprites.get(k);
-    if (spriteScale < 1) {
-      const nw = Math.max(1, Math.round(orig.width * spriteScale));
-      const nh = Math.max(1, Math.round(orig.height * spriteScale));
-      return {
-        key: k,
-        sp: {
-          ...orig,
-          width: nw,
-          height: nh,
-          axisX: Math.round(orig.axisX * spriteScale),
-          axisY: Math.round(orig.axisY * spriteScale),
-          rgba: resizeRGBA(orig.rgba, orig.width, orig.height, nw, nh),
-        },
-      };
+    if (!result.proj) {
+      for (const h of st.helpers) {
+        if (h.stateno >= 1000 && h.stateno < 8000) {
+          const hs = cnsStates.get(h.stateno);
+          const ha = hs?.bodyAnim ?? h.stateno;
+          if (isSkillFxAction(ha) && addProj(ha, { ox: h.ox, oy: h.oy })) {
+            // Warusaki3 常见约定：helper 命中消散动画 = ha + 5
+            if (airActions.has(ha + 5)) addProjHit(ha + 5);
+            break;
+          }
+        }
+      }
     }
-    return { key: k, sp: orig };
-  });
-  const scaledSpriteMap = new Map(orderedSprites.map((o) => [o.key, o.sp]));
-  orderedSprites.sort((a, b) => b.sp.height - a.sp.height);
-  const pad = 2;
-  const maxRowW = 1024;
+    for (const ex of st.explods) {
+      if (isSkillFxAction(ex.anim)) {
+        addExplod(ex.anim, { ox: ex.ox, oy: ex.oy, scale: ex.scale, add: ex.add, layer: ex.layer });
+      }
+    }
+  }
+
+  // 再做一层 AIR 常用特效编号智能兜底（如 1005 / 3005 / 7000 / 7300 / 7100 / 7200）
+  if (!result.proj) {
+    const airFallbacks = slot === 'super'
+      ? [7300, 7400, 3005, 3055, 3010, 3105, 3205]
+      : slot === 'special_1'
+      ? [7000, 7050, 1005, 1006, 1010, 1001]
+      : [7100, 7200, 1105, 1205, 1055];
+    for (const aid of airFallbacks) {
+      if (addProj(aid)) {
+        if (airActions.has(aid + 5)) addProjHit(aid + 5);
+        break;
+      }
+    }
+  }
+  return result;
+}
+
+function packAtlas(items, maxRowW = 1024, pad = 2) {
+  const sorted = [...items].sort((a, b) => b.sp.height - a.sp.height);
   let curX = pad, curY = pad, rowH = 0, atlasW = 0;
   const placed = new Map();
-  const spriteIndexMap = new Map();
+  const idxMap = new Map();
   let nextIdx = 0;
 
-  for (const item of orderedSprites) {
+  for (const item of sorted) {
     const { width: w, height: h } = item.sp;
     if (curX + w + pad > maxRowW && curX > pad) {
       curX = pad;
@@ -545,17 +782,17 @@ export function importMugenChar(charDir, customKey = null, updateManifest = true
       rowH = 0;
     }
     placed.set(item.key, { x: curX, y: curY, w, h, sp: item.sp, idx: nextIdx });
-    spriteIndexMap.set(item.key, nextIdx);
+    idxMap.set(item.key, nextIdx);
     nextIdx++;
     curX += w + pad;
     if (curX > atlasW) atlasW = curX;
     if (h > rowH) rowH = h;
   }
   const atlasH = curY + rowH + pad;
-
-  const atlasRGBA = Buffer.alloc(atlasW * atlasH * 4);
+  const atlasRGBA = Buffer.alloc(Math.max(1, atlasW) * Math.max(1, atlasH) * 4);
   const atlasFrames = [];
   const pivots = {};
+
   for (const [, info] of placed) {
     const { x, y, w, h, sp, idx } = info;
     for (let yy = 0; yy < h; yy++) {
@@ -572,12 +809,92 @@ export function importMugenChar(charDir, customKey = null, updateManifest = true
     pivots[String(idx)] = { x: sp.axisX, y: sp.axisY };
   }
 
+  return { atlasW, atlasH, atlasRGBA, atlasFrames, pivots, idxMap };
+}
+
+// ==================== 导出单个 M.U.G.E.N 角色（含本体 + 真实技能 FX 图集！） ====================
+export function importMugenChar(charDir, customKey = null, updateManifest = true) {
+  const key = (customKey || path.basename(charDir)).toLowerCase().replace(/[^a-z0-9_]+/g, '_');
+  const meta = findCharDef(charDir);
+  if (!meta) throw new Error(`No character .def with sprite/anim in ${charDir}`);
+  if (!meta.sffPath || !fs.existsSync(meta.sffPath)) throw new Error(`Missing .sff: ${meta.sffPath}`);
+  if (!meta.airPath || !fs.existsSync(meta.airPath)) throw new Error(`Missing .air: ${meta.airPath}`);
+
+  const actPal = loadActPalette(meta.palPath);
+  const sprites = parseSFFv1(meta.sffPath, actPal);
+  const airActions = parseAIR(meta.airPath);
+  const cnsStates = parseCNSFxMap(meta.baseDir);
+
+  // 提取官方 (9000,1) 大立绘
+  let hasPortrait = false;
+  const bigP = sprites.get('9000,1') || sprites.get('9000,0');
+  if (bigP && bigP.width >= 20 && bigP.height >= 20) {
+    let pw = bigP.width, ph = bigP.height, pRgba = bigP.rgba;
+    if (ph > 160) {
+      const ps = 160 / ph;
+      pw = Math.max(1, Math.round(pw * ps));
+      ph = 160;
+      pRgba = resizeRGBA(bigP.rgba, bigP.width, bigP.height, pw, ph);
+    }
+    fs.mkdirSync(PORTRAITS_DIR, { recursive: true });
+    fs.writeFileSync(path.join(PORTRAITS_DIR, `${key}.png`), encodePNG(pw, ph, pRgba));
+    hasPortrait = true;
+  }
+
+  // 1. 收集角色本体动作帧（不再腰斩大招：super 40帧 / special 28帧 / 其余 16帧）
+  const usedKeys = new Set();
+  const slotFrames = {};
+  const chosenActIds = {};
+  const actionMap = { ...DEFAULT_ACTION_MAP, ...(CHAR_ACTION_OVERRIDES[key] || {}) };
+  for (const [slot, candidateIds] of Object.entries(actionMap)) {
+    const cap = slot === 'super' ? 40 : (slot === 'special_1' || slot === 'special_2') ? 28 : 16;
+    for (const id of candidateIds) {
+      const chosen = usableFrames(airActions, sprites, id, cap);
+      if (chosen) {
+        slotFrames[slot] = chosen;
+        chosenActIds[slot] = id;
+        for (const f of chosen) usedKeys.add(`${f.group},${f.image}`);
+        break;
+      }
+    }
+  }
+  if (usedKeys.size === 0) throw new Error(`No usable actions in ${meta.airPath}`);
+
+  // 自动缩放大尺寸 3D 角色到标准 128px 身高
+  const idleRaw = slotFrames.idle || [];
+  let rawIdleH = 80;
+  if (idleRaw.length > 0) {
+    const hs = idleRaw.map((f) => sprites.get(`${f.group},${f.image}`).height).sort((a, b) => a - b);
+    rawIdleH = hs[Math.floor(hs.length / 2)];
+  }
+  const spriteScale = rawIdleH > 165 ? 128 / rawIdleH : 1;
+
+  const bodyItems = [...usedKeys].map((k) => {
+    const orig = sprites.get(k);
+    if (spriteScale < 1) {
+      const nw = Math.max(1, Math.round(orig.width * spriteScale));
+      const nh = Math.max(1, Math.round(orig.height * spriteScale));
+      return {
+        key: k,
+        sp: {
+          ...orig, width: nw, height: nh,
+          axisX: Math.round(orig.axisX * spriteScale),
+          axisY: Math.round(orig.axisY * spriteScale),
+          rgba: resizeRGBA(orig.rgba, orig.width, orig.height, nw, nh),
+        },
+      };
+    }
+    return { key: k, sp: orig };
+  });
+  const scaledBodyMap = new Map(bodyItems.map((o) => [o.key, o.sp]));
+  const bodyPack = packAtlas(bodyItems);
+
   const framedataActions = {};
   const scBox = (b) => b.map((v) => Math.round(v * spriteScale));
   for (const [slot, frames] of Object.entries(slotFrames)) {
     framedataActions[slot] = frames.map((f) => {
-      const idx = spriteIndexMap.get(`${f.group},${f.image}`);
-      const sp = scaledSpriteMap.get(`${f.group},${f.image}`);
+      const idx = bodyPack.idxMap.get(`${f.group},${f.image}`);
+      const sp = scaledBodyMap.get(`${f.group},${f.image}`);
       return {
         frame: idx,
         ticks: f.ticks,
@@ -592,27 +909,129 @@ export function importMugenChar(charDir, customKey = null, updateManifest = true
     });
   }
 
-  let avgBodyH = Math.round(rawIdleH * spriteScale);
-
   fs.mkdirSync(SPRITES_DIR, { recursive: true });
-  const pngBuf = encodePNG(atlasW, atlasH, atlasRGBA);
+  const pngBuf = encodePNG(bodyPack.atlasW, bodyPack.atlasH, bodyPack.atlasRGBA);
   fs.writeFileSync(path.join(SPRITES_DIR, `${key}.png`), pngBuf);
   fs.writeFileSync(
     path.join(SPRITES_DIR, `${key}.json`),
-    JSON.stringify({ frames: atlasFrames, meta: { app: 'mugen-import', size: { w: atlasW, h: atlasH }, pivots } })
+    JSON.stringify({ frames: bodyPack.atlasFrames, meta: { app: 'mugen-import-v3', size: { w: bodyPack.atlasW, h: bodyPack.atlasH }, pivots: bodyPack.pivots } })
   );
   fs.writeFileSync(
     path.join(SPRITES_DIR, `${key}.framedata.json`),
-    JSON.stringify({ version: 1, key, displayName: meta.displayName, actions: framedataActions })
+    JSON.stringify({ version: 2, key, displayName: meta.displayName, spriteScale, actions: framedataActions })
   );
 
+  // 2. 提取真实技能 / 大招 FX 图集（_fx.png + _fx.json）
+  let hasFx = false;
+  let fxPngKB = 0;
+  let fxCount = 0;
+  const fxSlots = {};
+  const fxUsedKeys = new Set();
+  for (const slot of ['special_1', 'special_2', 'super']) {
+    const found = discoverFxForSlot(key, slot, chosenActIds[slot], cnsStates, airActions, sprites);
+    if (found.proj || found.explods.length > 0) {
+      fxSlots[slot] = found;
+      if (found.proj) for (const f of found.proj.frames) fxUsedKeys.add(`${f.group},${f.image}`);
+      if (found.projHit) for (const f of found.projHit.frames) fxUsedKeys.add(`${f.group},${f.image}`);
+      for (const ex of found.explods) for (const f of ex.frames) fxUsedKeys.add(`${f.group},${f.image}`);
+    }
+  }
+
+  if (fxUsedKeys.size > 0) {
+    // FX 帧单独缩放（最大边限制 200px，同时保留原始色板 + 自动黑底发光检测！）
+    const fxScaleMap = new Map();
+    const fxItems = [];
+    const fxAdditiveMap = new Map();
+
+    for (const k of fxUsedKeys) {
+      const orig = sprites.get(k);
+      if (!orig) continue;
+      let rawRgba = orig.rgbaFx || orig.rgba;
+      const isBlackAdd = detectBlackBgAdditive(rawRgba, orig.width, orig.height);
+      fxAdditiveMap.set(k, isBlackAdd);
+      if (isBlackAdd) rawRgba = softenForAdditive(rawRgba);
+
+      const maxDim = Math.max(orig.width, orig.height);
+      const targetScale = Math.min(spriteScale < 1 ? Math.max(spriteScale, 0.42) : 1, maxDim > 200 ? 200 / maxDim : 1);
+      const nw = Math.max(1, Math.round(orig.width * targetScale));
+      const nh = Math.max(1, Math.round(orig.height * targetScale));
+      const rgba = targetScale < 1 ? resizeRGBA(rawRgba, orig.width, orig.height, nw, nh) : rawRgba;
+      fxScaleMap.set(k, targetScale);
+      fxItems.push({
+        key: k,
+        sp: {
+          width: nw, height: nh,
+          axisX: Math.round(orig.axisX * targetScale),
+          axisY: Math.round(orig.axisY * targetScale),
+          rgba,
+        },
+      });
+    }
+
+    const fxScaledMap = new Map(fxItems.map((o) => [o.key, o.sp]));
+    const fxPack = packAtlas(fxItems);
+
+    const buildFxSeq = (seq, metaInfo = {}) => {
+      const addHint = Boolean(metaInfo.add) || seq.frames.some((f) => f.add || fxAdditiveMap.get(`${f.group},${f.image}`));
+      const frames = seq.frames.map((f) => {
+        const k = `${f.group},${f.image}`;
+        const idx = fxPack.idxMap.get(k);
+        const sp = fxScaledMap.get(k);
+        const fs = fxScaleMap.get(k) || 1;
+        return {
+          frame: idx,
+          ticks: f.ticks,
+          dx: Math.round(f.dx * fs),
+          dy: Math.round(f.dy * fs),
+          axisX: sp.axisX,
+          axisY: sp.axisY,
+          flipH: f.flipH,
+          clsn1: f.clsn1.map((b) => b.map((v) => Math.round(v * fs))),
+        };
+      });
+      return {
+        animId: seq.animId,
+        additive: addHint,
+        offsetX: metaInfo.ox !== undefined ? Math.round(metaInfo.ox * spriteScale) : undefined,
+        offsetY: metaInfo.oy !== undefined ? Math.round(metaInfo.oy * spriteScale) : undefined,
+        velX: metaInfo.vx,
+        layer: metaInfo.layer ?? 22,
+        frames,
+      };
+    };
+
+    const fxAnims = {};
+    for (const [slot, found] of Object.entries(fxSlots)) {
+      fxAnims[slot] = {};
+      if (found.proj) { fxAnims[slot].proj = buildFxSeq(found.proj, found.proj.meta); fxCount++; }
+      if (found.projHit) { fxAnims[slot].projHit = buildFxSeq(found.projHit); fxCount++; }
+      if (found.explods.length > 0) {
+        fxAnims[slot].explods = found.explods.map((ex) => { fxCount++; return buildFxSeq(ex, ex.meta); });
+      }
+    }
+
+    const fxPngBuf = encodePNG(fxPack.atlasW, fxPack.atlasH, fxPack.atlasRGBA);
+    fs.writeFileSync(path.join(SPRITES_DIR, `${key}_fx.png`), fxPngBuf);
+    fs.writeFileSync(
+      path.join(SPRITES_DIR, `${key}_fx.json`),
+      JSON.stringify({
+        frames: fxPack.atlasFrames,
+        meta: { app: 'mugen-import-v3-fx', size: { w: fxPack.atlasW, h: fxPack.atlasH }, pivots: fxPack.pivots },
+        fxAnims,
+      })
+    );
+    hasFx = true;
+    fxPngKB = Math.round(fxPngBuf.length / 1024);
+  }
+
+  const avgBodyH = Math.round(rawIdleH * spriteScale);
   const entry = {
     key,
-    width: Math.max(...orderedSprites.map((o) => o.sp.width)),
-    height: Math.max(...orderedSprites.map((o) => o.sp.height)),
-    frameCount: orderedSprites.length,
+    width: Math.max(...bodyItems.map((o) => o.sp.width)),
+    height: Math.max(...bodyItems.map((o) => o.sp.height)),
+    frameCount: bodyItems.length,
     avgBodyH,
-    hasFx: false,
+    hasFx,
     hasPortrait,
     hasFrameData: true,
     tags: [],
@@ -629,11 +1048,11 @@ export function importMugenChar(charDir, customKey = null, updateManifest = true
     fs.writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2));
   }
 
-  console.log(`✅ ${key.padEnd(14)} | "${meta.displayName}" | frames=${String(orderedSprites.length).padStart(3)} | acts=${String(Object.keys(slotFrames).length).padStart(2)} | avgH=${String(avgBodyH).padStart(3)} | portrait=${hasPortrait ? 'YES' : 'no '} | png=${Math.round(pngBuf.length / 1024)}KB`);
+  const supLen = slotFrames.super?.length ?? 0;
+  console.log(`✅ ${key.padEnd(14)} | frames=${String(bodyItems.length).padStart(3)} | sup=${String(supLen).padStart(2)}f | FX=${hasFx ? String(fxCount).padStart(2) + '(' + String(fxPngKB).padStart(3) + 'KB)' : 'no      '} | body=${Math.round(pngBuf.length / 1024)}KB`);
   return entry;
 }
 
-// 批量映射：把 7 位 TMNT 升级到原 key（真实 MUGEN 帧数据替代静态切图！），26 位 CvS2 保持 cvs* key
 const BATCH_KEY_MAP = {
   casey_tmnt: 'casey',
   don_v1_2_by_matti: 'don',
@@ -642,6 +1061,7 @@ const BATCH_KEY_MAP = {
   mike_tmnt_by_zelgadis: 'mikey',
   raph_tmnt_nes: 'raph',
   shredder_tmnt_by_zelgadis: 'shredder',
+  sf6_chun_li: 'sf6_chunli',
 };
 
 if (process.argv[1]?.endsWith('mugen-import.mjs')) {
@@ -669,6 +1089,6 @@ if (process.argv[1]?.endsWith('mugen-import.mjs')) {
     }
     manifest.fighters.sort((a, b) => a.key.localeCompare(b.key));
     fs.writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2));
-    console.log(`\n🎉 BATCH DONE! ok=${ok} fail=${fail} totalFightersInManifest=${manifest.fighters.length}`);
+    console.log(`\n🎉 v3 BATCH DONE! ok=${ok} fail=${fail} total=${manifest.fighters.length}`);
   }
 }

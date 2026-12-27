@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ANIM_OVERRIDES } from '../data/AnimationMaps';
-import type { FighterConfig, FrameDataSpec, FState, ManifestData, ManifestTag } from '../types';
+import type { FighterConfig, FrameDataSpec, FState, FxSpec, ManifestData, ManifestTag } from '../types';
 
 const TAG_ALIASES: Record<string, string[]> = {
   idle: ['idle', 'stand', 'standing'],
@@ -75,6 +75,7 @@ interface AseJsonData {
   meta?: {
     frameTags?: Array<{ name: string; from: number; to: number; direction?: string }>;
   };
+  fxAnims?: FxSpec['fxAnims'];
 }
 
 export function queueManifestAssets(scene: Phaser.Scene, manifest: ManifestData): void {
@@ -174,6 +175,29 @@ export function registerFighterAssets(scene: Phaser.Scene, cfg: FighterConfig): 
           ? 'reverse'
           : 'forward';
       tagMap.set(k, { name: tg.name, from: tg.from, to: tg.to, dir });
+    }
+  }
+
+  // 提前注册独立 _fx 图集（确保 M.U.G.E.N 角色和普通角色都能使用真实技能/大招特效图层！）
+  if (cfg.manifest.hasFx) {
+    const fxKey = `${cfg.key}_fx`;
+    const fxData = registerNormalizedAtlas(scene, fxKey, `${fxKey}_raw_img`, `${fxKey}_raw_json`);
+    if (fxData) {
+      if (fxData.fxAnims) {
+        cfg.fxSpec = { key: fxKey, fxAnims: fxData.fxAnims };
+      }
+      if (fxData.frames.length > 0 && !scene.anims.exists(`${fxKey}:play`)) {
+        const fxFrames = fxData.frames.slice(0, Math.min(6, fxData.frames.length)).map((_, i) => ({
+          key: fxKey,
+          frame: String(i),
+          duration: 70,
+        }));
+        scene.anims.create({
+          key: `${fxKey}:play`,
+          frames: fxFrames,
+          repeat: -1,
+        });
+      }
     }
   }
 
@@ -278,24 +302,6 @@ export function registerFighterAssets(scene: Phaser.Scene, cfg: FighterConfig): 
   }
 
   cfg.availableAnims = avail;
-
-  // 若存在独立 _fx 图集，顺便注册
-  if (cfg.manifest.hasFx) {
-    const fxKey = `${cfg.key}_fx`;
-    const fxData = registerNormalizedAtlas(scene, fxKey, `${fxKey}_raw_img`, `${fxKey}_raw_json`);
-    if (fxData && fxData.frames.length > 0 && !scene.anims.exists(`${fxKey}:play`)) {
-      const fxFrames = fxData.frames.slice(0, Math.min(6, fxData.frames.length)).map((_, i) => ({
-        key: fxKey,
-        frame: String(i),
-        duration: 70,
-      }));
-      scene.anims.create({
-        key: `${fxKey}:play`,
-        frames: fxFrames,
-        repeat: -1,
-      });
-    }
-  }
 }
 
 export function resolveSlotForState(cfg: FighterConfig, state: FState): string {

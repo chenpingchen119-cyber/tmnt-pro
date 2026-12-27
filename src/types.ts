@@ -23,7 +23,40 @@ export interface FrameDataSpec {
   version: number;
   key: string;
   displayName?: string;
+  spriteScale?: number;
   actions: Record<string, ActionFrameData[]>;
+}
+
+export interface FxFrameData {
+  frame: number;
+  ticks: number;
+  dx: number;
+  dy: number;
+  axisX: number;
+  axisY: number;
+  flipH?: boolean;
+  clsn1: BoxRect[];
+}
+
+export interface FxSeqData {
+  animId: number;
+  additive?: boolean;
+  offsetX?: number;
+  offsetY?: number;
+  velX?: number;
+  layer?: number;
+  frames: FxFrameData[];
+}
+
+export interface FxSlotSpec {
+  proj?: FxSeqData;
+  projHit?: FxSeqData;
+  explods?: FxSeqData[];
+}
+
+export interface FxSpec {
+  key: string;
+  fxAnims: Partial<Record<'special_1' | 'special_2' | 'super', FxSlotSpec>>;
 }
 
 export interface ManifestFighter {
@@ -116,6 +149,7 @@ export interface FighterConfig {
   scale: number;
   availableAnims: Record<string, string>;
   frameData?: FrameDataSpec;
+  fxSpec?: FxSpec;
 }
 
 export interface StageConfig {

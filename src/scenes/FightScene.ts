@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { musicEngine } from '../audio/MusicEngine';
 import { sfx } from '../audio/Sfx';
+import { voiceManager } from '../audio/VoiceManager';
 import {
   createProjectileVisual,
   inferProjectileSpec,
@@ -11,7 +12,7 @@ import { CommandBuffer, pollHardwareGamepad } from '../input/CommandBuffer';
 import { addCrispText, UI_FONT } from '../ui/CrispText';
 import { touchControls } from '../ui/TouchControls';
 import { GAME_REGISTRY } from './BootScene';
-import type { ActionFrameData, BoxRect, FighterConfig, FightInitData, FState, SkillDef } from '../types';
+import type { ActionFrameData, BoxRect, FighterConfig, FightInitData, FState, FxSeqData, SkillDef } from '../types';
 import { getAnimDurationSec, resolveAnimKey, resolveSlotForState } from '../utils/SpriteLoader';
 
 const STAGE_W = 426;
@@ -84,16 +85,37 @@ interface FighterRuntime {
 
 interface ProjectileRuntime {
   owner: 1 | 2;
-  obj: Phaser.GameObjects.Container;
+  obj: Phaser.GameObjects.Container | Phaser.GameObjects.Sprite;
   x: number;
   y: number;
   vx: number;
+  facing: 1 | -1;
   dmg: number;
   hitW: number;
   hitH: number;
   spinSpeed: number;
   life: number;
   color: number;
+  // 真实 M.U.G.E.N FX 图层动画控制
+  fxKey?: string;
+  fxSeq?: FxSeqData;
+  fxHitSeq?: FxSeqData;
+  fxScale?: number;
+  fxFrameIdx?: number;
+  fxTickAccum?: number;
+}
+
+interface ExplodRuntime {
+  sprite: Phaser.GameObjects.Sprite;
+  owner: FighterRuntime;
+  seq: FxSeqData;
+  facing: 1 | -1;
+  baseX: number;
+  baseY: number;
+  scale: number;
+  frameIdx: number;
+  tickAccum: number;
+  followOwner: boolean;
 }
 
 interface InputSnap {
@@ -112,6 +134,7 @@ export class FightScene extends Phaser.Scene {
   private p1!: FighterRuntime;
   private p2!: FighterRuntime;
   private projectiles: ProjectileRuntime[] = [];
+  private explods: ExplodRuntime[] = [];
   private hitstopTimer = 0;
   private roundTimer = ROUND_TIME;
   private roundNum = 1;
@@ -150,6 +173,7 @@ export class FightScene extends Phaser.Scene {
   create(): void {
     this.cameras.main.setZoom(2).centerOn(213, 120);
     this.projectiles = [];
+    this.explods = [];
     this.hitstopTimer = 0;
     this.roundNum = 1;
     this.roundTimer = ROUND_TIME;
@@ -171,7 +195,13 @@ export class FightScene extends Phaser.Scene {
 
     this.showBanner(`ROUND ${this.roundNum}`, '#ffd166');
     sfx.roundStart();
-    musicEngine.playPhase('fight');
+    musicEngine.playForStage(this.initData.stageKey);
+    // 预加载双方专属台词 & 技能音效并在开局播放登场语音
+    voiceManager.preloadFighters([c1.key, c2.key]).then(() => {
+      if (this.scene.isActive('FightScene') && this.phase === 'INTRO') {
+        voiceManager.play(c1.key, 'intro', 0.68);
+      }
+    });
   }
 
   private drawStage(): void {
@@ -610,8 +640,21 @@ export class FightScene extends Phaser.Scene {
         ? 0.54
         : Math.max(0.32, Math.min(0.52, animDur));
     this.setState(f, st, dur);
-    sfx.special();
+    // 优先播放该角色专属必杀/超杀语音台词！
+    const voiced = voiceManager.play(f.cfg.key, slot, slot === 'super' ? 0.9 : 0.78);
+    if (!voiced || slot === 'super') sfx.special();
     this.spawnDust(f.x, FLOOR_Y, 3);
+
+    // 播放原版 M.U.G.E.N 技能附带 Explod 特效图层（气功光环 / 火焰柱 / 冰爆等）
+    const fxSpec = f.cfg.fxSpec;
+    const fxSlot = fxSpec?.fxAnims?.[slot];
+    if (fxSpec && fxSlot?.explods && this.textures.exists(fxSpec.key)) {
+      for (const ex of fxSlot.explods) {
+        const ox = (ex.offsetX ?? 0) * f.facing;
+        const oy = ex.offsetY ?? (slot === 'super' ? -24 : -18);
+        this.spawnExplod(f, fxSpec.key, ex, f.x + ox, f.y + oy, true);
+      }
+    }
 
     if (slot === 'super') {
       f.meter = 0;
@@ -691,8 +734,126 @@ export class FightScene extends Phaser.Scene {
     });
   }
 
+  private spawnExplod(
+    owner: FighterRuntime,
+    fxKey: string,
+    seq: FxSeqData,
+    baseX: number,
+    baseY: number,
+    followOwner: boolean
+  ): void {
+    if (!seq.frames || seq.frames.length === 0 || !this.textures.exists(fxKey)) return;
+    const f0 = seq.frames[0];
+    const sp = this.add.sprite(baseX, baseY, fxKey, String(f0.frame)).setDepth(Math.min(28, Math.max(13, 12 + (seq.layer ?? 6))));
+    const sc = Math.max(0.45, Math.min(1.05, owner.cfg.scale * 0.92));
+    sp.setScale(sc);
+    if (seq.additive) sp.setBlendMode(Phaser.BlendModes.ADD);
+    const fr = this.textures.getFrame(fxKey, String(f0.frame));
+    const ox = fr && fr.width > 0 ? f0.axisX / fr.width : 0.5;
+    const oy = fr && fr.height > 0 ? f0.axisY / fr.height : 0.5;
+    const flip = Boolean(f0.flipH) ? owner.facing === 1 : owner.facing === -1;
+    sp.setOrigin(flip ? 1 - ox : ox, oy);
+    sp.setFlipX(flip);
+    this.explods.push({
+      sprite: sp,
+      owner,
+      seq,
+      facing: owner.facing,
+      baseX,
+      baseY,
+      scale: sc,
+      frameIdx: 0,
+      tickAccum: 0,
+      followOwner,
+    });
+  }
+
+  private updateExplods(dt: number): void {
+    for (let i = this.explods.length - 1; i >= 0; i--) {
+      const ex = this.explods[i];
+      ex.tickAccum += dt * 60;
+      const cur = ex.seq.frames[Math.min(ex.frameIdx, ex.seq.frames.length - 1)];
+      const durTicks = Math.max(1, cur?.ticks || 3);
+      if (ex.tickAccum >= durTicks) {
+        ex.tickAccum -= durTicks;
+        ex.frameIdx += 1;
+        if (ex.frameIdx >= ex.seq.frames.length) {
+          ex.sprite.destroy();
+          this.explods.splice(i, 1);
+          continue;
+        }
+      }
+      const af = ex.seq.frames[ex.frameIdx];
+      const fxKey = ex.sprite.texture.key;
+      if (ex.sprite.frame.name !== String(af.frame)) ex.sprite.setFrame(String(af.frame));
+      const fr = this.textures.getFrame(fxKey, String(af.frame));
+      const ox = fr && fr.width > 0 ? af.axisX / fr.width : 0.5;
+      const oy = fr && fr.height > 0 ? af.axisY / fr.height : 0.5;
+      const flip = Boolean(af.flipH) ? ex.facing === 1 : ex.facing === -1;
+      ex.sprite.setOrigin(flip ? 1 - ox : ox, oy);
+      ex.sprite.setFlipX(flip);
+      const px = ex.followOwner ? ex.owner.x + (ex.seq.offsetX ?? 0) * ex.facing : ex.baseX;
+      const py = ex.followOwner ? ex.owner.y + (ex.seq.offsetY ?? 0) : ex.baseY;
+      ex.sprite.setPosition(Math.round(px + af.dx * ex.scale * ex.facing), Math.round(py + af.dy * ex.scale));
+    }
+  }
+
   private spawnFxProjectile(f: FighterRuntime, sk: SkillDef): void {
     const isSuper = f.state === 'SUPER';
+    const slotKey = f.state === 'SUPER' ? 'super' : f.state === 'SPECIAL_2' ? 'special_2' : 'special_1';
+    const fxSpec = f.cfg.fxSpec;
+    const fxProj = fxSpec?.fxAnims?.[slotKey]?.proj;
+    const fxProjHit = fxSpec?.fxAnims?.[slotKey]?.projHit;
+
+    // 优先使用从动作包提取的真实 M.U.G.E.N 飞行道具 / 大招波束逐帧动画！
+    if (fxSpec && fxProj && fxProj.frames.length > 0 && this.textures.exists(fxSpec.key)) {
+      const f0 = fxProj.frames[0];
+      const sc = isSuper ? Math.max(0.62, Math.min(1.15, f.cfg.scale * 1.05)) : Math.max(0.55, Math.min(1.0, f.cfg.scale * 0.92));
+      const startX = f.x + f.facing * (fxProj.offsetX !== undefined ? Math.abs(fxProj.offsetX) : 28);
+      const startY = f.y + (fxProj.offsetY !== undefined ? fxProj.offsetY : -28);
+      const sp = this.add.sprite(startX, startY, fxSpec.key, String(f0.frame)).setDepth(isSuper ? 26 : 24);
+      sp.setScale(sc);
+      if (fxProj.additive) sp.setBlendMode(Phaser.BlendModes.ADD);
+      const fr = this.textures.getFrame(fxSpec.key, String(f0.frame));
+      const ox = fr && fr.width > 0 ? f0.axisX / fr.width : 0.5;
+      const oy = fr && fr.height > 0 ? f0.axisY / fr.height : 0.5;
+      const flip = Boolean(f0.flipH) ? f.facing === 1 : f.facing === -1;
+      sp.setOrigin(flip ? 1 - ox : ox, oy);
+      sp.setFlipX(flip);
+
+      // 优先使用原版 FX 帧的 Clsn1 攻击框推导碰撞宽高
+      let hitW = fr ? Math.max(22, Math.min(68, fr.width * sc * 0.72)) : 32;
+      let hitH = fr ? Math.max(20, Math.min(64, fr.height * sc * 0.72)) : 28;
+      if (f0.clsn1 && f0.clsn1.length > 0) {
+        const b = f0.clsn1[0];
+        hitW = Math.max(18, Math.abs(b[2] - b[0]) * sc);
+        hitH = Math.max(18, Math.abs(b[3] - b[1]) * sc);
+      }
+
+      this.projectiles.push({
+        owner: f.id,
+        obj: sp,
+        x: startX,
+        y: startY,
+        vx: f.facing * (fxProj.velX ?? sk.speed ?? 245),
+        facing: f.facing,
+        dmg: sk.dmg,
+        hitW,
+        hitH,
+        spinSpeed: 0,
+        life: 2.0,
+        color: sk.color,
+        fxKey: fxSpec.key,
+        fxSeq: fxProj,
+        fxHitSeq: fxProjHit,
+        fxScale: sc,
+        fxFrameIdx: 0,
+        fxTickAccum: 0,
+      });
+      return;
+    }
+
+    // 兜底：无原生 FX 图集的复古角色回退到 SkillFxFactory 程序化特效
     const spec = inferProjectileSpec(f.cfg.key, sk, isSuper);
     const startX = f.x + f.facing * 26;
     const startY = f.y + spec.yOffset;
@@ -704,6 +865,7 @@ export class FightScene extends Phaser.Scene {
       x: startX,
       y: startY,
       vx: f.facing * (sk.speed ?? 235),
+      facing: f.facing,
       dmg: sk.dmg,
       hitW: spec.hitW,
       hitH: spec.hitH,
@@ -800,6 +962,9 @@ export class FightScene extends Phaser.Scene {
       this.cameras.main.shake(isSuperAtt ? 170 : 105, isSuperAtt ? 0.014 : 0.009);
     }
     sfx.hit(heavy || isCounter || isSuperAtt);
+    if (heavy || isCounter || isSuperAtt || Math.random() < 0.45) {
+      voiceManager.play(def.cfg.key, 'hurt', 0.62);
+    }
 
     // 街机锐利星芒火花
     this.spawnImpactSpark(sparkX, sparkY, heavy || isCounter || isSuperAtt, false);
@@ -848,6 +1013,7 @@ export class FightScene extends Phaser.Scene {
     loser.vx = winner.facing * 120;
     loser.vy = -175;
     sfx.ko();
+    voiceManager.play(loser.cfg.key, 'ko', 0.85);
     this.cameras.main.shake(260, 0.014);
     this.showBanner('K.O.!', '#ff4d6d');
     this.updatePips();
@@ -856,6 +1022,8 @@ export class FightScene extends Phaser.Scene {
   private resetRound(): void {
     this.projectiles.forEach((p) => p.obj.destroy());
     this.projectiles = [];
+    this.explods.forEach((e) => e.sprite.destroy());
+    this.explods = [];
     this.roundNum += 1;
     this.roundTimer = ROUND_TIME;
 
@@ -870,7 +1038,8 @@ export class FightScene extends Phaser.Scene {
     this.phaseTimer = 1.15;
     this.showBanner(`ROUND ${this.roundNum}`, '#ffd166');
     sfx.roundStart();
-    musicEngine.playPhase('fight');
+    musicEngine.playForStage(this.initData.stageKey);
+    voiceManager.play(this.p2.cfg.key, 'intro', 0.66);
   }
 
   private updatePips(): void {
@@ -989,14 +1158,17 @@ export class FightScene extends Phaser.Scene {
           f.bufAction = 'none';
           if (!onGround) {
             this.setState(f, 'JUMP_ATK');
+            voiceManager.play(f.cfg.key, 'punch', 0.56);
             sfx.whiff();
           } else if (inp.down) {
             this.setState(f, 'CROUCH_PUNCH');
+            voiceManager.play(f.cfg.key, 'punch', 0.56);
             sfx.whiff();
           } else if (holdingFwd && dist < 38 && foe.state !== 'DOWN') {
             this.startThrow(f, foe);
           } else {
             this.setState(f, dist < 44 ? 'PUNCH_CLOSE' : 'PUNCH_FAR');
+            voiceManager.play(f.cfg.key, 'punch', 0.56);
             sfx.whiff();
           }
         } else if (useKick) {
@@ -1004,6 +1176,7 @@ export class FightScene extends Phaser.Scene {
           if (!onGround) this.setState(f, 'JUMP_ATK');
           else if (inp.down) this.setState(f, 'CROUCH_KICK');
           else this.setState(f, dist < 46 ? 'KICK_CLOSE' : 'KICK_FAR');
+          voiceManager.play(f.cfg.key, 'kick', 0.58);
           sfx.whiff();
         } else if (onGround) {
           const threatNear = (foe.state !== 'IDLE' && foe.state !== 'WALK' && foe.state !== 'WALK_BACK' && dist < 170) || hasIncomingProj;
@@ -1309,8 +1482,32 @@ export class FightScene extends Phaser.Scene {
       const p = this.projectiles[i];
       p.life -= dt;
       p.x += p.vx * dt;
-      p.obj.setPosition(p.x, p.y);
-      if (p.spinSpeed > 0) p.obj.rotation += p.spinSpeed * dt;
+
+      // 真实 M.U.G.E.N 飞行道具逐帧动画 + 轴心与翻转精准同步
+      if (p.fxKey && p.fxSeq && p.obj instanceof Phaser.GameObjects.Sprite) {
+        p.fxTickAccum = (p.fxTickAccum ?? 0) + dt * 60;
+        let idx = p.fxFrameIdx ?? 0;
+        const cur = p.fxSeq.frames[Math.min(idx, p.fxSeq.frames.length - 1)];
+        const durTicks = Math.max(1, cur?.ticks || 3);
+        if (p.fxTickAccum >= durTicks) {
+          p.fxTickAccum -= durTicks;
+          idx = (idx + 1) % p.fxSeq.frames.length;
+          p.fxFrameIdx = idx;
+        }
+        const af = p.fxSeq.frames[idx];
+        const sc = p.fxScale ?? 0.85;
+        if (p.obj.frame.name !== String(af.frame)) p.obj.setFrame(String(af.frame));
+        const fr = this.textures.getFrame(p.fxKey, String(af.frame));
+        const ox = fr && fr.width > 0 ? af.axisX / fr.width : 0.5;
+        const oy = fr && fr.height > 0 ? af.axisY / fr.height : 0.5;
+        const flip = Boolean(af.flipH) ? p.facing === 1 : p.facing === -1;
+        p.obj.setOrigin(flip ? 1 - ox : ox, oy);
+        p.obj.setFlipX(flip);
+        p.obj.setPosition(Math.round(p.x + af.dx * sc * p.facing), Math.round(p.y + af.dy * sc));
+      } else {
+        p.obj.setPosition(p.x, p.y);
+        if (p.spinSpeed > 0) p.obj.rotation += p.spinSpeed * dt;
+      }
 
       const att = p.owner === 1 ? this.p1 : this.p2;
       const foe = p.owner === 1 ? this.p2 : this.p1;
@@ -1325,6 +1522,10 @@ export class FightScene extends Phaser.Scene {
 
       if (hit && foe.invulnTimer <= 0 && this.phase === 'FIGHT') {
         this.applyHit(att, foe, p.dmg, true, 108);
+        // 命中时播放原版 M.U.G.E.N 消散/爆裂动画 (如 7005 / 7305 / 3006)
+        if (p.fxKey && p.fxHitSeq && p.fxHitSeq.frames.length > 0) {
+          this.spawnExplod(att, p.fxKey, p.fxHitSeq, p.x, p.y, false);
+        }
         p.obj.destroy();
         this.projectiles.splice(i, 1);
       } else if (p.life <= 0 || p.x < -40 || p.x > STAGE_W + 40) {
@@ -1369,13 +1570,18 @@ export class FightScene extends Phaser.Scene {
       const jitterX = this.hitstopTimer > 0 && f.shakeAmp > 0 ? Math.sin(this.time.now * 0.9) * f.shakeAmp : 0;
       if (this.hitstopTimer <= 0) f.shakeAmp = 0;
       if (af) {
-        // 精确 M.U.G.E.N 轴心点对齐：将 (axisX, axisY) 锁定在角色脚底世界坐标 (f.x, f.y)
-        const fr = this.textures.getFrame(f.cfg.key, String(af.frame));
+        // 精确 M.U.G.E.N 轴心点与帧号锁定：消除 flipH 反向跳变 & 判定框与画面脱节！
+        const frameStr = String(af.frame);
+        if (f.sprite.anims?.isPlaying) f.sprite.stop();
+        if (f.sprite.frame?.name !== frameStr) f.sprite.setFrame(frameStr);
+        const fr = this.textures.getFrame(f.cfg.key, frameStr);
         const ox = fr && fr.width > 0 ? af.axisX / fr.width : 0.5;
         const oy = fr && fr.height > 0 ? af.axisY / fr.height : 1;
-        f.sprite.setOrigin(f.facing === -1 ? 1 - ox : ox, oy);
+        const effectiveFlipX = Boolean(af.flipH) ? f.facing === 1 : f.facing === -1;
+        f.sprite.setOrigin(effectiveFlipX ? 1 - ox : ox, oy);
         f.sprite.setPosition(Math.round(f.x + jitterX + af.dx * f.cfg.scale * f.facing), Math.round(f.y + af.dy * f.cfg.scale));
-        f.sprite.setFlipX(Boolean(af.flipH) ? f.facing === 1 : f.facing === -1);
+        f.sprite.setFlipX(effectiveFlipX);
+        f.lastPlayedState = f.state;
       } else {
         f.sprite.setOrigin(0.5, 1);
         f.sprite.setPosition(Math.round(f.x + jitterX), Math.round(f.y));
@@ -1393,10 +1599,12 @@ export class FightScene extends Phaser.Scene {
         this.setSpriteTint(f.sprite, 'clear');
       }
 
-      const animKey = resolveAnimKey(f.cfg, f.state);
-      if (this.anims.exists(animKey) && f.lastPlayedState !== f.state) {
-        f.sprite.play(animKey, true);
-        f.lastPlayedState = f.state;
+      if (!af) {
+        const animKey = resolveAnimKey(f.cfg, f.state);
+        if (this.anims.exists(animKey) && f.lastPlayedState !== f.state) {
+          f.sprite.play(animKey, true);
+          f.lastPlayedState = f.state;
+        }
       }
 
       // 调试判定框显示（按 H 键切换）：绿=受击框 Clsn2，红=攻击框 Clsn1
@@ -1493,6 +1701,7 @@ export class FightScene extends Phaser.Scene {
       }
 
       this.updateProjectiles(dt);
+      this.updateExplods(dt);
       this.syncVisuals(dt);
       return;
     }
@@ -1507,7 +1716,9 @@ export class FightScene extends Phaser.Scene {
         if (this.p1.roundsWon >= 2 || this.p2.roundsWon >= 2) {
           this.phase = 'MATCH_END';
           musicEngine.playPhase('victory');
-          const champ = this.p1.roundsWon >= 2 ? this.p1.cfg.displayName : this.p2.cfg.displayName;
+          const winner = this.p1.roundsWon >= 2 ? this.p1 : this.p2;
+          const champ = winner.cfg.displayName;
+          voiceManager.play(winner.cfg.key, 'win', 0.88);
           this.showBanner(`${champ} 获胜!`, '#ffd166');
           const retry = addCrispText(this, 165, 138, '再来一局', 10, {
             color: '#fff',
