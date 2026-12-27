@@ -66,8 +66,8 @@ const CHAR_ACTION_OVERRIDES = {
     throw: [840, 802],
   },
   don: {
-    special_1: [1000, 1100],
-    special_2: [1100, 1200],
+    special_1: [1000],
+    special_2: [630, 600, 1300],
     super: [1300, 1200],
     throw: [810, 800],
   },
@@ -94,6 +94,21 @@ const CHAR_ACTION_OVERRIDES = {
     special_2: [1500, 1300],
     super: [1600, 1500],
     throw: [810, 800],
+  },
+  sf6_ryu: {
+    special_1: [1000],
+    special_2: [1205, 1202], // 真实升龙拳（原 1100 是 OD 波动拳！）
+    super: [3000],
+  },
+  sf6_ken: {
+    special_1: [1000],
+    special_2: [1205, 1202], // 真实升龙拳！
+    super: [3000],
+  },
+  sf6_guile: {
+    special_1: [1000],
+    special_2: [1205, 1202], // 真实倒跃脚刀（原 1100 是 OD 音速手刀！）
+    super: [3000],
   },
   sf6_akuma: {
     special_1: [1000],
@@ -177,6 +192,21 @@ const CHAR_FX_OVERRIDES = {
   sf6_chunli: {
     special_1: { proj: 1005, projHit: 1007, velX: 240, offsetX: 30, offsetY: -56 },
     super: { proj: 3005, projHit: 3006, velX: 290, offsetX: 34, offsetY: -56 },
+  },
+  sf6_ryu: {
+    special_1: [1000],
+    special_2: [1205, 1202], // 真实升龙拳（原 1100 是 OD 波动拳！）
+    super: [3000],
+  },
+  sf6_ken: {
+    special_1: [1000],
+    special_2: [1205, 1202], // 真实升龙拳！
+    super: [3000],
+  },
+  sf6_guile: {
+    special_1: [1000],
+    special_2: [1205, 1202], // 真实倒跃脚刀（原 1100 是 OD 音速手刀！）
+    super: [3000],
   },
   sf6_akuma: {
     special_1: { proj: 1005, velX: 255, offsetX: 32, offsetY: -60 },

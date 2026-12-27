@@ -86,8 +86,9 @@ interface FighterRuntime {
   backTapTime: number;
   wasHoldingBack: boolean;
   shakeAmp: number;
-  // 防止技能连按无限滞空/飞出屏幕
+  // 防止技能连按无限滞空/飞出屏幕 & 远程技能必发保障标记
   skillCooldown: number;
+  projSpawned: boolean;
 }
 
 interface ProjectileRuntime {
@@ -304,6 +305,7 @@ export class FightScene extends Phaser.Scene {
       wasHoldingBack: false,
       shakeAmp: 0,
       skillCooldown: 0,
+      projSpawned: false,
     };
   }
 
@@ -590,6 +592,7 @@ export class FightScene extends Phaser.Scene {
     f.fdFrameIdx = 0;
     f.stateTotal = total !== undefined ? total : Math.max(0.16, Math.min(0.65, animDur));
     f.hitDone = false;
+    f.projSpawned = false;
     if (st !== 'SPECIAL_1' && st !== 'SPECIAL_2' && st !== 'SUPER') {
       f.activeSkill = null;
       f.dashHitsLeft = 0;
@@ -899,28 +902,34 @@ export class FightScene extends Phaser.Scene {
     const fxProj = fxSpec?.fxAnims?.[slotKey]?.proj;
     const fxProjHit = fxSpec?.fxAnims?.[slotKey]?.projHit;
 
-    // 优先使用从动作包提取的真实 M.U.G.E.N 飞行道具 / 大招波束逐帧动画！
+    // 优先使用从动作包提取的真实 M.U.G.E.N 飞行道具 / 大招波束逐帧动画（放大 30% 更震撼且严格对齐手部高度！）
     if (fxSpec && fxProj && fxProj.frames.length > 0 && this.textures.exists(fxSpec.key)) {
       const f0 = fxProj.frames[0];
       const fr = this.textures.getFrame(fxSpec.key, String(f0.frame));
       const rawH = Math.max(10, fr?.height || 36);
-      const targetVisH = isSuper ? Math.min(72, f.cfg.targetHeight * 0.96) : Math.min(48, f.cfg.targetHeight * 0.62);
-      const sc = Phaser.Math.Clamp(targetVisH / rawH, 0.36, 1.85);
+      const targetVisH = isSuper
+        ? Math.min(92, f.cfg.targetHeight * 1.18)
+        : Math.min(64, f.cfg.targetHeight * 0.80);
+      const sc = Phaser.Math.Clamp(targetVisH / rawH, 0.42, 2.25);
       const visH = rawH * sc;
 
-      // 全人物统一物理对齐：贴地波贴近地面，标准气功/波束精准对齐角色胸手高度！
+      // 全人物统一物理对齐：贴地波贴紧地面，标准气功/波束精准对齐角色手掌高度（绝不飞在天上！）
       const isGroundProj =
         /地冰|烈风|震荡|全垒打|冲击波|地波/.test(sk.name) ||
         f.cfg.key === 'shredder' ||
         (f.cfg.key === 'cvsgeese' && slotKey === 'special_1');
       const startX = Phaser.Math.Clamp(
-        f.x + f.facing * Math.max(24, Math.round(f.cfg.targetHeight * 0.48)),
+        f.x + f.facing * Math.max(26, Math.round(f.cfg.targetHeight * 0.50)),
         LEFT_WALL,
         RIGHT_WALL
       );
       const startY = isGroundProj
-        ? FLOOR_Y - Math.max(14, Math.round(visH * 0.48))
-        : Math.round(f.y - f.cfg.targetHeight * 0.56);
+        ? FLOOR_Y - Math.max(18, Math.round(visH * 0.44))
+        : Math.max(TOP_CEILING + 8, Math.round(f.y - f.cfg.targetHeight * 0.56));
+
+      // 掌心出手闪光环（视觉上紧紧连住手部发波瞬间！）
+      const muzzle = this.add.circle(startX, startY, isSuper ? 12 : 7, sk.color, 0.85).setDepth(27);
+      this.tweens.add({ targets: muzzle, scale: isSuper ? 2.6 : 1.9, alpha: 0, duration: 130, onComplete: () => muzzle.destroy() });
 
       const sp = this.add.sprite(startX, startY, fxSpec.key, String(f0.frame)).setDepth(isSuper ? 26 : 24);
       sp.setScale(sc);
@@ -929,8 +938,8 @@ export class FightScene extends Phaser.Scene {
       const flip = Boolean(f0.flipH) ? f.facing === 1 : f.facing === -1;
       sp.setFlipX(flip);
 
-      const hitW = fr ? Math.max(22, Math.min(64, fr.width * sc * 0.72)) : 30;
-      const hitH = Math.max(20, Math.min(58, visH * 0.78));
+      const hitW = fr ? Math.max(26, Math.min(76, fr.width * sc * 0.74)) : 34;
+      const hitH = Math.max(22, Math.min(68, visH * 0.78));
       const baseSpeed = (fxProj.velX ?? sk.speed ?? 230) * PROJ_SPEED_SCALE;
 
       this.projectiles.push({
@@ -958,8 +967,11 @@ export class FightScene extends Phaser.Scene {
 
     const spec = inferProjectileSpec(f.cfg.key, sk, isSuper);
     const startX = Phaser.Math.Clamp(f.x + f.facing * 26, LEFT_WALL, RIGHT_WALL);
-    const startY = Math.round(f.y - f.cfg.targetHeight * 0.54);
+    const startY = Math.max(TOP_CEILING + 8, Math.round(f.y - f.cfg.targetHeight * 0.56));
+    const muzzle = this.add.circle(startX, startY, isSuper ? 11 : 6, sk.color, 0.85).setDepth(27);
+    this.tweens.add({ targets: muzzle, scale: isSuper ? 2.4 : 1.8, alpha: 0, duration: 120, onComplete: () => muzzle.destroy() });
     const obj = createProjectileVisual(this, startX, startY, f.facing, sk.color, spec, isSuper);
+    obj.setScale(isSuper ? 1.38 : 1.24);
 
     this.projectiles.push({
       owner: f.id,
@@ -969,8 +981,8 @@ export class FightScene extends Phaser.Scene {
       vx: f.facing * ((sk.speed ?? 225) * PROJ_SPEED_SCALE),
       facing: f.facing,
       dmg: sk.dmg,
-      hitW: spec.hitW,
-      hitH: spec.hitH,
+      hitW: spec.hitW * 1.2,
+      hitH: spec.hitH * 1.2,
       spinSpeed: spec.spinSpeed,
       life: 2.1,
       color: sk.color,
@@ -1245,11 +1257,11 @@ export class FightScene extends Phaser.Scene {
         const useKick = inp.kickJust || f.bufAction === 'kick';
         const useJump = inp.up || (onGround && f.bufAction === 'jump');
 
-        // 出招判定（支持经典搓招 + 单键快捷 + 120ms 输入缓冲）
+        // 出招判定（严格一对一：L=必杀1 / U=特技2 / 满气L=超必杀，绝不按键劫持混淆！）
         if (motion === 'super' || (useSp1 && f.meter >= 100)) {
           f.bufAction = 'none';
           this.startSkill(f, 'super');
-        } else if (motion === 'special_2' || useSp2 || (useSp1 && (inp.down || holdingFwd))) {
+        } else if (motion === 'special_2' || useSp2) {
           f.bufAction = 'none';
           this.startSkill(f, 'special_2');
         } else if (motion === 'special_1' || useSp1) {
@@ -1457,6 +1469,17 @@ export class FightScene extends Phaser.Scene {
             return;
           }
         }
+        // 远程飞行道具 & 地波必发保障（彻底与 clsn1/hitDone 解耦：地面/空中绝不丢波！）
+        if ((f.state === 'SPECIAL_1' || f.state === 'SPECIAL_2' || f.state === 'SUPER') && f.activeSkill) {
+          const sk = f.activeSkill;
+          const releaseAt = Math.min(0.14, f.stateTotal * 0.24);
+          if (!f.projSpawned && (sk.type === 'projectile' || sk.type === 'ground_wave') && f.stateTimer >= releaseAt) {
+            f.projSpawned = true;
+            if (sk.type === 'projectile') this.spawnFxProjectile(f, sk);
+            else this.spawnGroundWave(f, foe, sk);
+          }
+        }
+
         // 攻击判定帧窗口触发（M.U.G.E.N 角色优先使用真实 Clsn1 vs Clsn2 矩形碰撞！）
         const dist = Math.abs(foe.x - f.x);
         const yDiff = Math.abs(foe.y - f.y);
@@ -1485,13 +1508,7 @@ export class FightScene extends Phaser.Scene {
             }
           } else if ((f.state === 'SPECIAL_1' || f.state === 'SPECIAL_2' || f.state === 'SUPER') && f.activeSkill) {
             const sk = f.activeSkill;
-            if (sk.type === 'projectile') {
-              f.hitDone = true;
-              this.spawnFxProjectile(f, sk);
-            } else if (sk.type === 'ground_wave') {
-              f.hitDone = true;
-              this.spawnGroundWave(f, foe, sk);
-            } else if (sk.type === 'grab') {
+            if (sk.type === 'grab') {
               const signedDx = (foe.x - f.x) * f.facing;
               if (signedDx >= -8 && signedDx <= (sk.range ?? 46) + 12 && yDiff <= 38) {
                 f.hitDone = true;
@@ -1537,6 +1554,12 @@ export class FightScene extends Phaser.Scene {
         }
 
         if (f.stateTimer >= f.stateTotal) {
+          // 退出状态前最终兜底：确保远程技能/地波 100% 发出
+          if (!f.projSpawned && f.activeSkill && (f.activeSkill.type === 'projectile' || f.activeSkill.type === 'ground_wave')) {
+            f.projSpawned = true;
+            if (f.activeSkill.type === 'projectile') this.spawnFxProjectile(f, f.activeSkill);
+            else this.spawnGroundWave(f, foe, f.activeSkill);
+          }
           if (f.state === 'DOWN') {
             this.setState(f, 'GETUP', 0.24);
             f.invulnTimer = 0.28;
