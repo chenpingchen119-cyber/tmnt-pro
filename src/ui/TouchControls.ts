@@ -98,6 +98,14 @@ class TouchController {
     this.bindActionButtons();
     this.bindSystemButtons();
 
+    const modeBtn = document.getElementById('pad-mode-btn');
+    modeBtn?.addEventListener('click', (e) => {
+      e.preventDefault();
+      const stick = this.dpadZone?.classList.toggle('stick-mode') ?? false;
+      modeBtn.textContent = stick ? '悬浮摇杆' : '十字键';
+      haptic(8);
+    });
+
     window.addEventListener('blur', () => this.resetAll());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.resetAll();

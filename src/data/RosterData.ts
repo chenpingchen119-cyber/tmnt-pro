@@ -191,6 +191,62 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     },
   },
 
+  // === Street Fighter 6 3D 适配角色（6 位高清真帧数据！） ===
+  sf6_ryu: {
+    displayName: '隆(SF6)', gameTag: 'SF6', color: 0xf8fafc,
+    hp: 108, walkSpeed: 82, runSpeed: 150, jumpVy: -252, targetHeight: 64,
+    skills: {
+      special_1: mkProj('波动拳', 14, 0x38bdf8, 244, 'special_1'),
+      special_2: mkAnti('升龙拳', 17, 0xfef08a, -242, 98, 'special_2'),
+      super: mkProj('真·升龙波', 26, 0x7dd3fc, 305, 'special_1'),
+    },
+  },
+  sf6_ken: {
+    displayName: '肯(SF6)', gameTag: 'SF6', color: 0xef4444,
+    hp: 106, walkSpeed: 88, runSpeed: 158, jumpVy: -256, targetHeight: 64,
+    skills: {
+      special_1: mkProj('炎波动拳', 13, 0xfb923c, 246, 'special_1'),
+      special_2: mkAnti('龙尾升龙拳', 17, 0xff5a1f, -244, 106, 'special_2'),
+      super: mkDash('神龙烈破', 26, 0xfbbf24, 300, 0.40, 'special_2', 4),
+    },
+  },
+  sf6_chunli: {
+    displayName: '春丽(SF6)', gameTag: 'SF6', color: 0x38bdf8,
+    hp: 98, walkSpeed: 94, runSpeed: 166, jumpVy: -264, targetHeight: 62,
+    skills: {
+      special_1: mkProj('气功掌', 13, 0x7dd3fc, 238, 'special_1'),
+      special_2: mkAnti('天升脚', 16, 0x38bdf8, -242, 120, 'special_2'),
+      super: mkDash('苍兰华', 25, 0xbae6fd, 298, 0.40, 'special_1', 5),
+    },
+  },
+  sf6_guile: {
+    displayName: '古烈(SF6)', gameTag: 'SF6', color: 0x84cc16,
+    hp: 110, walkSpeed: 80, runSpeed: 140, jumpVy: -246, targetHeight: 64,
+    skills: {
+      special_1: mkProj('音速手刀', 15, 0xd9f99d, 260, 'special_1'),
+      special_2: mkAnti('倒跃脚刀', 17, 0xfef08a, -244, 88, 'special_2'),
+      super: mkWave('音速飓风阵', 26, 0xbef264, 6, 28, 65, 'special_1'),
+    },
+  },
+  sf6_cammy: {
+    displayName: '嘉米(SF6)', gameTag: 'SF6', color: 0x10b981,
+    hp: 98, walkSpeed: 96, runSpeed: 170, jumpVy: -266, targetHeight: 61,
+    skills: {
+      special_1: mkDash('螺旋箭', 14, 0x6ee7b7, 280, 0.32, 'special_1', 3),
+      special_2: mkAnti('加农钉刺', 16, 0xfde047, -244, 124, 'special_2'),
+      super: mkDash('三角突袭', 25, 0xa7f3d0, 320, 0.40, 'special_1', 5),
+    },
+  },
+  sf6_akuma: {
+    displayName: '豪鬼(SF6)', gameTag: 'BOSS', color: 0xdc2626,
+    hp: 100, walkSpeed: 90, runSpeed: 162, jumpVy: -260, targetHeight: 65,
+    skills: {
+      special_1: mkProj('豪波动拳', 15, 0xef4444, 258, 'special_1'),
+      special_2: mkAnti('豪升龙拳', 18, 0xfde047, -248, 108, 'special_2'),
+      super: mkDash('瞬狱杀', 29, 0xf87171, 330, 0.42, 'super', 5),
+    },
+  },
+
   // === Warusaki3 CvS2 M.U.G.E.N. 殿堂级角色包（26 位真实 60fps 帧数据 + 判定框！） ===
   cvsryu: {
     displayName: '隆(CvS)', gameTag: 'CvS2', color: 0xf8fafc,

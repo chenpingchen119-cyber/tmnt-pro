@@ -131,6 +131,44 @@ function encodePNG(width, height, rgba) {
   return Buffer.concat([sig, pngChunk('IHDR', ihdr), pngChunk('IDAT', idat), pngChunk('IEND', Buffer.alloc(0))]);
 }
 
+// ==================== RGBA 等比缩放（用于把 3D 高清 SF6 大帧压至清晰轻巧尺寸） ====================
+function resizeRGBA(srcRGBA, sw, sh, dw, dh) {
+  if (dw === sw && dh === sh) return srcRGBA;
+  const out = Buffer.alloc(dw * dh * 4);
+  const scaleX = sw / dw;
+  const scaleY = sh / dh;
+  for (let y = 0; y < dh; y++) {
+    const sy0 = Math.floor(y * scaleY);
+    const sy1 = Math.min(sh, Math.max(sy0 + 1, Math.floor((y + 1) * scaleY)));
+    for (let x = 0; x < dw; x++) {
+      const sx0 = Math.floor(x * scaleX);
+      const sx1 = Math.min(sw, Math.max(sx0 + 1, Math.floor((x + 1) * scaleX)));
+      let r = 0, g = 0, b = 0, a = 0, cnt = 0;
+      for (let sy = sy0; sy < sy1; sy++) {
+        for (let sx = sx0; sx < sx1; sx++) {
+          const o = (sy * sw + sx) * 4;
+          const pa = srcRGBA[o + 3];
+          if (pa > 0) {
+            r += srcRGBA[o] * pa;
+            g += srcRGBA[o + 1] * pa;
+            b += srcRGBA[o + 2] * pa;
+            a += pa;
+          }
+          cnt++;
+        }
+      }
+      const doff = (y * dw + x) * 4;
+      if (a > 0) {
+        out[doff] = Math.min(255, Math.round(r / a));
+        out[doff + 1] = Math.min(255, Math.round(g / a));
+        out[doff + 2] = Math.min(255, Math.round(b / a));
+        out[doff + 3] = Math.min(255, Math.round(a / cnt));
+      }
+    }
+  }
+  return out;
+}
+
 // ==================== 读取 M.U.G.E.N .act 调色板（反序 255 -> 0） ====================
 function loadActPalette(filePath) {
   if (!filePath || !fs.existsSync(filePath)) return null;
@@ -419,12 +457,19 @@ export function importMugenChar(charDir, customKey = null, updateManifest = true
   const sprites = parseSFFv1(meta.sffPath, actPal);
   const airActions = parseAIR(meta.airPath);
 
-  // 提取官方 (9000,1) 大立绘（回退 9000,0）
+  // 提取官方 (9000,1) 大立绘（回退 9000,0），过高时等比压缩至 160px
   let hasPortrait = false;
   const bigP = sprites.get('9000,1') || sprites.get('9000,0');
   if (bigP && bigP.width >= 20 && bigP.height >= 20) {
+    let pw = bigP.width, ph = bigP.height, pRgba = bigP.rgba;
+    if (ph > 160) {
+      const ps = 160 / ph;
+      pw = Math.max(1, Math.round(pw * ps));
+      ph = 160;
+      pRgba = resizeRGBA(bigP.rgba, bigP.width, bigP.height, pw, ph);
+    }
     fs.mkdirSync(PORTRAITS_DIR, { recursive: true });
-    fs.writeFileSync(path.join(PORTRAITS_DIR, `${key}.png`), encodePNG(bigP.width, bigP.height, bigP.rgba));
+    fs.writeFileSync(path.join(PORTRAITS_DIR, `${key}.png`), encodePNG(pw, ph, pRgba));
     hasPortrait = true;
   }
 
@@ -454,8 +499,36 @@ export function importMugenChar(charDir, customKey = null, updateManifest = true
 
   if (usedKeys.size === 0) throw new Error(`No usable actions in ${meta.airPath}`);
 
-  // 紧凑 Shelf Packing
-  const orderedSprites = [...usedKeys].map((k) => ({ key: k, sp: sprites.get(k) }));
+  // 检测是否属于高分辨率 3D 渲染角色（idle 高度 > 165px 时自动等比缩放到 128px，保持轴心与判定框 100% 同步！）
+  const idleRaw = slotFrames.idle || [];
+  let rawIdleH = 80;
+  if (idleRaw.length > 0) {
+    const hs = idleRaw.map((f) => sprites.get(`${f.group},${f.image}`).height).sort((a, b) => a - b);
+    rawIdleH = hs[Math.floor(hs.length / 2)];
+  }
+  const spriteScale = rawIdleH > 165 ? 128 / rawIdleH : 1;
+
+  // 紧凑 Shelf Packing（支持 3D 帧自动缩放瘦身）
+  const orderedSprites = [...usedKeys].map((k) => {
+    const orig = sprites.get(k);
+    if (spriteScale < 1) {
+      const nw = Math.max(1, Math.round(orig.width * spriteScale));
+      const nh = Math.max(1, Math.round(orig.height * spriteScale));
+      return {
+        key: k,
+        sp: {
+          ...orig,
+          width: nw,
+          height: nh,
+          axisX: Math.round(orig.axisX * spriteScale),
+          axisY: Math.round(orig.axisY * spriteScale),
+          rgba: resizeRGBA(orig.rgba, orig.width, orig.height, nw, nh),
+        },
+      };
+    }
+    return { key: k, sp: orig };
+  });
+  const scaledSpriteMap = new Map(orderedSprites.map((o) => [o.key, o.sp]));
   orderedSprites.sort((a, b) => b.sp.height - a.sp.height);
   const pad = 2;
   const maxRowW = 1024;
@@ -500,30 +573,26 @@ export function importMugenChar(charDir, customKey = null, updateManifest = true
   }
 
   const framedataActions = {};
+  const scBox = (b) => b.map((v) => Math.round(v * spriteScale));
   for (const [slot, frames] of Object.entries(slotFrames)) {
     framedataActions[slot] = frames.map((f) => {
       const idx = spriteIndexMap.get(`${f.group},${f.image}`);
-      const sp = sprites.get(`${f.group},${f.image}`);
+      const sp = scaledSpriteMap.get(`${f.group},${f.image}`);
       return {
         frame: idx,
         ticks: f.ticks,
-        dx: f.dx,
-        dy: f.dy,
+        dx: Math.round(f.dx * spriteScale),
+        dy: Math.round(f.dy * spriteScale),
         axisX: sp.axisX,
         axisY: sp.axisY,
         flipH: f.flipH,
-        clsn1: f.clsn1,
-        clsn2: f.clsn2,
+        clsn1: spriteScale < 1 ? f.clsn1.map(scBox) : f.clsn1,
+        clsn2: spriteScale < 1 ? f.clsn2.map(scBox) : f.clsn2,
       };
     });
   }
 
-  const idleList = slotFrames.idle || [];
-  let avgBodyH = 80;
-  if (idleList.length > 0) {
-    const hs = idleList.map((f) => sprites.get(`${f.group},${f.image}`).height).sort((a, b) => a - b);
-    avgBodyH = hs[Math.floor(hs.length / 2)];
-  }
+  let avgBodyH = Math.round(rawIdleH * spriteScale);
 
   fs.mkdirSync(SPRITES_DIR, { recursive: true });
   const pngBuf = encodePNG(atlasW, atlasH, atlasRGBA);

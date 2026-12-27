@@ -1402,6 +1402,72 @@
       ]
     },
     {
+      "key": "sf6_akuma",
+      "width": 129,
+      "height": 128,
+      "frameCount": 122,
+      "avgBodyH": 128,
+      "hasFx": false,
+      "hasPortrait": true,
+      "hasFrameData": true,
+      "tags": []
+    },
+    {
+      "key": "sf6_cammy",
+      "width": 154,
+      "height": 173,
+      "frameCount": 208,
+      "avgBodyH": 128,
+      "hasFx": false,
+      "hasPortrait": true,
+      "hasFrameData": true,
+      "tags": []
+    },
+    {
+      "key": "sf6_chunli",
+      "width": 153,
+      "height": 179,
+      "frameCount": 218,
+      "avgBodyH": 128,
+      "hasFx": false,
+      "hasPortrait": true,
+      "hasFrameData": true,
+      "tags": []
+    },
+    {
+      "key": "sf6_guile",
+      "width": 154,
+      "height": 170,
+      "frameCount": 235,
+      "avgBodyH": 128,
+      "hasFx": false,
+      "hasPortrait": true,
+      "hasFrameData": true,
+      "tags": []
+    },
+    {
+      "key": "sf6_ken",
+      "width": 133,
+      "height": 146,
+      "frameCount": 250,
+      "avgBodyH": 128,
+      "hasFx": false,
+      "hasPortrait": true,
+      "hasFrameData": true,
+      "tags": []
+    },
+    {
+      "key": "sf6_ryu",
+      "width": 143,
+      "height": 150,
+      "frameCount": 228,
+      "avgBodyH": 128,
+      "hasFx": false,
+      "hasPortrait": true,
+      "hasFrameData": true,
+      "tags": []
+    },
+    {
       "key": "shredder",
       "width": 52,
       "height": 79,

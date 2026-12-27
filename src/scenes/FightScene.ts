@@ -74,6 +74,12 @@ interface FighterRuntime {
   prevRight: boolean;
   bufAction: 'none' | 'punch' | 'kick' | 'sp1' | 'sp2' | 'jump';
   bufExpireAt: number;
+  // 打击感与防御系统：破防条 / 弹地标记 / 后跳闪避 / 受击颤抖
+  guardMeter: number;
+  hasBounced: boolean;
+  backTapTime: number;
+  wasHoldingBack: boolean;
+  shakeAmp: number;
 }
 
 interface ProjectileRuntime {
@@ -251,6 +257,11 @@ export class FightScene extends Phaser.Scene {
       prevRight: false,
       bufAction: 'none',
       bufExpireAt: 0,
+      guardMeter: 0,
+      hasBounced: false,
+      backTapTime: 0,
+      wasHoldingBack: false,
+      shakeAmp: 0,
     };
   }
 
@@ -303,12 +314,12 @@ export class FightScene extends Phaser.Scene {
     this.combo1Txt = addCrispText(this, 28, 52, '', 11, { fontStyle: 'bold', color: '#fde047', stroke: '#000', strokeThickness: 2 }).setDepth(35);
     this.combo2Txt = addCrispText(this, 398, 52, '', 11, { fontStyle: 'bold', color: '#fde047', stroke: '#000', strokeThickness: 2 }).setOrigin(1, 0).setDepth(35);
 
-    // 左下角返回选人按钮
-    this.backBtn = addCrispText(this, 8, 229, '← 选人', 8, {
+    // 左上角返回选人按钮（避开左下角摇杆/十字键）
+    this.backBtn = addCrispText(this, 8, 36, '← 选人', 7.5, {
       color: '#f8fafc',
       backgroundColor: '#000000aa',
       padding: { x: 4, y: 2 },
-    }).setOrigin(0, 1).setDepth(40).setInteractive({ useHandCursor: true });
+    }).setOrigin(0, 0).setDepth(40).setInteractive({ useHandCursor: true });
     this.backBtn.on('pointerdown', () => {
       sfx.unlock();
       this.scene.start('SelectScene');
@@ -534,6 +545,58 @@ export class FightScene extends Phaser.Scene {
     }
   }
 
+  private spawnImpactSpark(x: number, y: number, heavy: boolean, isBlock = false): void {
+    const g = this.add.graphics({ x, y }).setDepth(29);
+    if (isBlock) {
+      // 蓝色防御六边冲击波
+      g.lineStyle(2, 0x7dd3fc, 0.95);
+      g.strokeCircle(0, 0, 8);
+      g.lineStyle(1.5, 0xffffff, 0.9);
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        g.lineBetween(Math.cos(a) * 4, Math.sin(a) * 4, Math.cos(a) * 14, Math.sin(a) * 14);
+      }
+      this.tweens.add({ targets: g, scale: 1.85, alpha: 0, duration: 150, onComplete: () => g.destroy() });
+      return;
+    }
+
+    // 街机锐利十字星芒 + 扩散冲击环
+    const col = heavy ? 0xffb703 : 0xfef08a;
+    const len = heavy ? 22 : 13;
+    g.lineStyle(heavy ? 3 : 2, col, 0.95);
+    g.lineBetween(-len, 0, len, 0);
+    g.lineBetween(0, -len, 0, len);
+    g.lineStyle(heavy ? 2 : 1.5, 0xffffff, 1);
+    const d = len * 0.65;
+    g.lineBetween(-d, -d, d, d);
+    g.lineBetween(-d, d, d, -d);
+    g.fillStyle(0xffffff, 1);
+    g.fillCircle(0, 0, heavy ? 5 : 3);
+    g.lineStyle(heavy ? 2 : 1.2, heavy ? 0xff6b35 : 0xfde047, 0.9);
+    g.strokeCircle(0, 0, heavy ? 9 : 6);
+    this.tweens.add({
+      targets: g,
+      scale: heavy ? 1.9 : 1.45,
+      alpha: 0,
+      rotation: 0.45,
+      duration: heavy ? 180 : 120,
+      onComplete: () => g.destroy(),
+    });
+  }
+
+  private triggerSuperFlash(f: FighterRuntime, title: string): void {
+    const dim = this.add.rectangle(STAGE_W / 2, STAGE_H / 2, STAGE_W, STAGE_H, 0x020617, 0.68).setDepth(10);
+    const ring = this.add.graphics({ x: f.x, y: f.y - 32 }).setDepth(11);
+    ring.lineStyle(4, 0xfde047, 1);
+    ring.strokeCircle(0, 0, 14);
+    ring.lineStyle(2, 0x38bdf8, 0.9);
+    ring.strokeCircle(0, 0, 26);
+    this.hitstopTimer = Math.max(this.hitstopTimer, 0.16);
+    this.tweens.add({ targets: ring, scale: 3.4, alpha: 0, duration: 280, onComplete: () => ring.destroy() });
+    this.tweens.add({ targets: dim, alpha: 0, duration: 300, onComplete: () => dim.destroy() });
+    this.showFloatingText(f.x, f.y - 72, `★ ${title}! ★`, '#fde047');
+  }
+
   private startSkill(f: FighterRuntime, slot: 'special_1' | 'special_2' | 'super'): void {
     const sk = f.cfg.skills[slot];
     f.activeSkill = sk;
@@ -552,8 +615,8 @@ export class FightScene extends Phaser.Scene {
 
     if (slot === 'super') {
       f.meter = 0;
-      this.cameras.main.flash(180, 255, 255, 255, false);
-      this.showFloatingText(f.x, f.y - 68, sk.name + '!', '#ffe66d');
+      this.triggerSuperFlash(f, sk.name);
+      this.cameras.main.flash(140, 255, 245, 190, false);
     } else {
       this.showFloatingText(f.x, f.y - 62, sk.name, '#7de8ff');
     }
@@ -684,49 +747,85 @@ export class FightScene extends Phaser.Scene {
   ): void {
     if (this.phase !== 'FIGHT' || def.invulnTimer > 0 || def.state === 'DOWN') return;
 
+    const sparkX = (att.x + def.x) * 0.5;
+    const sparkY = def.y - 30;
     const isGuarding = !unblockable && (def.state === 'BLOCK' || def.state === 'CROUCH_BLOCK');
     if (isGuarding) {
-      const chip = Math.max(1, Math.floor(dmg * 0.2));
+      const chip = Math.max(1, Math.floor(dmg * 0.18));
       def.hp = Math.max(1, def.hp - chip);
-      def.vx = att.facing * 55;
+      def.guardMeter = Math.min(100, def.guardMeter + (heavy ? 24 : 12));
+      def.shakeAmp = 1.5;
+      // 角落防御推力反作用：退无可退时推开进攻方！
+      const defAtWall = def.x <= LEFT_WALL + 4 || def.x >= RIGHT_WALL - 4;
+      if (defAtWall) att.vx = -att.facing * 72;
+      else def.vx = att.facing * 62;
       def.meter = Math.min(100, def.meter + 6);
       att.meter = Math.min(100, att.meter + 5);
+      this.hitstopTimer = heavy ? 0.05 : 0.03;
       sfx.block();
-      this.showFloatingText(def.x, def.y - 42, '格挡', '#93c5fd');
+      this.spawnImpactSpark(sparkX, sparkY, heavy, true);
+      if (def.guardMeter >= 100) {
+        // 破防大硬直！
+        def.guardMeter = 0;
+        this.setState(def, 'DIZZY', 0.92);
+        this.cameras.main.shake(150, 0.012);
+        this.showFloatingText(def.x, def.y - 54, '破防!', '#f87171');
+      } else {
+        this.showFloatingText(def.x, def.y - 44, '格挡', '#93c5fd');
+      }
       return;
     }
 
-    def.hp = Math.max(0, def.hp - dmg);
-    def.flashTimer = 0.10;
+    // 破招检测（对方出招瞬间被击中 +20% 伤害 + 重顿帧！）
+    const isCounter =
+      def.state === 'PUNCH_FAR' || def.state === 'PUNCH_CLOSE' ||
+      def.state === 'KICK_FAR' || def.state === 'KICK_CLOSE' ||
+      def.state === 'CROUCH_PUNCH' || def.state === 'CROUCH_KICK';
+    // 连段伤害递减保护（防止无限一套秒杀，保留高连击成就感）
+    att.combo += 1;
+    att.comboTimer = 1.25;
+    const scale = Math.max(0.45, 1 - (att.combo - 1) * 0.08);
+    const finalDmg = Math.max(2, Math.round(dmg * (isCounter ? 1.2 : 1) * scale));
+
+    def.hp = Math.max(0, def.hp - finalDmg);
+    def.flashTimer = heavy ? 0.11 : 0.08;
+    def.shakeAmp = heavy || isCounter ? 3.2 : 1.8;
     att.meter = Math.min(100, att.meter + (heavy ? 16 : 10));
     def.meter = Math.min(100, def.meter + 9);
-    att.combo += 1;
-    att.comboTimer = 1.1;
 
-    this.hitstopTimer = heavy ? 0.065 : 0.035;
-    if (heavy) this.cameras.main.shake(110, 0.009);
-    sfx.hit(heavy);
+    // 阶梯式顿帧（Hitstop）：轻3f / 重5f / 破招&超杀8f
+    const isSuperAtt = att.state === 'SUPER';
+    this.hitstopTimer = isSuperAtt ? 0.13 : heavy || isCounter ? 0.082 : 0.048;
+    if (heavy || isCounter || isSuperAtt) {
+      this.cameras.main.shake(isSuperAtt ? 170 : 105, isSuperAtt ? 0.014 : 0.009);
+    }
+    sfx.hit(heavy || isCounter || isSuperAtt);
 
-    // 击中火花
-    const sparkX = (att.x + def.x) * 0.5;
-    const sparkY = def.y - 30;
-    const sp = this.add.star(sparkX, sparkY, 5, 4, heavy ? 13 : 8, heavy ? 0xffd166 : 0xffffff).setDepth(28);
-    this.tweens.add({ targets: sp, alpha: 0, scale: 1.5, duration: 130, onComplete: () => sp.destroy() });
-    this.showFloatingText(def.x, def.y - 52, `-${dmg}`, heavy ? '#fb923c' : '#fef08a');
+    // 街机锐利星芒火花
+    this.spawnImpactSpark(sparkX, sparkY, heavy || isCounter || isSuperAtt, false);
+    this.showFloatingText(
+      def.x,
+      def.y - 52,
+      isCounter ? `破招 -${finalDmg}!` : `-${finalDmg}`,
+      isCounter ? '#ff5a5f' : heavy ? '#fb923c' : '#fef08a'
+    );
 
     if (def.hp <= 0) {
       this.triggerKo(att, def);
       return;
     }
 
-    def.dizzyMeter = Math.min(100, def.dizzyMeter + (heavy ? 32 : 16));
+    def.dizzyMeter = Math.min(100, def.dizzyMeter + (heavy ? 30 : 14));
+    const defAtWall = def.x <= LEFT_WALL + 5 || def.x >= RIGHT_WALL - 5;
 
     if (heavy && dmg >= 10) {
       def.dizzyMeter = 0;
-      this.setState(def, 'DOWN', 0.56);
+      def.hasBounced = false;
+      this.setState(def, 'DOWN', 0.58);
+      if (defAtWall) att.vx = -att.facing * 88;
       def.vx = att.facing * Math.max(knockback, 128);
-      def.vy = -155;
-      def.invulnTimer = 0.48;
+      def.vy = -168;
+      def.invulnTimer = 0.44;
       this.spawnDust(def.x, FLOOR_Y, 3);
     } else if (def.dizzyMeter >= 100) {
       def.dizzyMeter = 0;
@@ -734,8 +833,9 @@ export class FightScene extends Phaser.Scene {
       def.vx = att.facing * 45;
       this.showFloatingText(def.x, def.y - 60, '眩晕!', '#facc15');
     } else {
-      this.setState(def, 'HIT', heavy ? 0.28 : 0.19);
-      def.vx = att.facing * knockback;
+      this.setState(def, 'HIT', heavy ? 0.28 : 0.20);
+      if (defAtWall) att.vx = -att.facing * 58;
+      else def.vx = att.facing * knockback;
     }
   }
 
@@ -789,6 +889,9 @@ export class FightScene extends Phaser.Scene {
     if (f.state !== 'HIT' && f.state !== 'DIZZY' && f.dizzyMeter > 0) {
       f.dizzyMeter = Math.max(0, f.dizzyMeter - dt * 12);
     }
+    if (f.state !== 'BLOCK' && f.state !== 'CROUCH_BLOCK' && f.guardMeter > 0) {
+      f.guardMeter = Math.max(0, f.guardMeter - dt * 14);
+    }
 
     const onGround = f.y >= FLOOR_Y - 0.5;
     const lockStates: FState[] = [
@@ -833,7 +936,7 @@ export class FightScene extends Phaser.Scene {
         const holdingFwd = (f.facing === 1 && effectiveRight) || (f.facing === -1 && effectiveLeft);
         const dist = Math.abs(foe.x - f.x);
 
-        // 双击前跑边沿检测（280ms 宽容窗口，起跑更跟手！）
+        // 双击前跑边沿检测（280ms 宽容窗口）
         if (holdingFwd && !f.wasHoldingFwd) {
           if (nowMs - f.dashLastTap < 280 && f.dashLastDir === f.facing) {
             f.isRunning = true;
@@ -847,6 +950,23 @@ export class FightScene extends Phaser.Scene {
           f.isRunning = false;
         }
         f.wasHoldingFwd = holdingFwd;
+
+        // 双击后撤闪避（带短暂无敌帧的 KOF/SF 疾退小跳！）
+        if (onGround && holdingBack && !f.wasHoldingBack) {
+          if (nowMs - f.backTapTime < 260) {
+            f.backTapTime = 0;
+            f.vx = -f.facing * f.cfg.runSpeed * 1.25;
+            f.vy = -115;
+            f.invulnTimer = 0.22;
+            this.setState(f, 'JUMP', 0.30);
+            this.spawnDust(f.x, FLOOR_Y, 2);
+            sfx.jump();
+            return;
+          } else {
+            f.backTapTime = nowMs;
+          }
+        }
+        f.wasHoldingBack = holdingBack;
 
         // 读取即时或缓冲动作
         const useSp1 = inp.sp1Just || f.bufAction === 'sp1';
@@ -1162,10 +1282,20 @@ export class FightScene extends Phaser.Scene {
     if (f.y >= FLOOR_Y) {
       const wasAir = !onGround;
       f.y = FLOOR_Y;
-      f.vy = 0;
-      if (wasAir) this.spawnDust(f.x, FLOOR_Y, 2);
-      if (f.state === 'JUMP' || f.state === 'JUMP_ATK') {
-        this.setState(f, 'IDLE', 0.15);
+      // 重击倒地弹地效果（经典街机弹跳 + 尘烟！）
+      if (wasAir && f.state === 'DOWN' && !f.hasBounced && f.vy > 110) {
+        f.hasBounced = true;
+        f.vy = -95;
+        f.vx *= 0.65;
+        this.spawnDust(f.x, FLOOR_Y, 4);
+        sfx.hit(false);
+        this.cameras.main.shake(65, 0.006);
+      } else {
+        f.vy = 0;
+        if (wasAir) this.spawnDust(f.x, FLOOR_Y, 2);
+        if (f.state === 'JUMP' || f.state === 'JUMP_ATK') {
+          this.setState(f, 'IDLE', 0.15);
+        }
       }
     }
     if (f.state === 'HIT' || f.state === 'DIZZY' || f.state === 'DOWN' || f.state === 'THROW' || f.state === 'WIN' || f.state === 'LOSE') {
@@ -1236,17 +1366,19 @@ export class FightScene extends Phaser.Scene {
     this.hitboxGfx.clear();
     for (const f of [this.p1, this.p2]) {
       const af = this.getCurrentFrameData(f);
+      const jitterX = this.hitstopTimer > 0 && f.shakeAmp > 0 ? Math.sin(this.time.now * 0.9) * f.shakeAmp : 0;
+      if (this.hitstopTimer <= 0) f.shakeAmp = 0;
       if (af) {
         // 精确 M.U.G.E.N 轴心点对齐：将 (axisX, axisY) 锁定在角色脚底世界坐标 (f.x, f.y)
         const fr = this.textures.getFrame(f.cfg.key, String(af.frame));
         const ox = fr && fr.width > 0 ? af.axisX / fr.width : 0.5;
         const oy = fr && fr.height > 0 ? af.axisY / fr.height : 1;
         f.sprite.setOrigin(f.facing === -1 ? 1 - ox : ox, oy);
-        f.sprite.setPosition(Math.round(f.x + af.dx * f.cfg.scale * f.facing), Math.round(f.y + af.dy * f.cfg.scale));
+        f.sprite.setPosition(Math.round(f.x + jitterX + af.dx * f.cfg.scale * f.facing), Math.round(f.y + af.dy * f.cfg.scale));
         f.sprite.setFlipX(Boolean(af.flipH) ? f.facing === 1 : f.facing === -1);
       } else {
         f.sprite.setOrigin(0.5, 1);
-        f.sprite.setPosition(Math.round(f.x), Math.round(f.y));
+        f.sprite.setPosition(Math.round(f.x + jitterX), Math.round(f.y));
         f.sprite.setFlipX(f.facing === -1);
       }
       f.shadow.setPosition(Math.round(f.x), FLOOR_Y - 1);
@@ -1320,6 +1452,7 @@ export class FightScene extends Phaser.Scene {
 
     if (this.hitstopTimer > 0) {
       this.hitstopTimer -= dt;
+      this.syncVisuals(dt);
       return;
     }
 
