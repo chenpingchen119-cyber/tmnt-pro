@@ -619,6 +619,77 @@ export class FightScene extends Phaser.Scene {
     }
   }
 
+  private spawnEnergyExplosion(x: number, y: number, color: number, isSuper = false): void {
+    // 街机级多层能量爆炸（类似古烈手刀/超杀命中震撼爆破！）
+    const coreR = isSuper ? 18 : 11;
+    const ringR = isSuper ? 30 : 18;
+    const core = this.add.circle(x, y, coreR, 0xffffff, 0.96).setDepth(30);
+    const halo = this.add.circle(x, y, ringR, color, 0.62).setDepth(29);
+    const ring = this.add.graphics({ x, y }).setDepth(31);
+    ring.lineStyle(isSuper ? 3.5 : 2.5, 0xfef08a, 0.98);
+    ring.strokeCircle(0, 0, isSuper ? 14 : 9);
+    ring.lineStyle(isSuper ? 2.5 : 1.5, color, 0.9);
+    ring.strokeCircle(0, 0, isSuper ? 22 : 14);
+
+    // 十字爆裂光芒
+    const len = isSuper ? 36 : 22;
+    ring.lineStyle(isSuper ? 3 : 2, 0xffffff, 0.95);
+    ring.lineBetween(-len, 0, len, 0);
+    ring.lineBetween(0, -len, 0, len);
+
+    this.tweens.add({ targets: core, scale: isSuper ? 2.5 : 2.0, alpha: 0, duration: isSuper ? 240 : 160, onComplete: () => core.destroy() });
+    this.tweens.add({ targets: halo, scale: isSuper ? 2.9 : 2.2, alpha: 0, duration: isSuper ? 300 : 210, onComplete: () => halo.destroy() });
+    this.tweens.add({ targets: ring, scale: isSuper ? 2.4 : 1.9, alpha: 0, rotation: 0.38, duration: isSuper ? 260 : 190, onComplete: () => ring.destroy() });
+
+    // 四散火星碎片
+    const shards = isSuper ? 10 : 6;
+    for (let i = 0; i < shards; i++) {
+      const a = (Math.PI * 2 * i) / shards + (Math.random() - 0.5) * 0.4;
+      const dist = (isSuper ? 36 : 22) + Math.random() * (isSuper ? 26 : 16);
+      const sz = isSuper ? 3.2 : 2.2;
+      const dot = this.add.circle(x, y, sz, i % 2 === 0 ? 0xfef08a : color, 0.95).setDepth(30);
+      this.tweens.add({
+        targets: dot,
+        x: x + Math.cos(a) * dist,
+        y: y + Math.sin(a) * dist,
+        alpha: 0,
+        scale: 0.4,
+        duration: (isSuper ? 280 : 200) + Math.random() * 90,
+        onComplete: () => dot.destroy(),
+      });
+    }
+    this.cameras.main.shake(isSuper ? 180 : 110, isSuper ? 0.015 : 0.009);
+  }
+
+  private spawnBloodSplash(x: number, y: number, dir: 1 | -1, heavy: boolean): void {
+    // 近战受击飞溅血雾/红芒（取代刺眼的全身闪白！）
+    const slash = this.add.graphics({ x, y }).setDepth(29);
+    slash.lineStyle(heavy ? 3 : 2, 0xdc2626, 0.95);
+    slash.lineBetween(-dir * 8, -10, dir * (heavy ? 20 : 13), heavy ? 10 : 7);
+    slash.lineStyle(heavy ? 2 : 1.2, 0xfca5a5, 0.9);
+    slash.lineBetween(-dir * 4, -7, dir * (heavy ? 15 : 10), heavy ? 7 : 5);
+    this.tweens.add({ targets: slash, scale: 1.5, alpha: 0, duration: 150, onComplete: () => slash.destroy() });
+
+    const count = heavy ? 10 : 6;
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.random() - 0.5) * 1.15;
+      const speed = (heavy ? 22 : 14) + Math.random() * (heavy ? 26 : 16);
+      const r = 1.6 + Math.random() * (heavy ? 2.1 : 1.4);
+      const col = i % 3 === 0 ? 0xfb7185 : i % 2 === 0 ? 0xef4444 : 0x991b1b;
+      const drop = this.add.circle(x, y, r, col, 0.92).setDepth(29);
+      this.tweens.add({
+        targets: drop,
+        x: x + Math.cos(ang) * speed * dir,
+        y: y + Math.sin(ang) * speed + 14,
+        alpha: 0,
+        scale: 0.5,
+        duration: 210 + Math.random() * 140,
+        ease: 'Quad.easeOut',
+        onComplete: () => drop.destroy(),
+      });
+    }
+  }
+
   private spawnImpactSpark(x: number, y: number, heavy: boolean, isBlock = false): void {
     const g = this.add.graphics({ x, y }).setDepth(29);
     if (isBlock) {
@@ -908,9 +979,9 @@ export class FightScene extends Phaser.Scene {
       const fr = this.textures.getFrame(fxSpec.key, String(f0.frame));
       const rawH = Math.max(10, fr?.height || 36);
       const targetVisH = isSuper
-        ? Math.min(92, f.cfg.targetHeight * 1.18)
-        : Math.min(64, f.cfg.targetHeight * 0.80);
-      const sc = Phaser.Math.Clamp(targetVisH / rawH, 0.42, 2.25);
+        ? Math.min(82, f.cfg.targetHeight * 1.12)
+        : Math.min(56, f.cfg.targetHeight * 0.78);
+      const sc = Phaser.Math.Clamp(targetVisH / rawH, 0.42, 2.05);
       const visH = rawH * sc;
 
       // 全人物统一物理对齐：贴地波贴紧地面，标准气功/波束精准对齐角色手掌高度（绝不飞在天上！）
@@ -971,7 +1042,7 @@ export class FightScene extends Phaser.Scene {
     const muzzle = this.add.circle(startX, startY, isSuper ? 11 : 6, sk.color, 0.85).setDepth(27);
     this.tweens.add({ targets: muzzle, scale: isSuper ? 2.4 : 1.8, alpha: 0, duration: 120, onComplete: () => muzzle.destroy() });
     const obj = createProjectileVisual(this, startX, startY, f.facing, sk.color, spec, isSuper);
-    obj.setScale(isSuper ? 1.38 : 1.24);
+    obj.setScale(isSuper ? 1.36 : 1.22);
 
     this.projectiles.push({
       owner: f.id,
@@ -1007,6 +1078,7 @@ export class FightScene extends Phaser.Scene {
         spawnGroundWaveVisual(this, sx, FLOOR_Y, sk.color, waveShape);
 
         if (Math.abs(foe.x - sx) <= 22 && foe.y >= FLOOR_Y - hitHeight && foe.invulnTimer <= 0) {
+          this.spawnEnergyExplosion(sx, Math.min(foe.y - 24, FLOOR_Y - 22), sk.color, f.state === 'SUPER');
           this.applyHit(f, foe, Math.ceil(sk.dmg * 0.65), true, 108);
         }
       });
@@ -1078,8 +1150,14 @@ export class FightScene extends Phaser.Scene {
     sfx.hit(heavy || isCounter || isSuperAtt);
     voiceManager.play(def.cfg.key, 'hurt', 0.78);
 
-    // 街机锐利星芒火花
-    this.spawnImpactSpark(sparkX, sparkY, heavy || isCounter || isSuperAtt, false);
+    // 街机反馈：超必杀每次命中必触发连锁大爆炸；普通近战命中触发鲜红受击飞溅（不再闪白！）
+    const hitColor = att.activeSkill?.color ?? 0xffb703;
+    if (isSuperAtt) {
+      this.spawnEnergyExplosion(sparkX, sparkY, hitColor, true);
+    } else {
+      this.spawnBloodSplash(sparkX, sparkY, att.facing, heavy || isCounter);
+      if (heavy || isCounter) this.spawnImpactSpark(sparkX, sparkY, true, false);
+    }
     this.showFloatingText(
       def.x,
       def.y - 52,
@@ -1651,8 +1729,10 @@ export class FightScene extends Phaser.Scene {
       const hit = hurtboxes.some((hb) => this.rectsOverlap(pBox, hb));
 
       if (hit && foe.invulnTimer <= 0 && this.phase === 'FIGHT') {
+        const isSuperProj = att.state === 'SUPER' || p.hitH >= 52;
+        this.spawnEnergyExplosion(p.x, p.y, p.color, isSuperProj);
         this.applyHit(att, foe, p.dmg, true, 108);
-        // 命中时播放原版 M.U.G.E.N 消散/爆裂动画 (如 7005 / 7305 / 3006)
+        // 同时叠加原版 M.U.G.E.N 消散/爆裂动画 (如 7005 / 7305 / 3006)
         if (p.fxKey && p.fxHitSeq && p.fxHitSeq.frames.length > 0) {
           this.spawnExplod(att, p.fxKey, p.fxHitSeq, p.x, p.y, false);
         }
@@ -1665,30 +1745,22 @@ export class FightScene extends Phaser.Scene {
     }
   }
 
-  private setSpriteTint(sprite: Phaser.GameObjects.Sprite, mode: 'flash' | 'super' | 'clear'): void {
+  private setSpriteTint(sprite: Phaser.GameObjects.Sprite, mode: 'hurt' | 'super' | 'clear'): void {
     const s = sprite as unknown as {
       setTint: (color?: number) => void;
       clearTint: () => void;
-      setTintFill: (color?: number) => void;
       setTintMode?: (mode: number) => void;
     };
-    const tintModes = (Phaser as unknown as { TintModes?: { FILL: number; MULTIPLY: number } }).TintModes;
-    if (mode === 'flash') {
-      if (tintModes && typeof s.setTintMode === 'function') {
-        s.setTint(0xffffff);
-        s.setTintMode(tintModes.FILL);
-      } else {
-        s.setTintFill(0xffffff);
-      }
+    const tintModes = (Phaser as unknown as { TintModes?: { MULTIPLY: number } }).TintModes;
+    if (tintModes && typeof s.setTintMode === 'function') {
+      s.setTintMode(tintModes.MULTIPLY);
+    }
+    if (mode === 'hurt') {
+      // 柔和受伤绯红染色（告别刺眼的纯白剪影闪白！）
+      s.setTint(0xff7d7d);
     } else if (mode === 'super') {
-      if (tintModes && typeof s.setTintMode === 'function') {
-        s.setTintMode(tintModes.MULTIPLY);
-      }
       s.setTint(0xfff08a);
     } else {
-      if (tintModes && typeof s.setTintMode === 'function') {
-        s.setTintMode(tintModes.MULTIPLY);
-      }
       s.clearTint();
     }
   }
@@ -1724,7 +1796,7 @@ export class FightScene extends Phaser.Scene {
       f.shadow.setScale(airRatio, 1);
 
       if (f.flashTimer > 0) {
-        this.setSpriteTint(f.sprite, 'flash');
+        this.setSpriteTint(f.sprite, 'hurt');
       } else if (f.state === 'SUPER') {
         this.setSpriteTint(f.sprite, 'super');
       } else {

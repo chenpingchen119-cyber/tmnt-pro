@@ -303,6 +303,7 @@ body {
 #touch-toggle,
 #music-toggle,
 #music-next,
+#fs-toggle,
 #voice-toggle {
   padding: 5px 9px;
   font-family: inherit;
@@ -319,13 +320,15 @@ body {
 
 #touch-toggle.on,
 #music-toggle.on,
+#fs-toggle.on,
 #voice-toggle.on {
   background: rgba(14, 116, 144, 0.85);
   border-color: #7de8ff;
   color: #fff;
 }
 
-#music-next:active {
+#music-next:active,
+#fs-toggle:active {
   background: rgba(250, 204, 21, 0.9);
   color: #090d1a;
 }

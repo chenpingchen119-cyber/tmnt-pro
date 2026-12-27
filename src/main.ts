@@ -11,6 +11,32 @@ import { touchControls } from './ui/TouchControls';
 touchControls.init();
 musicEngine.initUI();
 
+// 强制全屏按键（兼容桌面 Chrome/Edge/Firefox 与移动端 WebKit）
+const fsBtn = document.getElementById('fs-toggle');
+const isFullscreen = () =>
+  Boolean(document.fullscreenElement || (document as unknown as { webkitFullscreenElement?: Element }).webkitFullscreenElement);
+const syncFsBtn = () => {
+  if (!fsBtn) return;
+  const active = isFullscreen();
+  fsBtn.textContent = active ? '🗗 退出' : '⛶ 全屏';
+  fsBtn.classList.toggle('on', active);
+};
+fsBtn?.addEventListener('click', (e) => {
+  e.preventDefault();
+  const docEl = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
+  const doc = document as Document & { webkitExitFullscreen?: () => Promise<void> | void };
+  if (!isFullscreen()) {
+    const req = docEl.requestFullscreen?.() ?? docEl.webkitRequestFullscreen?.();
+    if (req && typeof (req as Promise<void>).catch === 'function') (req as Promise<void>).catch(() => {});
+  } else {
+    const ex = doc.exitFullscreen?.() ?? doc.webkitExitFullscreen?.();
+    if (ex && typeof (ex as Promise<void>).catch === 'function') (ex as Promise<void>).catch(() => {});
+  }
+});
+document.addEventListener('fullscreenchange', syncFsBtn);
+document.addEventListener('webkitfullscreenchange', syncFsBtn);
+syncFsBtn();
+
 // 全平台首次交互自动解锁背景音乐、音效与角色语音
 const unlockAllAudio = () => {
   sfx.unlock();
