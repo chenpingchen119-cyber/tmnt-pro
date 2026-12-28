@@ -1304,7 +1304,7 @@ export class FightScene extends Phaser.Scene {
     const muzzle = this.add.circle(startX, startY, isSuper ? 11 : 6, sk.color, 0.85).setDepth(27);
     this.tweens.add({ targets: muzzle, scale: isSuper ? 2.4 : 1.8, alpha: 0, duration: 120, onComplete: () => muzzle.destroy() });
     const obj = createProjectileVisual(this, startX, startY, f.facing, sk.color, spec, isSuper);
-    obj.setScale(isSuper ? 1.36 : 1.22);
+    obj.setScale(f.facing * (isSuper ? 1.25 : 1.05), isSuper ? 1.25 : 1.05);
 
     this.projectiles.push({
       owner: f.id,
@@ -1328,8 +1328,8 @@ export class FightScene extends Phaser.Scene {
     const delay = sk.delayMs ?? 90;
     const facing = f.facing;
     const baseX = f.x;
-    const waveShape = inferWaveShape(sk);
-    const hitHeight = waveShape === 'thunder_column' ? 120 : 34;
+    const waveShape = inferWaveShape(f.cfg.key, sk);
+    const hitHeight = waveShape === 'volt_pillar' ? 120 : 34;
 
     for (let i = 1; i <= count; i++) {
       this.time.delayedCall(i * delay, () => {
@@ -1337,7 +1337,7 @@ export class FightScene extends Phaser.Scene {
         const sx = baseX + facing * (i * spacing);
         if (sx < LEFT_WALL - 10 || sx > RIGHT_WALL + 10) return;
 
-        spawnGroundWaveVisual(this, sx, FLOOR_Y, sk.color, waveShape);
+        spawnGroundWaveVisual(this, sx, FLOOR_Y, sk.color, waveShape, f.cfg.key);
 
         if (Math.abs(foe.x - sx) <= 22 && foe.y >= FLOOR_Y - hitHeight && foe.invulnTimer <= 0) {
           this.spawnEnergyExplosion(sx, Math.min(foe.y - 24, FLOOR_Y - 22), sk.color, f.state === 'SUPER', f.cfg.key);

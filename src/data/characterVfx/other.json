@@ -1,0 +1,534 @@
+{
+  "janifer": {
+    "id": "janifer",
+    "displayName": "janifer",
+    "category": "other",
+    "source": "custom_add_vfx",
+    "palette": [
+      "#eb2cf2",
+      "#bddf16",
+      "#feb9ef"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "fang_lance",
+      "trajectory": "heavy_surge",
+      "trail": "spark_chain",
+      "scale": 0.92,
+      "spinSpeed": 0,
+      "hitW": 24,
+      "hitH": 22,
+      "yOffset": -35,
+      "name": "janif·fang_lance"
+    },
+    "special": {
+      "mode": "custom_add_vfx",
+      "shape": "star_chakram",
+      "waveStyle": "shadow_rift",
+      "name": "janif·shadow_rift"
+    },
+    "super": {
+      "mode": "custom_add_vfx",
+      "structure": "spiral_ascend",
+      "shape": "skull_ember",
+      "waveStyle": "inferno_eruption",
+      "name": "星穹·janife升空烈破"
+    }
+  },
+  "jean": {
+    "id": "jean",
+    "displayName": "jean",
+    "category": "other",
+    "source": "custom_add_vfx",
+    "palette": [
+      "#2cf2e1",
+      "#ad16df",
+      "#b9f2fe"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "holy_flare",
+      "trajectory": "sine_wave",
+      "trail": "star_dust",
+      "scale": 1.19,
+      "spinSpeed": 0,
+      "hitW": 29,
+      "hitH": 25,
+      "yOffset": -31,
+      "name": "jean·holy_flare"
+    },
+    "special": {
+      "mode": "custom_add_vfx",
+      "shape": "twin_crescent",
+      "waveStyle": "plasma_geyser",
+      "name": "jean·plasma_geyser"
+    },
+    "super": {
+      "mode": "custom_add_vfx",
+      "structure": "beam_cannon",
+      "shape": "shield_aura",
+      "waveStyle": "plasma_geyser",
+      "name": "深渊·jean光束炮"
+    }
+  },
+  "marry": {
+    "id": "marry",
+    "displayName": "marry",
+    "category": "other",
+    "source": "custom_add_vfx",
+    "palette": [
+      "#c32cf2",
+      "#1637df",
+      "#feb9fc"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "fang_lance",
+      "trajectory": "spiral_drift",
+      "trail": "shadow_smoke",
+      "scale": 1.1,
+      "spinSpeed": 0,
+      "hitW": 26,
+      "hitH": 23,
+      "yOffset": -31,
+      "name": "marry·fang_lance"
+    },
+    "special": {
+      "mode": "custom_add_vfx",
+      "shape": "star_chakram",
+      "waveStyle": "inferno_eruption",
+      "name": "marry·inferno_eruption"
+    },
+    "super": {
+      "mode": "custom_add_vfx",
+      "structure": "sonic_crescent",
+      "shape": "earth_spike",
+      "waveStyle": "jade_geyser",
+      "name": "爆裂·marry音速月刃"
+    }
+  },
+  "niny": {
+    "id": "niny",
+    "displayName": "niny",
+    "category": "other",
+    "source": "custom_add_vfx",
+    "palette": [
+      "#c7f22c",
+      "#16dfb7",
+      "#defeb9"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "twin_crescent",
+      "trajectory": "rising_arc",
+      "trail": "plasma_dots",
+      "scale": 1.01,
+      "spinSpeed": 17,
+      "hitW": 28,
+      "hitH": 21,
+      "yOffset": -30,
+      "name": "niny·twin_crescent"
+    },
+    "special": {
+      "mode": "custom_add_vfx",
+      "shape": "shadow_vortex",
+      "waveStyle": "ice_crystal",
+      "name": "niny·ice_crystal"
+    },
+    "super": {
+      "mode": "custom_add_vfx",
+      "structure": "barrage_fan",
+      "shape": "holy_flare",
+      "waveStyle": "shadow_rift",
+      "name": "苍穹·niny狂岚弹幕"
+    }
+  },
+  "ramma": {
+    "id": "ramma",
+    "displayName": "ramma",
+    "category": "other",
+    "source": "custom_add_vfx",
+    "palette": [
+      "#2c92f2",
+      "#162adf",
+      "#b9cbfe"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "fang_lance",
+      "trajectory": "sine_wave",
+      "trail": "blade_echo",
+      "scale": 0.92,
+      "spinSpeed": 0,
+      "hitW": 28,
+      "hitH": 21,
+      "yOffset": -32,
+      "name": "ramma·fang_lance"
+    },
+    "special": {
+      "mode": "custom_add_vfx",
+      "shape": "shield_aura",
+      "waveStyle": "inferno_eruption",
+      "name": "ramma·inferno_eruption"
+    },
+    "super": {
+      "mode": "custom_add_vfx",
+      "structure": "cross_slash",
+      "shape": "skull_ember",
+      "waveStyle": "inferno_eruption",
+      "name": "苍穹·ramma十字绝斩"
+    }
+  },
+  "sugico": {
+    "id": "sugico",
+    "displayName": "sugico",
+    "category": "other",
+    "source": "custom_add_vfx",
+    "palette": [
+      "#f22c4a",
+      "#bd16df",
+      "#fec0b9"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "acid_orb",
+      "trajectory": "rising_arc",
+      "trail": "ember_ribbon",
+      "scale": 0.92,
+      "spinSpeed": 0,
+      "hitW": 25,
+      "hitH": 18,
+      "yOffset": -30,
+      "name": "sugic·acid_orb"
+    },
+    "special": {
+      "mode": "custom_add_vfx",
+      "shape": "dragon_flame",
+      "waveStyle": "jade_geyser",
+      "name": "sugic·jade_geyser"
+    },
+    "super": {
+      "mode": "custom_add_vfx",
+      "structure": "meteor_rain",
+      "shape": "shadow_vortex",
+      "waveStyle": "shadow_rift",
+      "name": "异界·sugico陨落天灾"
+    }
+  },
+  "vivian": {
+    "id": "vivian",
+    "displayName": "vivian",
+    "category": "other",
+    "source": "custom_add_vfx",
+    "palette": [
+      "#f22ca9",
+      "#6adf16",
+      "#feb9d3"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "web_star",
+      "trajectory": "rising_arc",
+      "trail": "blade_echo",
+      "scale": 1.28,
+      "spinSpeed": 14,
+      "hitW": 25,
+      "hitH": 22,
+      "yOffset": -37,
+      "name": "vivia·web_star"
+    },
+    "special": {
+      "mode": "custom_add_vfx",
+      "shape": "photon_beam",
+      "waveStyle": "shadow_rift",
+      "name": "vivia·shadow_rift"
+    },
+    "super": {
+      "mode": "custom_add_vfx",
+      "structure": "clone_rush",
+      "shape": "volt_arc",
+      "waveStyle": "volt_pillar",
+      "name": "异界·vivian幻影连袭"
+    }
+  },
+  "ccitrunks": {
+    "id": "ccitrunks",
+    "displayName": "Mirai Trunks",
+    "category": "other",
+    "source": "mugen_slice",
+    "palette": [
+      "#a855f7",
+      "#38bdf8",
+      "#fef08a"
+    ],
+    "projectile": {
+      "mode": "mugen_slice",
+      "animId": 1005,
+      "frameCount": 3,
+      "shape": "volt_arc",
+      "trajectory": "linear",
+      "trail": "star_dust",
+      "scale": 0.92,
+      "spinSpeed": 0,
+      "hitW": 22,
+      "hitH": 24,
+      "yOffset": -37,
+      "name": "Finish_buster"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 1205,
+      "frameCount": 3,
+      "shape": "holy_flare",
+      "waveStyle": "volt_pillar",
+      "name": "Burning_hell"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 2005,
+      "frameCount": 3,
+      "structure": "cross_slash",
+      "shape": "acid_orb",
+      "waveStyle": "jade_geyser",
+      "name": "燃烧攻击"
+    }
+  },
+  "ccivegeta": {
+    "id": "ccivegeta",
+    "displayName": "Prince Vegeta",
+    "category": "other",
+    "source": "mugen_slice",
+    "palette": [
+      "#facc15",
+      "#fde047",
+      "#fefce8"
+    ],
+    "projectile": {
+      "mode": "mugen_slice",
+      "animId": 1051,
+      "frameCount": 8,
+      "shape": "holy_flare",
+      "trajectory": "sine_wave",
+      "trail": "frost_mist",
+      "scale": 1.28,
+      "spinSpeed": 0,
+      "hitW": 28,
+      "hitH": 25,
+      "yOffset": -39,
+      "name": "explosion"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 1105,
+      "frameCount": 4,
+      "shape": "twin_crescent",
+      "waveStyle": "inferno_eruption",
+      "name": "dragonrush"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 2001,
+      "frameCount": 8,
+      "structure": "beam_cannon",
+      "shape": "shield_aura",
+      "waveStyle": "plasma_geyser",
+      "name": "终极闪光"
+    }
+  },
+  "jaga": {
+    "id": "jaga",
+    "displayName": "JAGA",
+    "category": "other",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#7bf22c",
+      "#6316df",
+      "#c3feb9"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "earth_spike",
+      "trajectory": "sine_wave",
+      "trail": "plasma_dots",
+      "scale": 0.92,
+      "spinSpeed": 0,
+      "hitW": 29,
+      "hitH": 23,
+      "yOffset": -35,
+      "name": "JAGA·earth_spike"
+    },
+    "special": {
+      "mode": "custom_add_vfx",
+      "shape": "chi_comet",
+      "waveStyle": "jade_geyser",
+      "name": "JAGA·jade_geyser"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 3000,
+      "frameCount": 1,
+      "structure": "ground_shatter",
+      "shape": "photon_beam",
+      "waveStyle": "plasma_geyser",
+      "name": "深渊·JAGA崩地重砸"
+    }
+  },
+  "karateka": {
+    "id": "karateka",
+    "displayName": "KARATEKA",
+    "category": "other",
+    "source": "custom_add_vfx",
+    "palette": [
+      "#2ca6f2",
+      "#16dfb3",
+      "#b9d2fe"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "shield_aura",
+      "trajectory": "rising_arc",
+      "trail": "shadow_smoke",
+      "scale": 1.01,
+      "spinSpeed": 11,
+      "hitW": 29,
+      "hitH": 21,
+      "yOffset": -30,
+      "name": "KARAT·shield_aura"
+    },
+    "special": {
+      "mode": "custom_add_vfx",
+      "shape": "acid_orb",
+      "waveStyle": "volt_pillar",
+      "name": "KARAT·volt_pillar"
+    },
+    "super": {
+      "mode": "custom_add_vfx",
+      "structure": "clone_rush",
+      "shape": "fang_lance",
+      "waveStyle": "shadow_rift",
+      "name": "深渊·KARATE幻影连袭"
+    }
+  },
+  "moon": {
+    "id": "moon",
+    "displayName": "MOON",
+    "category": "other",
+    "source": "mugen_slice",
+    "palette": [
+      "#e42cf2",
+      "#df1663",
+      "#feb9f1"
+    ],
+    "projectile": {
+      "mode": "mugen_slice",
+      "animId": 1001,
+      "frameCount": 5,
+      "shape": "chi_comet",
+      "trajectory": "accelerating",
+      "trail": "blade_echo",
+      "scale": 1.28,
+      "spinSpeed": 0,
+      "hitW": 22,
+      "hitH": 20,
+      "yOffset": -34,
+      "name": "super"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 1021,
+      "frameCount": 1,
+      "shape": "web_star",
+      "waveStyle": "plasma_geyser",
+      "name": "EeBAEANV"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 2002,
+      "frameCount": 2,
+      "structure": "chain_whip",
+      "shape": "shield_aura",
+      "waveStyle": "inferno_eruption",
+      "name": "终极·MOON锁链狂抽"
+    }
+  },
+  "ranma": {
+    "id": "ranma",
+    "displayName": "RANMA",
+    "category": "other",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#ef4444",
+      "#38bdf8",
+      "#fef08a"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "chi_comet",
+      "trajectory": "accelerating",
+      "trail": "ember_ribbon",
+      "scale": 1.01,
+      "spinSpeed": 0,
+      "hitW": 26,
+      "hitH": 19,
+      "yOffset": -38,
+      "name": "VI"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 1101,
+      "frameCount": 3,
+      "shape": "photon_beam",
+      "waveStyle": "plasma_geyser",
+      "name": "Vj"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 3000,
+      "frameCount": 1,
+      "structure": "vortex_pull",
+      "shape": "web_star",
+      "waveStyle": "shadow_rift",
+      "name": "飞龙升天破"
+    }
+  },
+  "sukapon": {
+    "id": "sukapon",
+    "displayName": "SUKAPON",
+    "category": "other",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#2cebf2",
+      "#4f16df",
+      "#b9eafe"
+    ],
+    "projectile": {
+      "mode": "mugen_slice",
+      "animId": 1101,
+      "frameCount": 1,
+      "shape": "holy_flare",
+      "trajectory": "rising_arc",
+      "trail": "plasma_dots",
+      "scale": 1.19,
+      "spinSpeed": 0,
+      "hitW": 25,
+      "hitH": 24,
+      "yOffset": -31,
+      "name": "waza3"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 1101,
+      "frameCount": 1,
+      "shape": "shadow_vortex",
+      "waveStyle": "volt_pillar",
+      "name": "RiCw"
+    },
+    "super": {
+      "mode": "custom_add_vfx",
+      "structure": "meteor_rain",
+      "shape": "shadow_vortex",
+      "waveStyle": "shadow_rift",
+      "name": "异界·SUKAPO陨落天灾"
+    }
+  }
+}

@@ -1,0 +1,1138 @@
+{
+  "abyss": {
+    "id": "abyss",
+    "displayName": "Abyss",
+    "category": "marvel",
+    "source": "mugen_slice",
+    "palette": [
+      "#dc2626",
+      "#312e81",
+      "#fda4af"
+    ],
+    "projectile": {
+      "mode": "mugen_slice",
+      "animId": 1300,
+      "frameCount": 18,
+      "shape": "shadow_vortex",
+      "trajectory": "spiral_drift",
+      "trail": "shadow_smoke",
+      "scale": 1.1,
+      "spinSpeed": 0,
+      "hitW": 22,
+      "hitH": 22,
+      "yOffset": -31,
+      "name": "S1000"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 1300,
+      "frameCount": 18,
+      "shape": "earth_spike",
+      "waveStyle": "shadow_rift",
+      "name": "S2003"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 3301,
+      "frameCount": 18,
+      "structure": "domain_nova",
+      "shape": "chi_comet",
+      "waveStyle": "plasma_geyser",
+      "name": "深渊灭世核爆"
+    }
+  },
+  "cyclops": {
+    "id": "cyclops",
+    "displayName": "CYCLOPS",
+    "category": "marvel",
+    "source": "mugen_slice",
+    "palette": [
+      "#ef4444",
+      "#f97316",
+      "#fef08a"
+    ],
+    "projectile": {
+      "mode": "mugen_slice",
+      "animId": 1010,
+      "frameCount": 15,
+      "shape": "photon_beam",
+      "trajectory": "rising_arc",
+      "trail": "blade_echo",
+      "scale": 1.1,
+      "spinSpeed": 0,
+      "hitW": 29,
+      "hitH": 23,
+      "yOffset": -31,
+      "name": "MegaOpticBlast"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 9994,
+      "frameCount": 13,
+      "shape": "holy_flare",
+      "waveStyle": "plasma_geyser",
+      "name": "MegaOpticBlast"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 9994,
+      "frameCount": 13,
+      "structure": "beam_cannon",
+      "shape": "chi_comet",
+      "waveStyle": "plasma_geyser",
+      "name": "超级光学镭射"
+    }
+  },
+  "ken_mvc": {
+    "id": "ken_mvc",
+    "displayName": "Ken",
+    "category": "marvel",
+    "source": "mugen_slice",
+    "palette": [
+      "#f97316",
+      "#ef4444",
+      "#fef08a"
+    ],
+    "projectile": {
+      "mode": "mugen_slice",
+      "animId": 1010,
+      "frameCount": 7,
+      "shape": "twin_crescent",
+      "trajectory": "heavy_surge",
+      "trail": "plasma_dots",
+      "scale": 0.92,
+      "spinSpeed": 16,
+      "hitW": 24,
+      "hitH": 24,
+      "yOffset": -37,
+      "name": "Shoryureppa"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 1040,
+      "frameCount": 7,
+      "shape": "frost_prism",
+      "waveStyle": "shadow_rift",
+      "name": "Shinryuuken"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 3330,
+      "frameCount": 7,
+      "structure": "spiral_ascend",
+      "shape": "web_star",
+      "waveStyle": "shadow_rift",
+      "name": "疾风神龙烈焰"
+    }
+  },
+  "lilith_mvc": {
+    "id": "lilith_mvc",
+    "displayName": "Lilith",
+    "category": "marvel",
+    "source": "mugen_slice",
+    "palette": [
+      "#ec4899",
+      "#7e22ce",
+      "#fce7f3"
+    ],
+    "projectile": {
+      "mode": "mugen_slice",
+      "animId": 1001,
+      "frameCount": 12,
+      "shape": "petal_spiral",
+      "trajectory": "accelerating",
+      "trail": "spark_chain",
+      "scale": 1.1,
+      "spinSpeed": 16,
+      "hitW": 27,
+      "hitH": 21,
+      "yOffset": -38,
+      "name": "FWD_y"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 1001,
+      "frameCount": 12,
+      "shape": "earth_spike",
+      "waveStyle": "jade_geyser",
+      "name": "QCF_2p"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 1001,
+      "frameCount": 12,
+      "structure": "clone_rush",
+      "shape": "photon_beam",
+      "waveStyle": "plasma_geyser",
+      "name": "辉夜暗影舞曲"
+    }
+  },
+  "mvc_eoh_dan_dcl": {
+    "id": "mvc_eoh_dan_dcl",
+    "displayName": "Dan",
+    "category": "marvel",
+    "source": "mugen_slice",
+    "palette": [
+      "#f472b6",
+      "#fb7185",
+      "#fdf2f8"
+    ],
+    "projectile": {
+      "mode": "mugen_slice",
+      "animId": 1090,
+      "frameCount": 2,
+      "shape": "star_chakram",
+      "trajectory": "sine_wave",
+      "trail": "plasma_dots",
+      "scale": 1.1,
+      "spinSpeed": 16,
+      "hitW": 25,
+      "hitH": 20,
+      "yOffset": -38,
+      "name": "ChouhatsuDensetsu"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 1205,
+      "frameCount": 15,
+      "shape": "web_star",
+      "waveStyle": "plasma_geyser",
+      "name": "ShinkuuGadouken"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 7023,
+      "frameCount": 13,
+      "structure": "clone_rush",
+      "shape": "chi_comet",
+      "waveStyle": "plasma_geyser",
+      "name": "挑衅必胜掌"
+    }
+  },
+  "mvc2_amingo": {
+    "id": "mvc2_amingo",
+    "displayName": "Amingo",
+    "category": "marvel",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#22c55e",
+      "#f59e0b",
+      "#fef08a"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "acid_orb",
+      "trajectory": "heavy_surge",
+      "trail": "ember_ribbon",
+      "scale": 0.92,
+      "spinSpeed": 0,
+      "hitW": 28,
+      "hitH": 21,
+      "yOffset": -32,
+      "name": "Tai no Okite Megumi"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 7100,
+      "frameCount": 2,
+      "shape": "star_chakram",
+      "waveStyle": "jade_geyser",
+      "name": "Taiyou no Megumi"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 3005,
+      "frameCount": 3,
+      "structure": "vortex_pull",
+      "shape": "petal_spiral",
+      "waveStyle": "inferno_eruption",
+      "name": "仙人掌狂潮"
+    }
+  },
+  "mvc2_anakaris": {
+    "id": "mvc2_anakaris",
+    "displayName": "Anakaris",
+    "category": "marvel",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#eab308",
+      "#9333ea",
+      "#fef08a"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "holy_flare",
+      "trajectory": "heavy_surge",
+      "trail": "ember_ribbon",
+      "scale": 1.01,
+      "spinSpeed": 0,
+      "hitW": 28,
+      "hitH": 25,
+      "yOffset": -35,
+      "name": "Hitsugi no Utage"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 7100,
+      "frameCount": 2,
+      "shape": "dragon_flame",
+      "waveStyle": "shadow_rift",
+      "name": "Pharaoh Cobra Blow"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 3105,
+      "frameCount": 18,
+      "structure": "domain_nova",
+      "shape": "star_chakram",
+      "waveStyle": "jade_geyser",
+      "name": "法老棺木诅咒"
+    }
+  },
+  "mvc2_blackheart": {
+    "id": "mvc2_blackheart",
+    "displayName": "BlackHeart",
+    "category": "marvel",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#4f46e5",
+      "#1e1b4b",
+      "#c4b5fd"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "volt_arc",
+      "trajectory": "spiral_drift",
+      "trail": "shadow_smoke",
+      "scale": 1.19,
+      "spinSpeed": 0,
+      "hitW": 22,
+      "hitH": 24,
+      "yOffset": -31,
+      "name": "Armageddon"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 7100,
+      "frameCount": 2,
+      "shape": "earth_spike",
+      "waveStyle": "volt_pillar",
+      "name": "Judgment Day"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 7023,
+      "frameCount": 10,
+      "structure": "meteor_rain",
+      "shape": "holy_flare",
+      "waveStyle": "plasma_geyser",
+      "name": "深渊审判之雷"
+    }
+  },
+  "mvc2_cable": {
+    "id": "mvc2_cable",
+    "displayName": "Cable",
+    "category": "marvel",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#06b6d4",
+      "#f97316",
+      "#ecfeff"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "photon_beam",
+      "trajectory": "sine_wave",
+      "trail": "star_dust",
+      "scale": 1.19,
+      "spinSpeed": 0,
+      "hitW": 29,
+      "hitH": 21,
+      "yOffset": -36,
+      "name": "Hyper Viper"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 7100,
+      "frameCount": 2,
+      "shape": "web_star",
+      "waveStyle": "plasma_geyser",
+      "name": "Time Flip"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 3005,
+      "frameCount": 8,
+      "structure": "beam_cannon",
+      "shape": "chi_comet",
+      "waveStyle": "plasma_geyser",
+      "name": "超维等离子束"
+    }
+  },
+  "mvc2_cammy": {
+    "id": "mvc2_cammy",
+    "displayName": "Cammy",
+    "category": "marvel",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#16a34a",
+      "#facc15",
+      "#bbf7d0"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "twin_crescent",
+      "trajectory": "accelerating",
+      "trail": "star_dust",
+      "scale": 1.01,
+      "spinSpeed": 17,
+      "hitW": 26,
+      "hitH": 19,
+      "yOffset": -38,
+      "name": "Spin Drive Smasher"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 7100,
+      "frameCount": 2,
+      "shape": "shadow_vortex",
+      "waveStyle": "shadow_rift",
+      "name": "Reverse Shaft Breaker"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 7023,
+      "frameCount": 10,
+      "structure": "teleport_flurry",
+      "shape": "earth_spike",
+      "waveStyle": "jade_geyser",
+      "name": "致命螺旋突击"
+    }
+  },
+  "mvc2_captainamerica": {
+    "id": "mvc2_captainamerica",
+    "displayName": "CaptainAmerica",
+    "category": "marvel",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#2563eb",
+      "#ef4444",
+      "#f8fafc"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "shield_aura",
+      "trajectory": "sine_wave",
+      "trail": "frost_mist",
+      "scale": 1.1,
+      "spinSpeed": 14,
+      "hitW": 29,
+      "hitH": 23,
+      "yOffset": -31,
+      "name": "Hyper Charging Star"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 7100,
+      "frameCount": 2,
+      "shape": "twin_crescent",
+      "waveStyle": "plasma_geyser",
+      "name": "Hyper Stars & Stripes"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 3005,
+      "frameCount": 4,
+      "structure": "spiral_ascend",
+      "shape": "star_chakram",
+      "waveStyle": "jade_geyser",
+      "name": "终极星盾冲锋"
+    }
+  },
+  "mvc2_charlie": {
+    "id": "mvc2_charlie",
+    "displayName": "Charlie",
+    "category": "marvel",
+    "source": "mugen_slice",
+    "palette": [
+      "#facc15",
+      "#22d3ee",
+      "#fef9c3"
+    ],
+    "projectile": {
+      "mode": "mugen_slice",
+      "animId": 1005,
+      "frameCount": 6,
+      "shape": "twin_crescent",
+      "trajectory": "accelerating",
+      "trail": "petal_wake",
+      "scale": 1.1,
+      "spinSpeed": 16,
+      "hitW": 27,
+      "hitH": 23,
+      "yOffset": -31,
+      "name": "somer_a"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 1213,
+      "frameCount": 3,
+      "shape": "volt_arc",
+      "waveStyle": "jade_geyser",
+      "name": "somer_b"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 1005,
+      "frameCount": 6,
+      "structure": "sonic_crescent",
+      "shape": "shield_aura",
+      "waveStyle": "plasma_geyser",
+      "name": "音速交叉斩"
+    }
+  },
+  "mvc2_colossus": {
+    "id": "mvc2_colossus",
+    "displayName": "Colossus",
+    "category": "marvel",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#94a3b8",
+      "#ef4444",
+      "#f1f5f9"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "earth_spike",
+      "trajectory": "linear",
+      "trail": "petal_wake",
+      "scale": 0.92,
+      "spinSpeed": 0,
+      "hitW": 26,
+      "hitH": 19,
+      "yOffset": -30,
+      "name": "Power Charge"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 7100,
+      "frameCount": 2,
+      "shape": "chi_comet",
+      "waveStyle": "jade_geyser",
+      "name": "Power Punch"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 3005,
+      "frameCount": 8,
+      "structure": "ground_shatter",
+      "shape": "frost_prism",
+      "waveStyle": "ice_crystal",
+      "name": "超级钢躯震爆"
+    }
+  },
+  "mvc2_drdoom": {
+    "id": "mvc2_drdoom",
+    "displayName": "DrDoom",
+    "category": "marvel",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#16a34a",
+      "#94a3b8",
+      "#bbf7d0"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "photon_beam",
+      "trajectory": "sine_wave",
+      "trail": "spark_chain",
+      "scale": 1.1,
+      "spinSpeed": 0,
+      "hitW": 29,
+      "hitH": 19,
+      "yOffset": -36,
+      "name": "Electric Cage"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 7100,
+      "frameCount": 2,
+      "shape": "web_star",
+      "waveStyle": "plasma_geyser",
+      "name": "Sphere Flame"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 3005,
+      "frameCount": 2,
+      "structure": "barrage_fan",
+      "shape": "acid_orb",
+      "waveStyle": "jade_geyser",
+      "name": "光子阵列轰击"
+    }
+  },
+  "mvc2_hulk": {
+    "id": "mvc2_hulk",
+    "displayName": "Hulk",
+    "category": "marvel",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#22c55e",
+      "#4d7c0f",
+      "#dcfce7"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "earth_spike",
+      "trajectory": "heavy_surge",
+      "trail": "star_dust",
+      "scale": 0.92,
+      "spinSpeed": 0,
+      "hitW": 29,
+      "hitH": 21,
+      "yOffset": -32,
+      "name": "Gamma Wave"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 7100,
+      "frameCount": 2,
+      "shape": "shadow_vortex",
+      "waveStyle": "jade_geyser",
+      "name": "Gamma Crush"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 7023,
+      "frameCount": 10,
+      "structure": "meteor_rain",
+      "shape": "petal_spiral",
+      "waveStyle": "inferno_eruption",
+      "name": "伽马陨石击"
+    }
+  },
+  "mvc2_iceman": {
+    "id": "mvc2_iceman",
+    "displayName": "Iceman",
+    "category": "marvel",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#38bdf8",
+      "#0ea5e9",
+      "#ecfeff"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "frost_prism",
+      "trajectory": "accelerating",
+      "trail": "blade_echo",
+      "scale": 1.1,
+      "spinSpeed": 0,
+      "hitW": 27,
+      "hitH": 21,
+      "yOffset": -38,
+      "name": "Arctic Attack"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 7100,
+      "frameCount": 2,
+      "shape": "earth_spike",
+      "waveStyle": "ice_crystal",
+      "name": "Ice Attack"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 3010,
+      "frameCount": 8,
+      "structure": "barrage_fan",
+      "shape": "fang_lance",
+      "waveStyle": "shadow_rift",
+      "name": "极寒北极风暴"
+    }
+  },
+  "mvc2_ironman": {
+    "id": "mvc2_ironman",
+    "displayName": "IronMan",
+    "category": "marvel",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#ef4444",
+      "#facc15",
+      "#e0f2fe"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "photon_beam",
+      "trajectory": "sine_wave",
+      "trail": "shadow_smoke",
+      "scale": 1.19,
+      "spinSpeed": 0,
+      "hitW": 25,
+      "hitH": 22,
+      "yOffset": -39,
+      "name": "Proton Cannon"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 7100,
+      "frameCount": 2,
+      "shape": "earth_spike",
+      "waveStyle": "plasma_geyser",
+      "name": "Hyper Missile"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 7023,
+      "frameCount": 10,
+      "structure": "beam_cannon",
+      "shape": "earth_spike",
+      "waveStyle": "jade_geyser",
+      "name": "质子加农炮"
+    }
+  },
+  "mvc2_magneto": {
+    "id": "mvc2_magneto",
+    "displayName": "Magneto",
+    "category": "marvel",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#dc2626",
+      "#7e22ce",
+      "#f5d0fe"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "twin_crescent",
+      "trajectory": "linear",
+      "trail": "petal_wake",
+      "scale": 1.01,
+      "spinSpeed": 17,
+      "hitW": 27,
+      "hitH": 25,
+      "yOffset": -35,
+      "name": "Shock Wave"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 7100,
+      "frameCount": 2,
+      "shape": "web_star",
+      "waveStyle": "volt_pillar",
+      "name": "Magnetic Tempest"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 7023,
+      "frameCount": 10,
+      "structure": "domain_nova",
+      "shape": "holy_flare",
+      "waveStyle": "plasma_geyser",
+      "name": "磁力风暴"
+    }
+  },
+  "mvc2_mbison": {
+    "id": "mvc2_mbison",
+    "displayName": "MBison",
+    "category": "marvel",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#a855f7",
+      "#dc2626",
+      "#f5d0fe"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "shadow_vortex",
+      "trajectory": "heavy_surge",
+      "trail": "star_dust",
+      "scale": 0.92,
+      "spinSpeed": 0,
+      "hitW": 24,
+      "hitH": 24,
+      "yOffset": -37,
+      "name": "Psycho Crusher"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 7100,
+      "frameCount": 2,
+      "shape": "dragon_flame",
+      "waveStyle": "shadow_rift",
+      "name": "Psycho Crusher"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 3005,
+      "frameCount": 18,
+      "structure": "spiral_ascend",
+      "shape": "photon_beam",
+      "waveStyle": "plasma_geyser",
+      "name": "终极精神粉碎"
+    }
+  },
+  "mvc2_omega_red": {
+    "id": "mvc2_omega_red",
+    "displayName": "Omega Red",
+    "category": "marvel",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#dc2626",
+      "#fbbf24",
+      "#fee2e2"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "acid_orb",
+      "trajectory": "linear",
+      "trail": "spark_chain",
+      "scale": 1.19,
+      "spinSpeed": 0,
+      "hitW": 26,
+      "hitH": 23,
+      "yOffset": -39,
+      "name": "Omega Destroyer"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 7100,
+      "frameCount": 2,
+      "shape": "fang_lance",
+      "waveStyle": "jade_geyser",
+      "name": "Carbonadium Smasher"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 32701,
+      "frameCount": 18,
+      "structure": "chain_whip",
+      "shape": "shadow_vortex",
+      "waveStyle": "shadow_rift",
+      "name": "碳钢死神狂鞭"
+    }
+  },
+  "mvc2_rogue": {
+    "id": "mvc2_rogue",
+    "displayName": "Rogue",
+    "category": "marvel",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#16a34a",
+      "#eab308",
+      "#fef9c3"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "twin_crescent",
+      "trajectory": "sine_wave",
+      "trail": "petal_wake",
+      "scale": 1.19,
+      "spinSpeed": 14,
+      "hitW": 24,
+      "hitH": 22,
+      "yOffset": -39,
+      "name": "Goodnight Sugah"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 7100,
+      "frameCount": 2,
+      "shape": "web_star",
+      "waveStyle": "inferno_eruption",
+      "name": "Hyper Repeating Punch"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 7023,
+      "frameCount": 10,
+      "structure": "clone_rush",
+      "shape": "skull_ember",
+      "waveStyle": "inferno_eruption",
+      "name": "烈风吸收连击"
+    }
+  },
+  "mvc2_silversamurai": {
+    "id": "mvc2_silversamurai",
+    "displayName": "SilverSamurai",
+    "category": "marvel",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#e2e8f0",
+      "#38bdf8",
+      "#fde047"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "volt_arc",
+      "trajectory": "heavy_surge",
+      "trail": "plasma_dots",
+      "scale": 1.01,
+      "spinSpeed": 0,
+      "hitW": 28,
+      "hitH": 19,
+      "yOffset": -38,
+      "name": "Chou Shuriken"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 7100,
+      "frameCount": 2,
+      "shape": "chi_comet",
+      "waveStyle": "volt_pillar",
+      "name": "Raimei Ken"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 3005,
+      "frameCount": 7,
+      "structure": "cross_slash",
+      "shape": "holy_flare",
+      "waveStyle": "shadow_rift",
+      "name": "雷光武士斩"
+    }
+  },
+  "mvc2_spiderman": {
+    "id": "mvc2_spiderman",
+    "displayName": "Spiderman",
+    "category": "marvel",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#ef4444",
+      "#2563eb",
+      "#f8fafc"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "web_star",
+      "trajectory": "sine_wave",
+      "trail": "shadow_smoke",
+      "scale": 1.28,
+      "spinSpeed": 13,
+      "hitW": 28,
+      "hitH": 21,
+      "yOffset": -34,
+      "name": "Maximum Spider"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 7100,
+      "frameCount": 2,
+      "shape": "earth_spike",
+      "waveStyle": "shadow_rift",
+      "name": "Ultimate Web Throw"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 3005,
+      "frameCount": 1,
+      "structure": "teleport_flurry",
+      "shape": "star_chakram",
+      "waveStyle": "ice_crystal",
+      "name": "极限蜘蛛乱舞"
+    }
+  },
+  "mvc2_storm": {
+    "id": "mvc2_storm",
+    "displayName": "Storm",
+    "category": "marvel",
+    "source": "mugen_slice",
+    "palette": [
+      "#38bdf8",
+      "#facc15",
+      "#f8fafc"
+    ],
+    "projectile": {
+      "mode": "mugen_slice",
+      "animId": 7000,
+      "frameCount": 4,
+      "shape": "volt_arc",
+      "trajectory": "accelerating",
+      "trail": "plasma_dots",
+      "scale": 1.19,
+      "spinSpeed": 0,
+      "hitW": 26,
+      "hitH": 19,
+      "yOffset": -34,
+      "name": "Lightning Storm"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 7100,
+      "frameCount": 2,
+      "shape": "acid_orb",
+      "waveStyle": "volt_pillar",
+      "name": "Ice Storm"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 7042,
+      "frameCount": 7,
+      "structure": "vortex_pull",
+      "shape": "acid_orb",
+      "waveStyle": "jade_geyser",
+      "name": "雷霆风暴"
+    }
+  },
+  "mvc2_thanos": {
+    "id": "mvc2_thanos",
+    "displayName": "Thanos",
+    "category": "marvel",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#7c3aed",
+      "#f59e0b",
+      "#fef08a"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "holy_flare",
+      "trajectory": "heavy_surge",
+      "trail": "shadow_smoke",
+      "scale": 1.1,
+      "spinSpeed": 0,
+      "hitW": 24,
+      "hitH": 22,
+      "yOffset": -31,
+      "name": "Gauntlet Power"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 7100,
+      "frameCount": 2,
+      "shape": "petal_spiral",
+      "waveStyle": "shadow_rift",
+      "name": "Gauntlet Reality"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 7023,
+      "frameCount": 10,
+      "structure": "domain_nova",
+      "shape": "star_chakram",
+      "waveStyle": "jade_geyser",
+      "name": "无限手套灭世"
+    }
+  },
+  "mvc2_venom": {
+    "id": "mvc2_venom",
+    "displayName": "Venom",
+    "category": "marvel",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#312e81",
+      "#e2e8f0",
+      "#a5b4fc"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "web_star",
+      "trajectory": "heavy_surge",
+      "trail": "petal_wake",
+      "scale": 0.92,
+      "spinSpeed": 11,
+      "hitW": 24,
+      "hitH": 22,
+      "yOffset": -35,
+      "name": "Venom Web"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 7100,
+      "frameCount": 2,
+      "shape": "fang_lance",
+      "waveStyle": "shadow_rift",
+      "name": "Death Bite"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 3010,
+      "frameCount": 7,
+      "structure": "chain_whip",
+      "shape": "star_chakram",
+      "waveStyle": "jade_geyser",
+      "name": "共生体狂袭"
+    }
+  },
+  "mvc2_wolverine": {
+    "id": "mvc2_wolverine",
+    "displayName": "Wolverine",
+    "category": "marvel",
+    "source": "hybrid_slice_custom",
+    "palette": [
+      "#facc15",
+      "#0284c7",
+      "#fef9c3"
+    ],
+    "projectile": {
+      "mode": "custom_add_vfx",
+      "shape": "fang_lance",
+      "trajectory": "heavy_surge",
+      "trail": "petal_wake",
+      "scale": 0.92,
+      "spinSpeed": 0,
+      "hitW": 28,
+      "hitH": 19,
+      "yOffset": -30,
+      "name": "Berserker Barrage X"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 7100,
+      "frameCount": 2,
+      "shape": "star_chakram",
+      "waveStyle": "shadow_rift",
+      "name": "Berserker Charge"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 7023,
+      "frameCount": 10,
+      "structure": "cross_slash",
+      "shape": "earth_spike",
+      "waveStyle": "jade_geyser",
+      "name": "狂暴X连斩"
+    }
+  },
+  "ryu_mvc": {
+    "id": "ryu_mvc",
+    "displayName": "Ryu",
+    "category": "marvel",
+    "source": "mugen_slice",
+    "palette": [
+      "#38bdf8",
+      "#1d4ed8",
+      "#e0f2fe"
+    ],
+    "projectile": {
+      "mode": "mugen_slice",
+      "animId": 1010,
+      "frameCount": 8,
+      "shape": "skull_ember",
+      "trajectory": "sine_wave",
+      "trail": "plasma_dots",
+      "scale": 0.92,
+      "spinSpeed": 0,
+      "hitW": 25,
+      "hitH": 24,
+      "yOffset": -37,
+      "name": "Shin_Shoryuuken"
+    },
+    "special": {
+      "mode": "mugen_slice",
+      "animId": 1010,
+      "frameCount": 8,
+      "shape": "fang_lance",
+      "waveStyle": "inferno_eruption",
+      "name": "Shinku_Hadouken"
+    },
+    "super": {
+      "mode": "mugen_slice",
+      "animId": 3005,
+      "frameCount": 18,
+      "structure": "beam_cannon",
+      "shape": "frost_prism",
+      "waveStyle": "ice_crystal",
+      "name": "真·真空波动"
+    }
+  }
+}
