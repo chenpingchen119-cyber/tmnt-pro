@@ -58,15 +58,19 @@ class RetroSfx {
     this.tone(210, 490, 0.11, 'triangle', 0.07);
   }
   public whiff(): void {
+    const rate = 0.95 + Math.random() * 0.10;
     this.noise(0.06, 0.035);
-    this.tone(240, 110, 0.06, 'sine', 0.04);
+    this.tone(240 * rate, 110 * rate, 0.06, 'sine', 0.04);
   }
   public hit(heavy = false): void {
-    this.noise(heavy ? 0.13 : 0.08, heavy ? 0.11 : 0.08);
-    this.tone(heavy ? 180 : 260, 55, heavy ? 0.14 : 0.08, 'sawtooth', heavy ? 0.11 : 0.08);
+    // ±5% 随机音高/速率微调，消除连击机械感！
+    const rate = 0.95 + Math.random() * 0.10;
+    this.noise((heavy ? 0.13 : 0.08) / rate, heavy ? 0.11 : 0.08);
+    this.tone((heavy ? 180 : 260) * rate, 55 * rate, (heavy ? 0.14 : 0.08) / rate, 'sawtooth', heavy ? 0.11 : 0.08);
   }
   public block(): void {
-    this.tone(620, 220, 0.06, 'square', 0.06);
+    const rate = 0.95 + Math.random() * 0.10;
+    this.tone(620 * rate, 220 * rate, 0.06, 'square', 0.06);
   }
   public special(): void {
     this.tone(300, 960, 0.16, 'sawtooth', 0.075);

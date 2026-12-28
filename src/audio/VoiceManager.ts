@@ -176,6 +176,10 @@ class VoiceManager {
         try {
           const src = ctx.createBufferSource();
           src.buffer = buf;
+          // 拳脚/受击语音加入 ±5% 随机 playbackRate，消除连击机械感！
+          if (slot === 'punch' || slot === 'kick' || slot === 'hurt') {
+            src.playbackRate.value = 0.95 + Math.random() * 0.10;
+          }
           const gain = ctx.createGain();
           gain.gain.value = slot === 'super' || slot === 'win' ? Math.min(1.0, volume * 1.12) : Math.min(0.95, volume);
           src.connect(gain);

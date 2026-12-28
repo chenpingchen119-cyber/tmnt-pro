@@ -58,10 +58,12 @@ class TouchController {
   private dpadZone: HTMLElement | null = null;
   private dpadThumb: HTMLElement | null = null;
   private toggleBtn: HTMLElement | null = null;
+  private sp1Btn: HTMLElement | null = null;
   private dpadPointerId: number | null = null;
   private dpadOriginX = 0;
   private dpadOriginY = 0;
   private visible = false;
+  private superReady = false;
   private activeBtnPointers = new Map<number, HTMLElement>();
   private dpadArms: Record<'up' | 'down' | 'left' | 'right', HTMLElement | null> = {
     up: null,
@@ -78,6 +80,7 @@ class TouchController {
     this.dpadZone = document.getElementById('dpad-zone');
     this.dpadThumb = document.querySelector('#dpad-zone .dpad-center');
     this.toggleBtn = document.getElementById('touch-toggle');
+    this.sp1Btn = document.querySelector('#btn-zone .btn-sp1');
     this.dpadArms = {
       up: document.querySelector('#dpad-zone .dpad-up'),
       down: document.querySelector('#dpad-zone .dpad-down'),
@@ -85,8 +88,15 @@ class TouchController {
       right: document.querySelector('#dpad-zone .dpad-right'),
     };
 
-    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-    this.setVisible(isTouch);
+    // 通过 (pointer: coarse) 检测移动端：PC 默认隐藏（顶部保留切换按钮），移动端默认显示并启用 8 向摇杆！
+    const isCoarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    const isTouchMobile = isCoarse || ('ontouchstart' in window && navigator.maxTouchPoints > 0 && window.innerWidth <= 1024);
+    if (this.layer) {
+      this.layer.classList.toggle('is-mobile', isTouchMobile);
+      this.layer.classList.toggle('is-pc', !isTouchMobile);
+    }
+    this.setVisible(isTouchMobile);
+    this.setSuperReady(false);
 
     this.toggleBtn?.addEventListener('click', (e) => {
       e.preventDefault();
@@ -99,6 +109,10 @@ class TouchController {
     this.bindSystemButtons();
 
     const modeBtn = document.getElementById('pad-mode-btn');
+    if (isTouchMobile && this.dpadZone && modeBtn) {
+      this.dpadZone.classList.add('stick-mode');
+      modeBtn.textContent = '悬浮摇杆';
+    }
     modeBtn?.addEventListener('click', (e) => {
       e.preventDefault();
       const stick = this.dpadZone?.classList.toggle('stick-mode') ?? false;
@@ -110,6 +124,14 @@ class TouchController {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.resetAll();
     });
+  }
+
+  public setSuperReady(ready: boolean): void {
+    if (this.superReady === ready && this.sp1Btn) return;
+    this.superReady = ready;
+    if (!this.sp1Btn) return;
+    this.sp1Btn.classList.toggle('super-ready', ready);
+    this.sp1Btn.classList.toggle('meter-low', !ready);
   }
 
   public setVisible(show: boolean): void {

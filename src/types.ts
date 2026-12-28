@@ -84,6 +84,8 @@ export type SkillTemplate =
   | 'ground_wave'
   | 'grab';
 
+export type GuardHeight = 'low' | 'mid' | 'high';
+
 export interface SkillDef {
   name: string;
   animTag: string;
@@ -97,9 +99,12 @@ export interface SkillDef {
   delayMs?: number;
   range?: number;
   jumpVy?: number;
-  hits?: number;        // 多段连击段数（如拉斐尔咬 4 口、莱昂纳多旋风踢 3 段）
-  lifesteal?: number;   // 每次命中吸血回复量（拉斐尔锁喉狂咬！）
+  hits?: number;           // 多段连击段数（如拉斐尔咬 4 口、莱昂纳多旋风踢 3 段）
+  hitIntervals?: number[]; // 多段命中时间间隔（秒，可选）
+  lifesteal?: number;      // 每次命中吸血回复量（拉斐尔锁喉狂咬！）
   grabStyle?: 'slam' | 'bite'; // slam=过肩背摔砸地, bite=按住狂咬吸血
+  guardType?: GuardHeight; // 防御高度（low=蹲防 / high=站防 / mid=皆可）
+  invulnFrames?: number;   // 起手无敌帧（60fps 计，如升龙 8f / 超杀 12f）
 }
 
 export type FState =
@@ -140,13 +145,18 @@ export interface FighterConfig {
   runSpeed: number;
   jumpVy: number;
   targetHeight: number;
+  targetVisualHeight: number; // 目标视觉站立高度（逻辑画布 240px 的 ~28%~33%）
+  renderScale: number;        // 统一显示缩放倍率（与判定框严格绑定！）
+  pushboxW: number;           // 推挤框宽（随 renderScale 联动）
+  pushboxH: number;           // 推挤框高（随 renderScale 联动）
+  rawBodyHeight: number;      // 原始待机帧像素高度
   skills: {
     special_1: SkillDef;
     special_2: SkillDef;
     super: SkillDef;
   };
   manifest: ManifestFighter;
-  scale: number;
+  scale: number;              // 兼容字段（等于 renderScale）
   availableAnims: Record<string, string>;
   frameData?: FrameDataSpec;
   fxSpec?: FxSpec;

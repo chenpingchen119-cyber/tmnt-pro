@@ -758,16 +758,21 @@ export function buildRosterFromManifest(manifest: ManifestData): FighterConfig[]
     };
 
     const rawH = mf.avgBodyH >= 18 ? mf.avgBodyH : Math.max(36, mf.height * 0.72);
-    // 解除旧的 0.55 下限，让 SF6 / Rugal / Sieger 等高大图集角色严格回归统一身高（彻底告别巨人 vs 小矮人！）
-    const normalizedTarget =
-      mf.key === 'hothead' || mf.key === 'cvssieger' || mf.key === 'cvsrugal' || mf.key === 'cvsg_rugal' || mf.key === 'cvszangief' || mf.key === 'ssf2_zangief' || mf.key === 'tmnt3_super_shredder'
-        ? 67
-        : mf.key === 'shredder' || mf.key === 'sf6_akuma' || mf.key === 'cvsgeese' || mf.key === 'ssf2_sagat' || mf.key === 'ssf2_mbison' || mf.key === 'cvsvega'
-        ? 64
-        : preset.targetHeight < 58
-        ? 58
-        : Math.min(64, preset.targetHeight);
-    const scale = Math.max(0.35, Math.min(1.50, normalizedTarget / rawH));
+    // 统一视觉站立高度基准：画布高度 240px 的 28%~33%（标准 70~73px，重型/BOSS +10%~14% = 78~81px，敏捷/小个子略矮 = 66~68px）
+    const isHeavy = /hothead|sieger|rugal|zangief|sagat|super_shredder|shredder|geese|mbison|akuma/i.test(mf.key);
+    const isAgile = /cammy|chun|juni|karin|sakura|athena|ingrid|hotaru|hibiki|janifer|jean|marry|niny|ramma|sugico|vivian|mikey|raph|don|leo|splinter/i.test(mf.key);
+    const isBigBoss = /hothead|sieger|rugal|zangief|super_shredder/i.test(mf.key);
+    const targetVisualHeight = isBigBoss ? 80 : isHeavy ? 76 : isAgile ? 68 : 72;
+    const renderScale = Number(Math.max(0.42, Math.min(1.68, targetVisualHeight / rawH)).toFixed(3));
+    const pushboxW = Math.round(targetVisualHeight * (isBigBoss ? 0.44 : isHeavy ? 0.40 : 0.36));
+    const pushboxH = Math.round(targetVisualHeight * 0.88);
+
+    // 补充默认起手无敌帧与防高（ascend=升龙起手 8f 无敌, super=12f 无敌）
+    const withDefaults = (sk: SkillDef, isSuper: boolean): SkillDef => ({
+      ...sk,
+      guardType: sk.guardType ?? (sk.type === 'ground_wave' ? 'low' : 'mid'),
+      invulnFrames: sk.invulnFrames ?? (isSuper ? 12 : sk.type === 'anti_air' ? 8 : 0),
+    });
 
     return {
       key: mf.key,
@@ -778,10 +783,19 @@ export function buildRosterFromManifest(manifest: ManifestData): FighterConfig[]
       walkSpeed: preset.walkSpeed,
       runSpeed: preset.runSpeed,
       jumpVy: preset.jumpVy,
-      targetHeight: normalizedTarget,
-      skills: preset.skills,
+      targetHeight: targetVisualHeight,
+      targetVisualHeight,
+      renderScale,
+      pushboxW,
+      pushboxH,
+      rawBodyHeight: Math.round(rawH),
+      skills: {
+        special_1: withDefaults(preset.skills.special_1, false),
+        special_2: withDefaults(preset.skills.special_2, false),
+        super: withDefaults(preset.skills.super, true),
+      },
       manifest: mf,
-      scale,
+      scale: renderScale,
       availableAnims: {},
     };
   });

@@ -280,6 +280,19 @@ class ArcadeMusicEngine {
   private voiceBtn: HTMLElement | null = null;
   private pulse25: PeriodicWave | null = null;
   private pulse12: PeriodicWave | null = null;
+  private tempoMult = 1.0;
+
+  /** 动态调整 BGM 播放速度（残血 <25% 或倒计时 <15s 时自动提速至 1.08×！） */
+  public setTempoMultiplier(mult: number): void {
+    const clamped = Math.max(0.85, Math.min(1.25, mult));
+    if (Math.abs(clamped - this.tempoMult) < 0.02) return;
+    this.tempoMult = clamped;
+    if (this.phase !== 'none' && this.timer !== null && this.track) {
+      window.clearInterval(this.timer);
+      this.timer = null;
+      this.startTimer();
+    }
+  }
 
   public initUI(): void {
     this.toggleBtn = document.getElementById('music-toggle');
@@ -441,7 +454,7 @@ class ArcadeMusicEngine {
 
   private startTimer(): void {
     if (!this.track) return;
-    const stepMs = Math.max(66, Math.round((60 / this.track.bpm / 2) * 1000));
+    const stepMs = Math.max(60, Math.round((60 / (this.track.bpm * this.tempoMult) / 2) * 1000));
     this.timer = window.setInterval(() => {
       if (this.muted || !this.ctx || this.ctx.state !== 'running' || !this.track) return;
       const tr = this.track;
