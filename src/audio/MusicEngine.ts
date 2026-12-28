@@ -10,6 +10,7 @@
  *   - 支持场地自动配乐（playForStage）、随机轮播、一键切歌（nextTrack）、实时曲名显示
  */
 
+import { audioBus } from './AudioBus';
 import { voiceManager } from './VoiceManager';
 
 type MusicPhase = 'select' | 'fight' | 'victory' | 'none';
@@ -273,7 +274,12 @@ class ArcadeMusicEngine {
   private track: TrackDef | null = null;
   private trackIndex = 0;
   private step = 0;
-  public muted = false;
+  public get muted(): boolean {
+    return audioBus.prefs.musicMuted;
+  }
+  public set muted(v: boolean) {
+    audioBus.setMuted('music', v);
+  }
   public currentTrackName = '';
   private toggleBtn: HTMLElement | null = null;
   private nextBtn: HTMLElement | null = null;

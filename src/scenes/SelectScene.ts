@@ -6,7 +6,8 @@ import { pollHardwareGamepad } from '../input/CommandBuffer';
 import { ARCADE_FONT, UI_FONT } from '../ui/CrispText';
 import { touchControls } from '../ui/TouchControls';
 import { GAME_REGISTRY } from './BootScene';
-import type { FighterConfig, FightInitData, StageConfig } from '../types';
+import type { FighterCategory, FighterConfig, FightInitData, StageConfig } from '../types';
+import { loadThumbnailsForFighters } from '../utils/FighterAssetLoader';
 import { resolveAnimKey } from '../utils/SpriteLoader';
 
 // 原生 852x480 超清街机选人界面 —— 支持分类筛选 + 分页，轻松容纳 71+ 全明星角色！
@@ -19,22 +20,21 @@ const CELL_W = 42;
 const CELL_H = 44;
 const GAP = 3;
 
-type CategoryId = 'ALL' | 'SF6' | 'CVS2' | 'TMNT' | 'SSF2';
+type CategoryId = 'ALL' | FighterCategory;
 
 const CATEGORIES: Array<{ id: CategoryId; label: string }> = [
   { id: 'ALL', label: '全部' },
-  { id: 'SF6', label: 'SF6 3D' },
-  { id: 'CVS2', label: 'CvS2' },
-  { id: 'TMNT', label: '激龟' },
-  { id: 'SSF2', label: 'SSF2/其他' },
+  { id: 'streetfighter', label: '街霸' },
+  { id: 'kof', label: '拳皇' },
+  { id: 'samsho', label: '侍魂' },
+  { id: 'marvel', label: '漫威' },
+  { id: 'original', label: '原创' },
+  { id: 'other', label: '其他' },
 ];
 
 function matchCategory(cfg: FighterConfig, cat: CategoryId): boolean {
   if (cat === 'ALL') return true;
-  if (cat === 'SF6') return cfg.key.startsWith('sf6_');
-  if (cat === 'CVS2') return cfg.key.startsWith('cvs');
-  if (cat === 'TMNT') return cfg.gameTag === '激龟' || cfg.gameTag === 'TMNT3';
-  return !cfg.key.startsWith('sf6_') && !cfg.key.startsWith('cvs') && cfg.gameTag !== '激龟' && cfg.gameTag !== 'TMNT3';
+  return (cfg.category ?? 'other') === cat;
 }
 
 export class SelectScene extends Phaser.Scene {
@@ -81,6 +81,8 @@ export class SelectScene extends Phaser.Scene {
   private p1CursorGfx!: Phaser.GameObjects.Graphics;
   private p2CursorGfx!: Phaser.GameObjects.Graphics;
   private cellMap = new Map<number, { x: number; y: number }>();
+  private searchQuery = '';
+  private searchEl: HTMLInputElement | null = null;
 
   private keys!: {
     left: Phaser.Input.Keyboard.Key;
@@ -131,9 +133,65 @@ export class SelectScene extends Phaser.Scene {
     this.p2CursorGfx = this.add.graphics().setDepth(21);
 
     this.buildStageAndControlsBar();
+    this.mountSearchInput();
     this.bindInputs();
 
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.unmountSearchInput();
+    });
+
     this.applyCategory('ALL', true);
+  }
+
+  private mountSearchInput(): void {
+    this.unmountSearchInput();
+    const el = document.createElement('input');
+    el.id = 'roster-search';
+    el.type = 'search';
+    el.placeholder = '🔍 搜索角色 (如 ryu / 漫威 / wolverine / 春丽)...';
+    el.style.cssText = [
+      'position:fixed',
+      'left:50%',
+      'top:44px',
+      'transform:translateX(-50%)',
+      'z-index:40',
+      'width:min(280px, 56vw)',
+      'height:24px',
+      'padding:0 10px',
+      'border-radius:12px',
+      'border:1px solid rgba(56,189,248,0.85)',
+      'background:rgba(4,10,32,0.88)',
+      'color:#f8fafc',
+      'font-size:12px',
+      'outline:none',
+      'box-shadow:0 2px 10px rgba(0,0,0,0.45)',
+    ].join(';');
+    el.addEventListener('input', () => {
+      this.searchQuery = el.value.trim().toLowerCase();
+      this.applyCategory(this.category, false);
+    });
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        el.value = '';
+        this.searchQuery = '';
+        el.blur();
+        this.applyCategory(this.category, false);
+      } else if (e.key === 'Enter') {
+        el.blur();
+      }
+      e.stopPropagation();
+    });
+    document.body.appendChild(el);
+    this.searchEl = el;
+  }
+
+  private unmountSearchInput(): void {
+    if (this.searchEl) {
+      this.searchEl.remove();
+      this.searchEl = null;
+    }
+    const stale = document.getElementById('roster-search');
+    if (stale) stale.remove();
   }
 
   private drawSuperArcadeBackground(): void {
@@ -204,8 +262,8 @@ export class SelectScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     // 分类筛选标签条（放在网格正上方，1P 与 2P 之间！）
-    const tabW = 78;
-    const tabGap = 6;
+    const tabW = 64;
+    const tabGap = 4;
     const totalW = CATEGORIES.length * tabW + (CATEGORIES.length - 1) * tabGap;
     const sx = Math.floor((W - totalW) / 2);
     CATEGORIES.forEach((cat, i) => {
@@ -216,7 +274,7 @@ export class SelectScene extends Phaser.Scene {
         .setInteractive({ useHandCursor: true });
       const t = this.add.text(x, 68, `${cat.label}(${cnt})`, {
         fontFamily: UI_FONT,
-        fontSize: '10px',
+        fontSize: '9px',
         fontStyle: 'bold',
         color: '#cbd5e1',
       }).setOrigin(0.5);
@@ -337,11 +395,19 @@ export class SelectScene extends Phaser.Scene {
 
   private applyCategory(cat: CategoryId, initial: boolean): void {
     this.category = cat;
+    const q = this.searchQuery;
     this.filteredIndices = [];
     this.roster.forEach((cfg, idx) => {
-      if (matchCategory(cfg, cat)) this.filteredIndices.push(idx);
+      if (!matchCategory(cfg, cat)) return;
+      if (q) {
+        const hay = `${cfg.key} ${cfg.displayName} ${cfg.gameTag} ${cfg.category ?? ''}`.toLowerCase();
+        if (!hay.includes(q)) return;
+      }
+      this.filteredIndices.push(idx);
     });
-    if (this.filteredIndices.length === 0) this.filteredIndices = this.roster.map((_, i) => i);
+    if (this.filteredIndices.length === 0 && !q) {
+      this.filteredIndices = this.roster.map((_, i) => i);
+    }
 
     // 高亮激活标签
     for (const c of CATEGORIES) {
@@ -355,7 +421,7 @@ export class SelectScene extends Phaser.Scene {
     const focusIdx = this.pickingP2 ? this.p2Idx : this.p1Idx;
     const posInFiltered = this.filteredIndices.indexOf(focusIdx);
     this.page = posInFiltered >= 0 ? Math.floor(posInFiltered / PER_PAGE) : 0;
-    if (!initial && posInFiltered < 0) {
+    if (!initial && posInFiltered < 0 && this.filteredIndices.length > 0) {
       if (this.pickingP2) this.p2Idx = this.filteredIndices[0];
       else this.p1Idx = this.filteredIndices[0];
     }
@@ -379,6 +445,21 @@ export class SelectScene extends Phaser.Scene {
     const startX = Math.floor((W - gridW) / 2);
     const startY = 88;
     const slice = this.filteredIndices.slice(this.page * PER_PAGE, (this.page + 1) * PER_PAGE);
+    if (slice.length === 0) {
+      const emptyTxt = this.add.text(W / 2, 180, '未找到匹配角色，请更换关键词或清空搜索', {
+        fontFamily: UI_FONT, fontSize: '14px', fontStyle: 'bold', color: '#94a3b8',
+      }).setOrigin(0.5);
+      this.gridContainer.add(emptyTxt);
+      return;
+    }
+    const pageFighters = slice.map((idx) => this.roster[idx]);
+    // 安全批量加载当前页小头像与立绘（超时重试+错误隔离，完成后自动刷新！）
+    loadThumbnailsForFighters(this, [...pageFighters, this.roster[this.p1Idx], this.roster[this.p2Idx]], () => {
+      if (this.scene.isActive('SelectScene') && this.gridContainer?.active) {
+        this.rebuildGrid();
+        this.refreshUI();
+      }
+    });
 
     slice.forEach((rosterIdx, slotIdx) => {
       const cfg = this.roster[rosterIdx];
@@ -389,29 +470,41 @@ export class SelectScene extends Phaser.Scene {
       this.cellMap.set(rosterIdx, { x, y });
 
       const bgTint =
-        cfg.gameTag === 'SF6' ? 0x164e63 :
-        cfg.gameTag === 'CvS2' ? 0x2c1b52 :
-        cfg.gameTag === 'SSF2' ? 0x1e295e :
-        cfg.gameTag === 'BOSS' ? 0x4c1d34 :
-        0x0f1b38;
+        cfg.category === 'marvel' ? 0x0c3c6e :
+        cfg.category === 'kof' ? 0x4c2411 :
+        cfg.category === 'samsho' ? 0x4a1628 :
+        cfg.category === 'streetfighter' ? 0x16385e :
+        cfg.category === 'original' ? 0x183d2e :
+        0x1f2544;
       const box = this.add.rectangle(x, y, CELL_W, CELL_H, bgTint, 0.96)
         .setStrokeStyle(1, cfg.manifest.hasFrameData ? 0x38bdf8 : cfg.color, 0.85)
         .setInteractive({ useHandCursor: true });
       this.gridContainer.add(box);
 
+      const iKey = `icon_${cfg.key}`;
       const pKey = `portrait_${cfg.key}`;
-      if (cfg.manifest.hasPortrait && this.textures.exists(pKey)) {
+      if (this.textures.exists(iKey)) {
+        const img = this.add.image(x, y - 3, iKey);
+        const sc = Math.min((CELL_W - 4) / img.width, (CELL_H - 12) / img.height);
+        img.setScale(sc);
+        this.gridContainer.add(img);
+      } else if (this.textures.exists(pKey)) {
         const img = this.add.image(x, y - 3, pKey);
         const sc = Math.min((CELL_W - 4) / img.width, (CELL_H - 12) / img.height);
         img.setScale(sc);
         this.gridContainer.add(img);
-      } else {
+      } else if (this.textures.exists(cfg.key)) {
         const idleAnim = this.anims.get(resolveAnimKey(cfg, 'IDLE'));
         const idleFrame = idleAnim?.frames?.[0]?.textureFrame !== undefined ? String(idleAnim.frames[0].textureFrame) : '0';
         const mini = this.add.sprite(x, y + 10, cfg.key, idleFrame).setOrigin(0.5, 1);
         const sc = Math.min(0.62, Math.max(0.32, 28 / Math.max(24, cfg.manifest.avgBodyH || cfg.manifest.height)));
         mini.setScale(sc);
         this.gridContainer.add(mini);
+      } else {
+        const ph = this.add.text(x, y - 4, cfg.displayName.slice(0, 2), {
+          fontFamily: UI_FONT, fontSize: '11px', fontStyle: 'bold', color: '#93c5fd',
+        }).setOrigin(0.5);
+        this.gridContainer.add(ph);
       }
 
       const nameBg = this.add.rectangle(x, y + CELL_H / 2 - 5, CELL_W - 2, 10, 0x000000, 0.78);
@@ -562,32 +655,40 @@ export class SelectScene extends Phaser.Scene {
     sfx.unlock();
     sfx.confirm();
     touchControls.consumeJust();
+
+    const p1 = this.roster[this.p1Idx];
+    const p2 = this.roster[this.p2Idx];
+    if (!p1 || !p2) return;
+
+    this.unmountSearchInput();
     const data: FightInitData = {
-      p1Key: this.roster[this.p1Idx].key,
-      p2Key: this.roster[this.p2Idx].key,
+      p1Key: p1.key,
+      p2Key: p2.key,
       stageKey: this.stages[this.stageIdx]?.key ?? '',
       twoPlayer: this.twoPlayer,
       difficulty: this.difficulty,
     };
-    this.scene.start('FightScene', data);
+    // 进入专用的 VS 战前加载界面：100% 预载完成双方的全部精灵/特效/判定框/语音音效后才进入战斗！
+    this.scene.start('VsLoadingScene', data);
   }
 
   private updateSidePreview(cfg: FighterConfig, portrait: Phaser.GameObjects.Image, sprite: Phaser.GameObjects.Sprite, isP2: boolean, burstPose = false): void {
     const pKey = `portrait_${cfg.key}`;
-    if (cfg.manifest.hasPortrait && this.textures.exists(pKey)) {
-      portrait.setTexture(pKey).setVisible(true).setFlipX(isP2).setAlpha(0.36);
-      portrait.setScale(Math.min(122 / portrait.width, 120 / portrait.height));
+    const hasAtlas = this.textures.exists(cfg.key) && Object.keys(cfg.availableAnims).length > 0;
+    if (this.textures.exists(pKey)) {
+      portrait.setTexture(pKey).setVisible(true).setFlipX(isP2).setAlpha(hasAtlas ? 0.36 : 0.96);
+      portrait.setScale(Math.min(126 / portrait.width, 132 / portrait.height));
     } else {
       portrait.setVisible(false);
     }
 
-    // 始终同时展示炫酷动态角色本体（选定/切换时播放招牌起手式！）
-    sprite.setVisible(true).setFlipX(isP2);
-    const idleKey = resolveAnimKey(cfg, 'IDLE');
-    const poseKey = resolveAnimKey(cfg, burstPose ? 'SPECIAL_1' : 'IDLE');
-    const playKey = this.anims.exists(poseKey) ? poseKey : idleKey;
-    const firstFrame = this.anims.get(playKey)?.frames?.[0]?.textureFrame;
-    if (this.textures.exists(cfg.key)) {
+    // 懒加载模式下：若角色图集已在内存中，播放炫酷动态待机/起手式；否则清晰显示高清立绘，不触发 170+ 图集下载！
+    if (hasAtlas) {
+      sprite.setVisible(true).setFlipX(isP2);
+      const idleKey = resolveAnimKey(cfg, 'IDLE');
+      const poseKey = resolveAnimKey(cfg, burstPose ? 'SPECIAL_1' : 'IDLE');
+      const playKey = this.anims.exists(poseKey) ? poseKey : idleKey;
+      const firstFrame = this.anims.get(playKey)?.frames?.[0]?.textureFrame;
       sprite.setTexture(cfg.key, firstFrame !== undefined ? String(firstFrame) : '0');
       const sc = Math.min(1.65, Math.max(0.68, 92 / Math.max(36, cfg.manifest.avgBodyH || cfg.manifest.height)));
       sprite.setScale(sc);
@@ -595,14 +696,16 @@ export class SelectScene extends Phaser.Scene {
         sprite.setY(202);
         this.tweens.add({ targets: sprite, y: 208, duration: 180, ease: 'Back.easeOut' });
       }
-    }
-    sprite.play(playKey, true);
-    if (burstPose && playKey !== idleKey) {
-      sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
-        if (sprite.active && this.scene.isActive('SelectScene')) {
-          sprite.play(idleKey, true);
-        }
-      });
+      sprite.play(playKey, true);
+      if (burstPose && playKey !== idleKey) {
+        sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+          if (sprite.active && this.scene.isActive('SelectScene')) {
+            sprite.play(idleKey, true);
+          }
+        });
+      }
+    } else {
+      sprite.setVisible(false);
     }
   }
 
@@ -653,6 +756,8 @@ export class SelectScene extends Phaser.Scene {
   }
 
   update(_time: number, deltaMs: number): void {
+    // 若用户正在搜索框打字，暂停键盘选人热键避免误触！
+    if (document.activeElement === this.searchEl) return;
     const dt = Math.min(0.05, deltaMs / 1000);
     const tj = touchControls.consumeJust();
     const gp = pollHardwareGamepad(0);

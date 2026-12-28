@@ -1,4 +1,5 @@
-import type { FighterConfig, ManifestData, ManifestFighter, SkillDef, StageConfig } from '../types';
+import type { FighterConfig, ManifestData, ManifestFighter, RosterJsonData, SkillDef, StageConfig } from '../types';
+import { getSuperVfxConfig } from './superVfx';
 
 interface FighterPreset {
   displayName: string;
@@ -809,8 +810,146 @@ export function buildRosterFromManifest(manifest: ManifestData): FighterConfig[]
       manifest: mf,
       scale: renderScale,
       availableAnims: {},
+      assetSource: 'legacy',
+      iconPath: mf.hasPortrait ? `assets/portraits/${mf.key}_icon.png` : null,
+      portraitPath: mf.hasPortrait ? `assets/portraits/${mf.key}.png` : null,
+      hasAudio: true,
     };
   });
+}
+
+/** 从轻量 roster.json 构建全明星名册（融合 legacy 71人 + 新提取 MUGEN 108人 = 179人！） */
+export function buildRosterFromRosterJson(
+  rosterJson: RosterJsonData,
+  legacyManifest?: ManifestData | null
+): FighterConfig[] {
+  const legacyMap = new Map<string, FighterConfig>();
+  if (legacyManifest && Array.isArray(legacyManifest.fighters)) {
+    for (const cfg of buildRosterFromManifest(legacyManifest)) {
+      legacyMap.set(cfg.key, cfg);
+    }
+  }
+
+  const out: FighterConfig[] = [];
+  for (const entry of rosterJson.fighters || []) {
+    const sv = getSuperVfxConfig(entry.id);
+    if (entry.source === 'legacy') {
+      const existing = legacyMap.get(entry.id);
+      if (existing) {
+        if (entry.category) existing.category = entry.category;
+        if (entry.icon) existing.iconPath = entry.icon;
+        if (entry.portrait) existing.portraitPath = entry.portrait;
+        existing.superVfxColor = parseInt(sv.palette.primary.replace('#', ''), 16) || existing.superVfxColor;
+        existing.skills.super.name = sv.superName;
+        out.push(existing);
+      } else if (entry.manifest) {
+        const built = buildRosterFromManifest({ version: 2, fighters: [entry.manifest], stages: [] })[0];
+        if (built) {
+          if (entry.category) built.category = entry.category;
+          if (entry.icon) built.iconPath = entry.icon;
+          if (entry.portrait) built.portraitPath = entry.portrait;
+          built.superVfxColor = parseInt(sv.palette.primary.replace('#', ''), 16) || built.superVfxColor;
+          built.skills.super.name = sv.superName;
+          out.push(built);
+        }
+      }
+      continue;
+    }
+
+    // 新提取的 MUGEN v2 角色（全部真实数值来自 meta.json / .cns / .air / .cmd！）
+    const col = entry.color ?? 0x38bdf8;
+    const svCol = entry.superVfxColor ?? col;
+    const sp1Move = entry.moves?.special_1;
+    const sp2Move = entry.moves?.special_2;
+    const supMove = entry.moves?.super;
+    const scale = entry.renderScale ?? 0.72;
+    const tvh = entry.targetVisualHeight ?? 72;
+    const rawH = entry.rawBodyHeight ?? 95;
+    const pushW = entry.pushboxW ?? Math.round(tvh * 0.38);
+    const pushH = entry.pushboxH ?? Math.round(tvh * 0.88);
+    const isHeavy = rawH >= 120;
+
+    const mf: ManifestFighter = {
+      key: entry.id,
+      width: Math.round(rawH * 0.8),
+      height: rawH,
+      frameCount: entry.frameCount ?? 0,
+      avgBodyH: entry.scaledBodyHeight ?? rawH,
+      hasFx: Boolean(entry.hasFx),
+      hasPortrait: Boolean(entry.portrait),
+      hasFrameData: true,
+      tags: [],
+    };
+
+    out.push({
+      key: entry.id,
+      displayName: entry.displayName || prettifyKey(entry.id),
+      gameTag: entry.gameTag || entry.series || '全明星',
+      color: col,
+      superVfxColor: svCol,
+      hp: entry.hp ?? 100,
+      walkSpeed: entry.walkSpeed ?? 82,
+      runSpeed: entry.runSpeed ?? 145,
+      jumpVy: entry.jumpVy ?? -250,
+      targetHeight: tvh,
+      targetVisualHeight: tvh,
+      renderScale: scale,
+      pushboxW: pushW,
+      pushboxH: pushH,
+      rawBodyHeight: rawH,
+      skills: {
+        special_1: {
+          name: entry.commands?.[0]?.name || '必杀技·壹',
+          animTag: 'special_1',
+          type: entry.hasFx ? 'projectile' : 'dash_strike',
+          dmg: sp1Move?.damage ?? 12,
+          color: col,
+          speed: 232,
+          duration: 0.28,
+          guardType: sp1Move?.guardType ?? 'mid',
+          invulnFrames: 0,
+        },
+        special_2: {
+          name: entry.commands?.[1]?.name || '必杀技·贰',
+          animTag: 'special_2',
+          type: isHeavy ? 'grab' : 'anti_air',
+          dmg: sp2Move?.damage ?? 14,
+          color: svCol,
+          speed: 100,
+          jumpVy: -225,
+          range: 46,
+          guardType: sp2Move?.guardType ?? 'mid',
+          invulnFrames: isHeavy ? 4 : 8,
+        },
+        super: {
+          name: sv.superName,
+          animTag: 'super',
+          type: entry.hasFx ? 'ground_wave' : 'dash_strike',
+          dmg: supMove?.damage ? Math.max(22, supMove.damage + 10) : 26,
+          color: parseInt(sv.palette.primary.replace('#', ''), 16) || svCol,
+          count: Math.max(4, Math.min(7, sv.trajectory.waveCount)),
+          spacing: 28,
+          delayMs: sv.trajectory.subDelayMs,
+          speed: 290,
+          duration: 0.42,
+          hits: sv.trajectory.comboHits,
+          guardType: supMove?.guardType ?? 'mid',
+          invulnFrames: 12,
+        },
+      },
+      manifest: mf,
+      scale,
+      availableAnims: {},
+      assetSource: 'mugen',
+      assetBase: `assets/fighters/${entry.id}`,
+      iconPath: entry.icon ?? null,
+      portraitPath: entry.portrait ?? null,
+      category: entry.category ?? 'other',
+      hasAudio: Boolean(entry.hasAudio),
+      commands: entry.commands,
+    });
+  }
+  return out;
 }
 
 export function buildStagesFromManifest(manifest: ManifestData): StageConfig[] {

@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { audioBus } from '../../audio/AudioBus';
+import { getSuperVfxConfig, type ParticleMotif, type SuperVfxConfig } from '../../data/superVfx';
 
 /**
  * 街机级超必杀技（Super）独立粒子特效与演出系统（60 FPS 对象池 + ADD 发光叠加）
@@ -57,6 +59,9 @@ export class SuperVfxManager {
   private gatherAccum = 0;
   private ghostFrameCounter = 0;
   private activeCutInObjects: Phaser.GameObjects.GameObject[] = [];
+  private activeConfig: SuperVfxConfig | null = null;
+  private activeChoreoObjects: Phaser.GameObjects.GameObject[] = [];
+  private sfxCtx: AudioContext | null = null;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -235,9 +240,275 @@ export class SuperVfxManager {
     return this.flashTimer > 0;
   }
 
+  private hexToNum(hex: string): number {
+    return parseInt(hex.replace('#', ''), 16) || 0x38bdf8;
+  }
+
+  private texForMotif(motif: ParticleMotif): 'svfx_glow' | 'svfx_spark' | 'svfx_ring' | 'svfx_shard' {
+    switch (motif) {
+      case 'slash_crescents':
+      case 'wind_blades':
+      case 'metal_shards':
+        return 'svfx_spark';
+      case 'energy_rings':
+      case 'cosmic_orbs':
+        return 'svfx_ring';
+      case 'ice_shards':
+      case 'rock_debris':
+      case 'holy_crosses':
+      case 'feathers':
+      case 'sakura_petals':
+      case 'star_flares':
+        return 'svfx_shard';
+      default:
+        return 'svfx_glow';
+    }
+  }
+
+  private playLayerSfx(cfg: SuperVfxConfig): void {
+    if (audioBus.prefs.sfxMuted) return;
+    try {
+      const ctx = audioBus.ensureContext();
+      const dest = audioBus.getSfxDest();
+      if (!ctx || !dest || ctx.state !== 'running') return;
+      const now = ctx.currentTime;
+      const base = cfg.audio.subBassHz;
+      const osc = ctx.createOscillator();
+      const sub = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const layer = cfg.audio.sfxLayer;
+      osc.type = layer === 'laser' || layer === 'thunder' ? 'sawtooth' : layer === 'frost' || layer === 'void' ? 'triangle' : 'square';
+      sub.type = 'sine';
+      const f0 = layer === 'frost' ? 980 : layer === 'laser' ? 680 : layer === 'thunder' ? 420 : layer === 'blade' ? 760 : layer === 'quake' ? 120 : 320;
+      const f1 = layer === 'laser' ? 190 : layer === 'blade' ? 140 : layer === 'quake' ? 42 : layer === 'frost' ? 1320 : 150;
+      osc.frequency.setValueAtTime(f0 * cfg.audio.pitchRate, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, f1), now + 0.34);
+      sub.frequency.setValueAtTime(base * 2.1, now);
+      sub.frequency.exponentialRampToValueAtTime(Math.max(28, base * 0.65), now + 0.42);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+      osc.connect(gain); sub.connect(gain); gain.connect(dest);
+      osc.start(now); sub.start(now);
+      osc.stop(now + 0.46); sub.stop(now + 0.46);
+    } catch { /* ignore audio errors */ }
+  }
+
+  /** 强制复位全部超必杀视觉状态（KO / 回合重置 / 被打断时绝不残留黑屏或缩放！） */
+  public forceReset(): void {
+    this.flashTimer = 0;
+    this.gatherAccum = 0;
+    this.activeConfig = null;
+    if (this.flashScrim) this.flashScrim.setAlpha(0).setVisible(false);
+    if (this.speedLines) { this.speedLines.clear(); this.speedLines.setVisible(false); }
+    if (this.burstRing) this.burstRing.setAlpha(0).setVisible(false);
+    if (this.screenFlash) this.screenFlash.setAlpha(0).setVisible(false);
+    this.clearCutIn();
+    this.clearChoreo();
+  }
+
+  private clearChoreo(): void {
+    for (const o of this.activeChoreoObjects) {
+      if (o.active) o.destroy();
+    }
+    this.activeChoreoObjects = [];
+  }
+
+  /** 根据 12 种专属结构编排独一无二的街机超杀舞台演出！ */
+  private launchStructureChoreography(cfg: SuperVfxConfig, x: number, y: number, facing: 1 | -1): void {
+    this.clearChoreo();
+    const pCol = this.hexToNum(cfg.palette.primary);
+    const sCol = this.hexToNum(cfg.palette.secondary);
+    const hCol = this.hexToNum(cfg.palette.highlight);
+    const dir = facing;
+    const g = this.scene.add.graphics().setDepth(36);
+    g.setBlendMode(Phaser.BlendModes.ADD);
+    this.activeChoreoObjects.push(g);
+
+    const drawAndFade = (drawFn: () => void, lifeMs = 460) => {
+      drawFn();
+      this.scene.tweens.add({
+        targets: g,
+        alpha: 0,
+        duration: lifeMs,
+        ease: 'Quad.easeOut',
+        onComplete: () => { if (g.active) g.destroy(); },
+      });
+    };
+
+    switch (cfg.structure) {
+      case 'beam_cannon': {
+        const bx = x + dir * 24;
+        const endX = dir === 1 ? STAGE_W + 40 : -40;
+        drawAndFade(() => {
+          g.lineStyle(32, sCol, 0.55); g.lineBetween(bx, y, endX, y);
+          g.lineStyle(18, pCol, 0.85); g.lineBetween(bx, y, endX, y);
+          g.lineStyle(7, hCol, 0.98); g.lineBetween(bx, y, endX, y);
+        }, 520);
+        break;
+      }
+      case 'cross_slash': {
+        const span = 120 + cfg.trajectory.dashDist * 0.45;
+        drawAndFade(() => {
+          for (let i = 0; i < 3; i++) {
+            const ox = (i - 1) * 18;
+            g.lineStyle(10 - i * 2, i === 1 ? hCol : pCol, 0.92);
+            g.lineBetween(x + dir * 50 + ox - span * 0.5, y - span * 0.35, x + dir * 50 + ox + span * 0.5, y + span * 0.35);
+            g.lineStyle(8 - i * 2, i === 1 ? hCol : sCol, 0.90);
+            g.lineBetween(x + dir * 50 + ox - span * 0.5, y + span * 0.35, x + dir * 50 + ox + span * 0.5, y - span * 0.35);
+          }
+        }, 420);
+        break;
+      }
+      case 'spiral_ascend': {
+        drawAndFade(() => {
+          for (let i = 0; i < 6; i++) {
+            const ry = y + 36 - i * 22;
+            const rw = 24 + i * 11;
+            g.lineStyle(5 - i * 0.4, i % 2 === 0 ? pCol : sCol, 0.85);
+            g.strokeEllipse(x + dir * 24, ry, rw * 2, 16);
+          }
+          g.lineStyle(6, hCol, 0.9);
+          g.lineBetween(x + dir * 24, y + 40, x + dir * 24, 10);
+        }, 480);
+        break;
+      }
+      case 'ground_shatter': {
+        drawAndFade(() => {
+          const gy = 212;
+          g.lineStyle(6, pCol, 0.92);
+          for (let i = 0; i < 7; i++) {
+            const rx = x + dir * (28 + i * 28);
+            const h = 28 + (i % 3) * 32;
+            g.lineBetween(rx, gy, rx + (i % 2 === 0 ? 14 : -12), gy - h);
+          }
+          g.lineStyle(4, hCol, 0.95);
+          g.lineBetween(0, gy, STAGE_W, gy);
+        }, 540);
+        break;
+      }
+      case 'domain_nova': {
+        const ring = this.scene.add.circle(x, y, 22, pCol, 0.36).setStrokeStyle(5, hCol, 0.95).setDepth(36);
+        ring.setBlendMode(Phaser.BlendModes.ADD);
+        this.activeChoreoObjects.push(ring);
+        this.scene.tweens.add({
+          targets: ring, scale: 10.5, alpha: 0, duration: 540, ease: 'Cubic.easeOut',
+          onComplete: () => { if (ring.active) ring.destroy(); },
+        });
+        drawAndFade(() => {
+          g.lineStyle(3, sCol, 0.72);
+          g.strokeCircle(x, y, 95);
+          g.strokeCircle(x, y, 145);
+        }, 500);
+        break;
+      }
+      case 'meteor_rain': {
+        drawAndFade(() => {
+          const n = Math.min(8, Math.max(4, cfg.trajectory.waveCount));
+          for (let i = 0; i < n; i++) {
+            const sx = 30 + (i * (STAGE_W - 60)) / Math.max(1, n - 1);
+            const tx = sx + dir * 35;
+            g.lineStyle(8, pCol, 0.8); g.lineBetween(sx, 0, tx, 212);
+            g.lineStyle(3, hCol, 0.95); g.lineBetween(sx, 0, tx, 212);
+            this.spawnParticle({ tex: this.texForMotif(cfg.particles.impactStyle), x: tx, y: 205, vx: 0, vy: -45, color: sCol, life: 0.36, startScale: 0.75, endScale: 0.1, alpha: 0.9, drag: 0.9, depth: 37 });
+          }
+        }, 500);
+        break;
+      }
+      case 'barrage_fan': {
+        const n = Math.min(7, Math.max(4, cfg.trajectory.waveCount));
+        const spread = (cfg.trajectory.angleSpread * Math.PI) / 180;
+        drawAndFade(() => {
+          for (let i = 0; i < n; i++) {
+            const a = ((i / Math.max(1, n - 1)) - 0.5) * Math.min(1.6, spread);
+            const ex = x + dir * Math.cos(a) * 280;
+            const ey = y + Math.sin(a) * 280;
+            g.lineStyle(5, i % 2 === 0 ? pCol : sCol, 0.85);
+            g.lineBetween(x + dir * 18, y, ex, ey);
+            g.lineStyle(2, hCol, 0.95);
+            g.lineBetween(x + dir * 18, y, ex, ey);
+          }
+        }, 440);
+        break;
+      }
+      case 'vortex_pull': {
+        drawAndFade(() => {
+          const cx = x + dir * 75;
+          for (let r = 24; r <= 108; r += 21) {
+            g.lineStyle(3.5, r % 42 === 0 ? hCol : pCol, 0.85);
+            g.strokeEllipse(cx, y, r * 2, r * 1.15);
+          }
+        }, 500);
+        break;
+      }
+      case 'teleport_flurry': {
+        drawAndFade(() => {
+          const hits = Math.min(7, cfg.trajectory.comboHits);
+          let px = x, py = y;
+          for (let i = 0; i < hits; i++) {
+            const nx = Phaser.Math.Clamp(x + dir * (45 + (i % 3) * 48), 40, STAGE_W - 40);
+            const ny = Phaser.Math.Clamp(y - 38 + (i % 2) * 58, 60, 205);
+            g.lineStyle(5, i % 2 === 0 ? pCol : sCol, 0.9);
+            g.lineBetween(px, py, nx, ny);
+            g.lineStyle(2, hCol, 0.98);
+            g.lineBetween(px, py, nx, ny);
+            px = nx; py = ny;
+          }
+        }, 430);
+        break;
+      }
+      case 'chain_whip': {
+        drawAndFade(() => {
+          g.lineStyle(7, sCol, 0.88);
+          g.beginPath();
+          g.moveTo(x + dir * 12, y);
+          for (let i = 1; i <= 7; i++) {
+            const wx = x + dir * (12 + i * 34);
+            const wy = y + Math.sin(i * 1.6) * 28;
+            g.lineTo(wx, wy);
+          }
+          g.strokePath();
+          g.lineStyle(2.5, hCol, 0.98);
+          g.strokePath();
+        }, 460);
+        break;
+      }
+      case 'sonic_crescent': {
+        drawAndFade(() => {
+          for (let i = 0; i < 4; i++) {
+            const ox = x + dir * (38 + i * 44);
+            g.lineStyle(7 - i, i % 2 === 0 ? pCol : hCol, 0.88);
+            g.beginPath();
+            g.arc(ox, y, 26 + i * 11, dir === 1 ? -1.1 : Math.PI - 1.1, dir === 1 ? 1.1 : Math.PI + 1.1);
+            g.strokePath();
+          }
+        }, 460);
+        break;
+      }
+      case 'clone_rush':
+      default: {
+        drawAndFade(() => {
+          for (let i = 0; i < 4; i++) {
+            const ry = y - 24 + i * 16;
+            g.lineStyle(6, i % 2 === 0 ? pCol : sCol, 0.82);
+            g.lineBetween(x - dir * 18, ry, x + dir * (160 + i * 28), ry);
+            g.lineStyle(2, hCol, 0.95);
+            g.lineBetween(x - dir * 18, ry, x + dir * (160 + i * 28), ry);
+          }
+        }, 460);
+        break;
+      }
+    }
+
+    if (cfg.pacing.chromaticSplit > 0) {
+      const tintL = this.scene.add.rectangle(STAGE_W / 2 - cfg.pacing.chromaticSplit, STAGE_H / 2, STAGE_W, STAGE_H, 0xff0044, 0.14).setDepth(39);
+      const tintR = this.scene.add.rectangle(STAGE_W / 2 + cfg.pacing.chromaticSplit, STAGE_H / 2, STAGE_W, STAGE_H, 0x00ffff, 0.14).setDepth(39);
+      tintL.setBlendMode(Phaser.BlendModes.ADD); tintR.setBlendMode(Phaser.BlendModes.ADD);
+      this.scene.tweens.add({ targets: [tintL, tintR], alpha: 0, duration: 220, onComplete: () => { tintL.destroy(); tintR.destroy(); } });
+    }
+  }
+
   /**
-   * ① 触发超必杀暗场定格（~21 帧 / 0.35s）
-   *    背景压暗 + 径向闪光圈 + 放射速度线 + 向内坍缩光点 + 斜切立绘条
+   * ① 触发“一角一套”专属超必杀暗场定格 + 专属 Cut-In + 专属结构编排 + 专属 5 层粒子 + 专属音效！
    */
   public triggerSuperFlash(opts: {
     x: number;
@@ -245,37 +516,47 @@ export class SuperVfxManager {
     color: number;
     title: string;
     fighterId: 1 | 2;
+    fighterKey?: string;
+    facing?: 1 | -1;
     portraitKey?: string;
     durationSec?: number;
-  }): void {
-    const dur = opts.durationSec ?? 0.35;
+  }): SuperVfxConfig | null {
+    const cfg = opts.fighterKey ? getSuperVfxConfig(opts.fighterKey) : null;
+    this.activeConfig = cfg;
+
+    const primary = cfg ? this.hexToNum(cfg.palette.primary) : opts.color;
+    const secondary = cfg ? this.hexToNum(cfg.palette.secondary) : opts.color;
+    const highlight = cfg ? this.hexToNum(cfg.palette.highlight) : 0xffffff;
+    const dur = cfg ? Math.max(0.24, cfg.pacing.flashFrames / 60) : (opts.durationSec ?? 0.35);
+    const titleStr = cfg ? cfg.superName : opts.title;
+
     this.flashTimer = dur;
     this.flashDuration = dur;
     this.gatherX = opts.x;
     this.gatherY = opts.y;
-    this.gatherColor = opts.color;
+    this.gatherColor = primary;
     this.gatherAccum = 0;
 
-    this.flashScrim.setAlpha(0.72).setVisible(true);
-    this.burstRing.setPosition(opts.x, opts.y).setTint(opts.color).setScale(0.25).setAlpha(1).setVisible(true);
+    this.flashScrim.setAlpha(0.74).setVisible(true);
+    this.burstRing.setPosition(opts.x, opts.y).setTint(primary).setScale(0.25).setAlpha(1).setVisible(true);
     this.speedLines.setVisible(true).setAlpha(0.95);
-    this.drawSpeedLines(opts.x, opts.y, opts.color, 0);
+    this.drawSpeedLines(opts.x, opts.y, secondary, 0);
 
-    // 释放瞬间初始向内坍缩光球（蓄力聚能）
-    for (let i = 0; i < 20; i++) {
-      const ang = (Math.PI * 2 * i) / 20 + Math.random() * 0.25;
-      const dist = 56 + Math.random() * 58;
+    const chargeTex = cfg ? this.texForMotif(cfg.particles.chargeStyle) : 'svfx_glow';
+    for (let i = 0; i < 24; i++) {
+      const ang = (Math.PI * 2 * i) / 24 + Math.random() * 0.2;
+      const dist = 58 + Math.random() * 62;
       this.spawnParticle({
-        tex: i % 3 === 0 ? 'svfx_spark' : 'svfx_glow',
+        tex: i % 3 === 0 ? 'svfx_spark' : chargeTex,
         x: opts.x + Math.cos(ang) * dist,
         y: opts.y + Math.sin(ang) * dist,
         vx: -Math.cos(ang) * (dist / 0.28),
         vy: -Math.sin(ang) * (dist / 0.28),
-        color: i % 2 === 0 ? opts.color : 0xffffff,
-        life: 0.28 + Math.random() * 0.08,
-        startScale: 0.34,
+        color: i % 3 === 0 ? highlight : i % 2 === 0 ? primary : secondary,
+        life: 0.26 + Math.random() * 0.08,
+        startScale: 0.36,
         endScale: 0.08,
-        alpha: 0.95,
+        alpha: 0.96,
         rotation: ang + Math.PI,
         attractX: opts.x,
         attractY: opts.y,
@@ -284,18 +565,19 @@ export class SuperVfxManager {
       });
     }
 
-    // 清理旧的 Cut-In 横幅
     this.clearCutIn();
     const dir = opts.fighterId === 1 ? 1 : -1;
-    const bandY = 104;
-    const band = this.scene.add.rectangle(STAGE_W / 2, bandY, STAGE_W + 40, 48, opts.fighterId === 1 ? 0x0c4a6e : 0x7f1d1d, 0.88)
-      .setStrokeStyle(2, opts.color)
+    const bandY = cfg?.cutIn.bandStyle === 'horizontal_split' ? 92 : 108;
+    const bandAngle = cfg ? Phaser.Math.DegToRad(cfg.cutIn.bannerAngle * 0.28) : 0;
+    const band = this.scene.add.rectangle(STAGE_W / 2, bandY, STAGE_W + 90, 50, secondary, 0.88)
+      .setStrokeStyle(2.5, primary)
+      .setRotation(bandAngle)
       .setDepth(41);
-    const barLines = this.scene.add.graphics().setDepth(42);
-    barLines.lineStyle(1.4, 0xffffff, 0.65);
-    for (let i = 0; i < 7; i++) {
-      const ly = bandY - 19 + i * 6.2;
-      barLines.lineBetween(0, ly, STAGE_W, ly);
+    const barLines = this.scene.add.graphics().setDepth(42).setRotation(bandAngle);
+    barLines.lineStyle(1.4, highlight, 0.72);
+    for (let i = 0; i < 6; i++) {
+      const ly = bandY - 19 + i * 7.2;
+      barLines.lineBetween(-20, ly, STAGE_W + 20, ly);
     }
     this.activeCutInObjects.push(band, barLines);
 
@@ -303,25 +585,42 @@ export class SuperVfxManager {
       const cutImg = this.scene.add.image(dir === 1 ? -40 : STAGE_W + 40, bandY, opts.portraitKey)
         .setDepth(43)
         .setFlipX(dir === -1);
-      cutImg.setScale(Math.min(62 / cutImg.height, 84 / cutImg.width));
+      cutImg.setScale(Math.min(68 / cutImg.height, 92 / cutImg.width));
       this.scene.tweens.add({
         targets: cutImg,
-        x: dir === 1 ? 102 : STAGE_W - 102,
-        duration: 130,
+        x: dir === 1 ? 96 : STAGE_W - 96,
+        duration: 120,
         ease: 'Back.easeOut',
       });
       this.activeCutInObjects.push(cutImg);
     }
 
-    const titleTxt = this.scene.add.text(STAGE_W / 2 + dir * 24, bandY, `★ ${opts.title}! ★`, {
+    const titleTxt = this.scene.add.text(STAGE_W / 2 + dir * 24, bandY - 4, `★ ${titleStr}! ★`, {
       fontFamily: '"Microsoft YaHei", sans-serif',
       fontSize: '18px',
       fontStyle: 'bold',
-      color: '#fef08a',
+      color: cfg?.palette.highlight ?? '#fef08a',
       stroke: '#020617',
       strokeThickness: 4,
-    }).setOrigin(0.5).setDepth(44);
+    }).setOrigin(0.5).setRotation(bandAngle).setDepth(44);
     this.activeCutInObjects.push(titleTxt);
+
+    if (cfg?.subtitle) {
+      const subTxt = this.scene.add.text(STAGE_W / 2 + dir * 24, bandY + 14, cfg.subtitle.toUpperCase(), {
+        fontFamily: 'Impact, "Microsoft YaHei", sans-serif',
+        fontSize: '9px',
+        color: '#f8fafc',
+        stroke: '#020617',
+        strokeThickness: 2,
+      }).setOrigin(0.5).setRotation(bandAngle).setDepth(44);
+      this.activeCutInObjects.push(subTxt);
+    }
+
+    if (cfg) {
+      this.launchStructureChoreography(cfg, opts.x, opts.y, opts.facing ?? dir);
+      this.playLayerSfx(cfg);
+      this.scene.cameras.main.shake(cfg.pacing.shakeDuration, cfg.pacing.shakeIntensity);
+    }
 
     this.scene.tweens.add({
       targets: [...this.activeCutInObjects],
@@ -330,6 +629,7 @@ export class SuperVfxManager {
       delay: Math.max(120, dur * 1000 - 40),
       onComplete: () => this.clearCutIn(),
     });
+    return cfg;
   }
 
   private clearCutIn(): void {
@@ -539,6 +839,11 @@ export class SuperVfxManager {
 
   public destroy(): void {
     this.clearCutIn();
+    this.clearChoreo();
+    if (this.sfxCtx) {
+      this.sfxCtx.close().catch(() => {});
+      this.sfxCtx = null;
+    }
     for (const p of this.particles) p.spr.destroy();
     for (const g of this.ghosts) g.spr.destroy();
     this.flashScrim.destroy();

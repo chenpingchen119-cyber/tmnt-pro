@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { musicEngine } from '../audio/MusicEngine';
 import { sfx } from '../audio/Sfx';
 import { voiceManager } from '../audio/VoiceManager';
+import { getSuperVfxConfig } from '../data/superVfx';
 import { SuperVfxManager } from '../core/vfx/SuperVfxManager';
 import {
   createProjectileVisual,
@@ -181,6 +182,16 @@ export class FightScene extends Phaser.Scene {
   private camCenterX = 213;
   private camCenterY = 120;
   private nextGlobalHitId = 1;
+  private fixedAccum = 0;
+  private static readonly FIXED_DT = 1 / 60;
+  private controlMode: 'ai' | '2p' | 'stand_dummy' | 'guard_dummy' = 'ai';
+  private isMirrorMatch = false;
+  private commandListOpen = false;
+  private cmdOverlay: Phaser.GameObjects.Container | null = null;
+  private autoPaused = false;
+  private pauseOverlay: Phaser.GameObjects.Text | null = null;
+  private warnedFrames = new Set<string>();
+  private visHandler: (() => void) | null = null;
 
   constructor() {
     super('FightScene');
@@ -350,7 +361,7 @@ export class FightScene extends Phaser.Scene {
     // 两侧角色小头像框（P1 霓虹青 / P2 烈焰红）
     const addMiniAvatar = (x: number, cfg: FighterConfig, border: number, flip: boolean) => {
       this.add.rectangle(x, 18, 26, 26, 0x060d24, 0.96).setStrokeStyle(1.5, border).setDepth(31);
-      const pKey = `portrait_${cfg.key}`;
+      const pKey = this.textures.exists(`icon_${cfg.key}`) ? `icon_${cfg.key}` : `portrait_${cfg.key}`;
       if (cfg.manifest.hasPortrait && this.textures.exists(pKey)) {
         const av = this.add.image(x, 18, pKey).setDepth(32).setFlipX(flip);
         const sc = Math.min(23 / av.width, 23 / av.height);
@@ -457,21 +468,168 @@ export class FightScene extends Phaser.Scene {
     this.escKey = kb.addKey(KC.ESC);
     this.hitboxKey = kb.addKey(KC.H);
     const f1Key = kb.addKey(KC.F1);
-    // 阻止浏览器默认 F1 帮助弹窗，专用于轻量调试判定框层！
+    const f2Key = kb.addKey(KC.F2);
     const f3Key = kb.addKey(KC.F3);
-    kb.addCapture([KC.F1, KC.F3]);
+    const tabKey = kb.addKey(KC.TAB);
+    kb.addCapture([KC.F1, KC.F2, KC.F3, KC.TAB]);
+
+    this.controlMode = this.initData.twoPlayer ? '2p' : 'ai';
+    this.isMirrorMatch = this.p1.cfg.key === this.p2.cfg.key;
+    if (this.isMirrorMatch) {
+      this.showFloatingText(213, 62, '镜像对战 · 已为 2P 自动换色区分!', '#fda4af');
+    }
+
+    // 右上角紧凑“出招表”按钮
+    const cmdBtn = addCrispText(this, 396, 42, '出招表', 8, {
+      color: '#fde047',
+      backgroundColor: '#0f172a',
+      padding: { x: 4, y: 2 },
+    }).setOrigin(1, 0.5).setDepth(48).setInteractive({ useHandCursor: true });
+    cmdBtn.on('pointerdown', () => this.toggleCommandList());
+
+    // 窗口失焦 / 切后台自动暂停保护（visibilitychange）
+    this.visHandler = () => {
+      if (document.hidden && this.phase === 'FIGHT' && !this.commandListOpen) {
+        this.setAutoPaused(true);
+      }
+    };
+    document.addEventListener('visibilitychange', this.visHandler);
+    this.events.once('shutdown', () => {
+      if (this.visHandler) document.removeEventListener('visibilitychange', this.visHandler);
+      this.superVfx.forceReset();
+      this.closeCommandList();
+    });
+
     f1Key.on('down', () => {
       this.showHitboxes = !this.showHitboxes;
       this.debugTxt.setVisible(this.showHitboxes);
       this.showFloatingText(213, 46, this.showHitboxes ? 'F1 调试: 开' : 'F1 调试: 关', '#fde047');
     });
-    // F3 一键补满双方超必杀气槽，方便随时测试炫酷超杀演出！
-    f3Key.on('down', () => {
-      this.p1.meter = 100;
-      this.p2.meter = 100;
-      sfx.confirm();
-      this.showFloatingText(213, 56, '★ F3 气槽已满! (按 L 放超杀) ★', '#fde047');
+    // F2 循环切换模式：AI 对战 / 双人本地 / 站立木桩 / 防御木桩
+    f2Key.on('down', () => {
+      type ControlMode = 'ai' | '2p' | 'stand_dummy' | 'guard_dummy';
+      const order: ControlMode[] = ['ai', '2p', 'stand_dummy', 'guard_dummy'];
+      const labels: Record<ControlMode, string> = {
+        ai: '模式: AI 对战',
+        '2p': '模式: 双人本地',
+        stand_dummy: '模式: 站立木桩',
+        guard_dummy: '模式: 防御木桩',
+      };
+      this.controlMode = order[(order.indexOf(this.controlMode as ControlMode) + 1) % order.length];
+      this.initData.twoPlayer = this.controlMode === '2p';
+      sfx.cursor();
+      this.showFloatingText(213, 52, labels[this.controlMode as ControlMode], '#7dd3fc');
     });
+    // F3 一键满血满气并重置双方位置，方便快速测试每位角色超必杀！
+    f3Key.on('down', () => {
+      this.superVfx.forceReset();
+      this.hitstopTimer = 0;
+      this.camZoom = 1.0;
+      this.projectiles.forEach((p) => p.obj.destroy());
+      this.projectiles = [];
+      for (const [f, x, face] of [[this.p1, 118, 1], [this.p2, 308, -1]] as Array<[FighterRuntime, number, 1 | -1]>) {
+        f.x = x; f.y = FLOOR_Y; f.vx = 0; f.vy = 0; f.facing = face;
+        f.hp = f.maxHp; f.trailHp = f.maxHp; f.meter = 100; f.invulnTimer = 0;
+        f.grabActive = false; f.dashHitsLeft = 0; f.visualRot = 0;
+        this.setState(f, 'IDLE', 0.2);
+      }
+      sfx.confirm();
+      this.showFloatingText(213, 56, '★ F3 已满血满气复位! (按 L 放超杀) ★', '#fde047');
+    });
+    // Tab 键打开/关闭实时专属出招表
+    tabKey.on('down', () => this.toggleCommandList());
+  }
+
+  private setAutoPaused(on: boolean): void {
+    this.autoPaused = on;
+    if (on) {
+      if (!this.pauseOverlay) {
+        this.pauseOverlay = addCrispText(this, 213, 120, '已自动暂停\n点击画面或按任意键继续', 12, {
+          color: '#fde047',
+          backgroundColor: '#020617ee',
+          align: 'center',
+          padding: { x: 14, y: 8 },
+        }).setOrigin(0.5).setDepth(70).setInteractive({ useHandCursor: true });
+        this.pauseOverlay.on('pointerdown', () => this.setAutoPaused(false));
+      }
+      this.pauseOverlay.setVisible(true);
+    } else if (this.pauseOverlay) {
+      this.pauseOverlay.setVisible(false);
+    }
+  }
+
+  private classifyAiArchetype(cfg: FighterConfig): 'zoner' | 'rushdown' | 'grappler' | 'boss' {
+    const id = cfg.key.toLowerCase();
+    if (/rugal|geese|abyss|shredder|akuma|gouki|mbison|bison|thanos|miduki/.test(id)) return 'boss';
+    if (/hulk|colossus|zangief|chang|hothead|bigbear|honda|thawk|slash/.test(id)) return 'grappler';
+    if (/ryu|athena|cyclops|drdoom|cable|iceman|dhalsim|guile|sagat|kula|vegeta|sakura/.test(id)) return 'zoner';
+    if (cfg.skills.special_1.type === 'projectile' && cfg.hp <= 104) return 'zoner';
+    return 'rushdown';
+  }
+
+  private archetypeLabel(t: 'zoner' | 'rushdown' | 'grappler' | 'boss'): string {
+    return t === 'zoner' ? '波动牵制型' : t === 'rushdown' ? '疾风突进型' : t === 'grappler' ? '重型霸体型' : '全能/Boss型';
+  }
+
+  private toggleCommandList(): void {
+    if (this.commandListOpen) this.closeCommandList();
+    else this.openCommandList();
+  }
+
+  private closeCommandList(): void {
+    this.commandListOpen = false;
+    if (this.cmdOverlay) {
+      this.cmdOverlay.destroy();
+      this.cmdOverlay = null;
+    }
+  }
+
+  private openCommandList(): void {
+    this.closeCommandList();
+    this.commandListOpen = true;
+    const dim = this.add.rectangle(213, 120, 426, 240, 0x020617, 0.84).setInteractive();
+    const objs: Phaser.GameObjects.GameObject[] = [dim];
+    const header = addCrispText(this, 213, 20, '双方专属出招表 (按 Tab / Esc 关闭)', 10, {
+      color: '#fde047', stroke: '#000', strokeThickness: 2,
+    }).setOrigin(0.5);
+    objs.push(header);
+
+    const drawCard = (cfg: FighterConfig, cx: number, border: number, tag: string) => {
+      const sv = getSuperVfxConfig(cfg.key);
+      const arch = this.archetypeLabel(this.classifyAiArchetype(cfg));
+      const card = this.add.rectangle(cx, 126, 188, 178, 0x0b1228, 0.96).setStrokeStyle(1.5, border);
+      objs.push(card);
+      objs.push(addCrispText(this, cx, 49, `${tag} ${cfg.displayName}`, 10, { color: '#f8fafc', stroke: '#000', strokeThickness: 2 }).setOrigin(0.5));
+      objs.push(addCrispText(this, cx, 63, `[${cfg.gameTag} · ${arch}]`, 7.5, { color: '#7dd3fc' }).setOrigin(0.5));
+      const extraCmds = (cfg.commands ?? []).slice(0, 2).map((c) => `· ${c.name}: ${c.motion}`).join('\n');
+      const lines = [
+        '【基础连段推荐】',
+        '轻拳(J) → 脚(K) → 必杀(L)',
+        '蹲拳(↓J) → 蹲脚(↓K) → 特技(U)',
+        '',
+        '【必杀技】',
+        `· ${cfg.skills.special_1.name}: 236P / L`,
+        `· ${cfg.skills.special_2.name}: 623P·214K / U`,
+        extraCmds,
+        '',
+        '【专属超必杀 · 耗气100%】',
+        `★ ${sv.superName}`,
+        `指令: 236236P / 满气按 L`,
+        `类型: ${sv.structure}`,
+      ].filter(Boolean).join('\n');
+      objs.push(addCrispText(this, cx - 84, 76, lines, 7, { color: '#e2e8f0', lineSpacing: 2.2 }).setOrigin(0, 0));
+    };
+
+    drawCard(this.p1.cfg, 110, 0x38bdf8, '1P');
+    drawCard(this.p2.cfg, 316, 0xf87171, '2P');
+
+    const closeBtn = addCrispText(this, 213, 224, '关闭并继续战斗', 8.5, {
+      color: '#0f172a', backgroundColor: '#fde047', padding: { x: 8, y: 3 },
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+    closeBtn.on('pointerdown', () => this.closeCommandList());
+    objs.push(closeBtn);
+
+    this.cmdOverlay = this.add.container(0, 0, objs).setDepth(75);
   }
 
   private showBanner(text: string, color: string): void {
@@ -516,37 +674,74 @@ export class FightScene extends Phaser.Scene {
       left: false, right: false, up: false, down: false,
       punchJust: false, kickJust: false, sp1Just: false, sp2Just: false,
     };
+    if (this.controlMode === 'stand_dummy') return inp;
+    const towardRight = foe.x > f.x;
+    if (this.controlMode === 'guard_dummy') {
+      if (towardRight) inp.left = true; else inp.right = true;
+      if (foe.state === 'CROUCH_KICK' || foe.state === 'CROUCH_PUNCH') inp.down = true;
+      return inp;
+    }
+
     const dist = Math.abs(foe.x - f.x);
-    const aggr = [0.30, 0.52, 0.74][this.initData.difficulty];
+    const aggr = [0.32, 0.56, 0.78][this.initData.difficulty];
+    const arch = this.classifyAiArchetype(f.cfg);
+    const foeJumping = foe.y < FLOOR_Y - 14;
+    const foeRecovering = foe.state === 'HIT' || foe.state === 'DOWN' || foe.state === 'SPECIAL_1' || foe.state === 'SPECIAL_2';
 
     f.aiTimer -= dt;
     if (f.aiTimer <= 0) {
-      f.aiTimer = 0.28 + Math.random() * 0.28;
+      f.aiTimer = (arch === 'rushdown' ? 0.18 : 0.28) + Math.random() * 0.22;
       const r = Math.random();
-      if (dist > 135) f.aiPlan = r < 0.75 ? 'approach' : 'idle';
-      else if (dist < 42) f.aiPlan = r < 0.28 ? 'guard' : r < 0.46 ? 'retreat' : 'idle';
-      else f.aiPlan = r < 0.52 ? 'approach' : r < 0.72 ? 'retreat' : 'guard';
+      if (arch === 'zoner') {
+        f.aiPlan = dist < 85 ? 'retreat' : dist > 165 ? 'approach' : r < 0.5 ? 'idle' : 'guard';
+      } else if (arch === 'rushdown') {
+        f.aiPlan = dist > 56 ? 'approach' : r < 0.22 ? 'guard' : 'approach';
+      } else if (arch === 'grappler') {
+        f.aiPlan = dist > 95 ? 'approach' : r < 0.52 ? 'guard' : 'approach';
+      } else {
+        f.aiPlan = dist > 125 ? 'approach' : dist < 44 && r < 0.35 ? 'guard' : r < 0.65 ? 'approach' : 'retreat';
+      }
     }
 
-    const towardRight = foe.x > f.x;
     if (f.aiPlan === 'approach') {
       if (towardRight) inp.right = true; else inp.left = true;
     } else if (f.aiPlan === 'retreat' || f.aiPlan === 'guard') {
       if (towardRight) inp.left = true; else inp.right = true;
-      if (f.aiPlan === 'guard' && Math.random() < 0.35) inp.down = true;
+      if (f.aiPlan === 'guard' && Math.random() < 0.42) inp.down = true;
     }
 
-    // 攻击与必杀决策
-    if (dist <= 52 && Math.random() < aggr * dt * 4.2) {
+    // 防空反应（波动型与 Boss 优先起跳/升龙对空！）
+    if ((arch === 'zoner' || arch === 'boss') && foeJumping && dist < 90 && Math.random() < aggr * dt * 4.5) {
+      inp.sp2Just = true;
+      return inp;
+    }
+
+    // 满气确反超杀（Boss / 全能型 / 残血反击）
+    if (f.meter >= 100 && ((arch === 'boss' && (foeRecovering || dist < 130)) || (f.hp < f.maxHp * 0.45 && dist < 145)) && Math.random() < aggr * dt * 2.4) {
+      inp.sp1Just = true;
+      return inp;
+    }
+
+    if (dist <= 52 && Math.random() < aggr * dt * (arch === 'rushdown' ? 5.6 : arch === 'grappler' ? 3.8 : 4.2)) {
       const k = Math.random();
-      if (k < 0.42) inp.punchJust = true;
-      else if (k < 0.78) inp.kickJust = true;
-      else if (k < 0.90) inp.sp2Just = true;
-      else inp.sp1Just = true;
-    } else if (dist > 78 && dist < 210 && Math.random() < aggr * dt * 1.45) {
-      if (Math.random() < 0.65) inp.sp1Just = true;
+      if (arch === 'grappler') {
+        if (k < 0.35) inp.sp2Just = true;
+        else if (k < 0.72) inp.kickJust = true;
+        else inp.punchJust = true;
+      } else if (arch === 'rushdown') {
+        if (k < 0.45) inp.punchJust = true;
+        else if (k < 0.76) inp.kickJust = true;
+        else if (k < 0.90) inp.sp1Just = true;
+        else inp.sp2Just = true;
+      } else {
+        if (k < 0.42) inp.punchJust = true;
+        else if (k < 0.78) inp.kickJust = true;
+        else inp.sp2Just = true;
+      }
+    } else if (dist > 78 && dist < 240 && Math.random() < aggr * dt * (arch === 'zoner' ? 3.0 : arch === 'boss' ? 2.1 : 1.15)) {
+      if (Math.random() < (arch === 'zoner' ? 0.85 : 0.60)) inp.sp1Just = true;
       else inp.sp2Just = true;
-    } else if (dist > 45 && dist < 130 && Math.random() < aggr * dt * 0.55) {
+    } else if (arch === 'rushdown' && dist > 60 && dist < 140 && Math.random() < aggr * dt * 0.85) {
       inp.up = true;
     }
     return inp;
@@ -833,18 +1028,21 @@ export class FightScene extends Phaser.Scene {
   }
 
   private triggerSuperFlash(f: FighterRuntime, title: string): void {
-    // 使用独立 SuperVfxManager（~21f / 0.35s 暗场定格 + 径向闪光圈 + 放射速度线 + 聚能光点 + 斜切立绘条！）
+    // 使用独立 SuperVfxManager（“一角一套”专属 12 种招式结构 + 三色方案 + Cut-In + 专属节奏与音效层！）
     const pKey = `portrait_${f.cfg.key}`;
-    this.superVfx.triggerSuperFlash({
+    const superCfg = this.superVfx.triggerSuperFlash({
       x: f.x,
       y: f.y - f.cfg.targetVisualHeight * 0.55,
       color: f.cfg.superVfxColor,
       title,
       fighterId: f.id,
-      portraitKey: f.cfg.manifest.hasPortrait && this.textures.exists(pKey) ? pKey : undefined,
+      fighterKey: f.cfg.key,
+      facing: f.facing,
+      portraitKey: this.textures.exists(pKey) ? pKey : undefined,
       durationSec: 0.35,
     });
-    this.hitstopTimer = Math.max(this.hitstopTimer, 0.35);
+    const freezeSec = superCfg ? Math.max(0.24, superCfg.pacing.flashFrames / 60) : 0.35;
+    this.hitstopTimer = Math.max(this.hitstopTimer, freezeSec);
   }
 
   private startSkill(f: FighterRuntime, slot: 'special_1' | 'special_2' | 'super'): void {
@@ -1275,6 +1473,9 @@ export class FightScene extends Phaser.Scene {
   }
 
   private triggerKo(winner: FighterRuntime, loser: FighterRuntime): void {
+    // 强制复位超必杀暗场/镜头缩放，防止 KO 瞬间残留黑屏或放大卡死！
+    this.superVfx.forceReset();
+    this.camZoom = 1.0;
     this.phase = 'KO';
     this.phaseTimer = 1.9;
     winner.roundsWon += 1;
@@ -1290,6 +1491,9 @@ export class FightScene extends Phaser.Scene {
   }
 
   private resetRound(): void {
+    this.superVfx.forceReset();
+    this.hitstopTimer = 0;
+    this.camZoom = 1.0;
     this.projectiles.forEach((p) => p.obj.destroy());
     this.projectiles = [];
     this.explods.forEach((e) => e.sprite.destroy());
@@ -1301,7 +1505,7 @@ export class FightScene extends Phaser.Scene {
       f.x = x; f.y = FLOOR_Y; f.vx = 0; f.vy = 0; f.facing = face;
       f.hp = f.maxHp; f.trailHp = f.maxHp; f.invulnTimer = 0; f.combo = 0;
       f.dizzyMeter = 0; f.isRunning = false; f.wasHoldingFwd = false;
-      f.grabActive = false; f.dashHitsLeft = 0;
+      f.grabActive = false; f.dashHitsLeft = 0; f.visualRot = 0;
       this.setState(f, 'IDLE', 0.2);
     }
     this.phase = 'INTRO';
@@ -1889,7 +2093,7 @@ export class FightScene extends Phaser.Scene {
         }
         p.obj.destroy();
         this.projectiles.splice(i, 1);
-      } else if (p.life <= 0 || p.x < -40 || p.x > STAGE_W + 40) {
+      } else if (p.life <= 0 || p.x < -200 || p.x > STAGE_W + 200) {
         p.obj.destroy();
         this.projectiles.splice(i, 1);
       }
@@ -1958,11 +2162,20 @@ export class FightScene extends Phaser.Scene {
       const jitterX = this.hitstopTimer > 0 && f.shakeAmp > 0 ? Math.sin(this.time.now * 0.9) * f.shakeAmp : 0;
       if (this.hitstopTimer <= 0) f.shakeAmp = 0;
       if (af) {
-        // 精确 M.U.G.E.N 轴心点与帧号锁定：消除 flipH 反向跳变 & 判定框与画面脱节！
-        const frameStr = String(af.frame);
+        // 精确 M.U.G.E.N 轴心点与帧号锁定（缺失帧安全回退到 idle 第一帧，绝不隐身！）
+        let frameStr = String(af.frame);
+        let fr = this.textures.getFrame(f.cfg.key, frameStr);
+        if (!fr || fr.name === '__MISSING') {
+          const wk = `${f.cfg.key}:${frameStr}`;
+          if (!this.warnedFrames.has(wk)) {
+            this.warnedFrames.add(wk);
+            console.warn(`[FightScene] Missing frame ${wk}, falling back to idle frame 0`);
+          }
+          frameStr = '0';
+          fr = this.textures.getFrame(f.cfg.key, '0');
+        }
         if (f.sprite.anims?.isPlaying) f.sprite.stop();
         if (f.sprite.frame?.name !== frameStr) f.sprite.setFrame(frameStr);
-        const fr = this.textures.getFrame(f.cfg.key, frameStr);
         const ox = fr && fr.width > 0 ? af.axisX / fr.width : 0.5;
         const oy = fr && fr.height > 0 ? af.axisY / fr.height : 1;
         const effectiveFlipX = Boolean(af.flipH) ? f.facing === 1 : f.facing === -1;
@@ -1993,6 +2206,9 @@ export class FightScene extends Phaser.Scene {
         this.setSpriteTint(f.sprite, 'hurt');
       } else if (f.state === 'SUPER') {
         this.setSpriteTint(f.sprite, 'super');
+      } else if (f.id === 2 && this.isMirrorMatch) {
+        // 同角色镜像对战换色区分（2P 专属暖玫瑰色调！）
+        f.sprite.setTint(0xfda4af);
       } else {
         this.setSpriteTint(f.sprite, 'clear');
       }
@@ -2152,14 +2368,16 @@ export class FightScene extends Phaser.Scene {
       const p2Slot = resolveSlotForState(this.p2.cfg, this.p2.state);
       const p1Fd = this.p1.cfg.frameData?.actions[p1Slot];
       const p2Fd = this.p2.cfg.frameData?.actions[p2Slot];
-      const p1Dur = p1Fd ? `${Math.round((p1Fd[Math.min(this.p1.fdFrameIdx, p1Fd.length - 1)]?.ticks || 4) * 16.67)}ms` : 'ase';
-      const p2Dur = p2Fd ? `${Math.round((p2Fd[Math.min(this.p2.fdFrameIdx, p2Fd.length - 1)]?.ticks || 4) * 16.67)}ms` : 'ase';
+      const p1Ticks = p1Fd ? (p1Fd[Math.min(this.p1.fdFrameIdx, p1Fd.length - 1)]?.ticks || 4) : 0;
+      const p2Ticks = p2Fd ? (p2Fd[Math.min(this.p2.fdFrameIdx, p2Fd.length - 1)]?.ticks || 4) : 0;
+      const p1Dur = p1Ticks > 0 ? `${p1Ticks}t(${Math.round(p1Ticks * 16.67)}ms)` : 'ase';
+      const p2Dur = p2Ticks > 0 ? `${p2Ticks}t(${Math.round(p2Ticks * 16.67)}ms)` : 'ase';
       const p1Info = p1Fd ? `${this.p1.fdFrameIdx + 1}/${p1Fd.length}` : `${this.p1.sprite.frame?.name ?? '0'}`;
       const p2Info = p2Fd ? `${this.p2.fdFrameIdx + 1}/${p2Fd.length}` : `${this.p2.sprite.frame?.name ?? '0'}`;
       this.debugTxt.setText([
-        `P1 ${this.p1.cfg.key} tag=${p1Slot} f=${p1Info} dur=${p1Dur} rem=${p1Rem}f sc=${this.p1.cfg.renderScale} ${p1W}x${p1H}px`,
-        `P2 ${this.p2.cfg.key} tag=${p2Slot} f=${p2Info} dur=${p2Dur} rem=${p2Rem}f sc=${this.p2.cfg.renderScale} ${p2W}x${p2H}px`,
-        `INP10: ${this.p1.inputHist.join(' ')}  [F3:满气测试]`,
+        `P1 ${this.p1.cfg.key} tag=${p1Slot} f=${p1Info} ${p1Dur} rem=${p1Rem}f sc=${this.p1.cfg.renderScale} ${p1W}x${p1H}px`,
+        `P2 ${this.p2.cfg.key} tag=${p2Slot} f=${p2Info} ${p2Dur} rem=${p2Rem}f sc=${this.p2.cfg.renderScale} ${p2W}x${p2H}px`,
+        `INP10: ${this.p1.inputHist.join(' ')}  [60Hz Fixed | F3:满气]`,
       ].join('\n'));
     }
 
@@ -2174,22 +2392,50 @@ export class FightScene extends Phaser.Scene {
   }
 
   update(_time: number, deltaMs: number): void {
-    const dt = Math.min(0.05, deltaMs / 1000);
-    // 超必杀粒子与暗场定格始终流畅演进（不受冻结影响！）
-    this.superVfx.update(dt);
+    const rawDt = Math.min(0.05, deltaMs / 1000);
     if (Phaser.Input.Keyboard.JustDown(this.escKey) || touchControls.state.backJust) {
       touchControls.consumeJust();
+      if (this.commandListOpen) {
+        this.closeCommandList();
+        return;
+      }
+      if (this.autoPaused) {
+        this.setAutoPaused(false);
+        return;
+      }
+      this.superVfx.forceReset();
       this.scene.start('SelectScene');
       return;
     }
+    if (this.commandListOpen || this.autoPaused) {
+      // 出招表 / 自动暂停期间冻结战斗逻辑，不丢帧、不断音！
+      if (this.autoPaused && (Phaser.Input.Keyboard.JustDown(this.p1Keys.punch) || Phaser.Input.Keyboard.JustDown(this.p1Keys.kick))) {
+        this.setAutoPaused(false);
+      }
+      return;
+    }
+    // 超必杀粒子与暗场定格始终流畅演进（不受冻结影响！）
+    this.superVfx.update(rawDt);
     if (Phaser.Input.Keyboard.JustDown(this.hitboxKey)) {
       this.showHitboxes = !this.showHitboxes;
-      this.showFloatingText(213, 46, this.showHitboxes ? '判定框: 开 (H)' : '判定框: 关 (H)', '#fde047');
+      this.debugTxt.setVisible(this.showHitboxes);
+      this.showFloatingText(213, 46, this.showHitboxes ? '判定框: 开 (F1/H)' : '判定框: 关 (F1/H)', '#fde047');
     }
 
+    // 60Hz 固定时间步长累加器（保证 60/120/144Hz 显示器与移动端逻辑帧率绝对一致！）
+    this.fixedAccum = Math.min(this.fixedAccum + rawDt, FightScene.FIXED_DT * 4);
+    let steps = 0;
+    while (this.fixedAccum >= FightScene.FIXED_DT && steps < 4) {
+      this.fixedAccum -= FightScene.FIXED_DT;
+      this.stepSimulation(FightScene.FIXED_DT);
+      steps++;
+    }
+    this.syncVisuals(rawDt);
+  }
+
+  private stepSimulation(dt: number): void {
     if (this.hitstopTimer > 0) {
       this.hitstopTimer -= dt;
-      this.syncVisuals(dt);
       return;
     }
 
@@ -2202,7 +2448,6 @@ export class FightScene extends Phaser.Scene {
         this.phase = 'FIGHT';
         this.bannerTxt.setText('');
       }
-      this.syncVisuals(dt);
       return;
     }
 
@@ -2215,23 +2460,31 @@ export class FightScene extends Phaser.Scene {
       }
 
       const i1 = this.readP1Input();
-      const i2 = this.initData.twoPlayer ? this.readP2HumanInput() : this.readAiInput(this.p2, this.p1, dt);
+      const i2 = this.controlMode === '2p' ? this.readP2HumanInput() : this.readAiInput(this.p2, this.p1, dt);
 
       this.updateFighterLogic(this.p1, this.p2, i1, dt);
       this.updateFighterLogic(this.p2, this.p1, i2, dt);
 
-      // 角色推挤框（Pushbox）防重叠（严格与 renderScale 联动，抓投期间不推开）
+      // 角色推挤框（Pushbox）防重叠 + 墙角反推力（Corner Pushback，防止贴墙穿模或跳在头顶卡死！）
       const minGap = (this.p1.cfg.pushboxW + this.p2.cfg.pushboxW) * 0.5;
       const dx = this.p2.x - this.p1.x;
-      if (!this.p1.grabActive && !this.p2.grabActive && Math.abs(dx) < minGap && Math.abs(this.p1.y - this.p2.y) < Math.min(this.p1.cfg.pushboxH, this.p2.cfg.pushboxH) * 0.72) {
-        const push = (minGap - Math.abs(dx)) * 0.5 * (dx >= 0 ? 1 : -1);
-        this.p1.x = Phaser.Math.Clamp(this.p1.x - push, LEFT_WALL, RIGHT_WALL);
-        this.p2.x = Phaser.Math.Clamp(this.p2.x + push, LEFT_WALL, RIGHT_WALL);
+      if (!this.p1.grabActive && !this.p2.grabActive && Math.abs(dx) < minGap && Math.abs(this.p1.y - this.p2.y) < Math.min(this.p1.cfg.pushboxH, this.p2.cfg.pushboxH) * 0.78) {
+        const dir = dx === 0 ? 1 : dx > 0 ? 1 : -1;
+        const overlap = minGap - Math.abs(dx);
+        const p1Pinned = this.p1.x <= LEFT_WALL + 2 || this.p1.x >= RIGHT_WALL - 2;
+        const p2Pinned = this.p2.x <= LEFT_WALL + 2 || this.p2.x >= RIGHT_WALL - 2;
+        if (p1Pinned && !p2Pinned) {
+          this.p2.x = Phaser.Math.Clamp(this.p2.x + overlap * dir, LEFT_WALL, RIGHT_WALL);
+        } else if (p2Pinned && !p1Pinned) {
+          this.p1.x = Phaser.Math.Clamp(this.p1.x - overlap * dir, LEFT_WALL, RIGHT_WALL);
+        } else {
+          this.p1.x = Phaser.Math.Clamp(this.p1.x - overlap * 0.5 * dir, LEFT_WALL, RIGHT_WALL);
+          this.p2.x = Phaser.Math.Clamp(this.p2.x + overlap * 0.5 * dir, LEFT_WALL, RIGHT_WALL);
+        }
       }
 
       this.updateProjectiles(dt);
       this.updateExplods(dt);
-      this.syncVisuals(dt);
       return;
     }
 
@@ -2239,7 +2492,6 @@ export class FightScene extends Phaser.Scene {
       this.phaseTimer -= dt;
       this.updateFighterLogic(this.p1, this.p2, { left: false, right: false, up: false, down: false, punchJust: false, kickJust: false, sp1Just: false, sp2Just: false }, dt);
       this.updateFighterLogic(this.p2, this.p1, { left: false, right: false, up: false, down: false, punchJust: false, kickJust: false, sp1Just: false, sp2Just: false }, dt);
-      this.syncVisuals(dt);
 
       if (this.phaseTimer <= 0) {
         if (this.p1.roundsWon >= 2 || this.p2.roundsWon >= 2) {
@@ -2268,10 +2520,6 @@ export class FightScene extends Phaser.Scene {
         }
       }
       return;
-    }
-
-    if (this.phase === 'MATCH_END') {
-      this.syncVisuals(dt);
     }
   }
 }

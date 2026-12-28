@@ -161,6 +161,57 @@ export interface FighterConfig {
   availableAnims: Record<string, string>;
   frameData?: FrameDataSpec;
   fxSpec?: FxSpec;
+  assetSource?: 'legacy' | 'mugen';
+  assetBase?: string;
+  iconPath?: string | null;
+  portraitPath?: string | null;
+  category?: FighterCategory;
+  hasAudio?: boolean;
+  commands?: Array<{ name: string; motion: string; stateNo: number }>;
+}
+
+export type FighterCategory = 'streetfighter' | 'kof' | 'samsho' | 'marvel' | 'original' | 'other';
+
+export interface RosterJsonEntry {
+  id: string;
+  source: 'legacy' | 'mugen_v2';
+  category?: FighterCategory;
+  manifest?: ManifestFighter;
+  displayName?: string;
+  series?: string;
+  gameTag?: string;
+  color?: number;
+  superVfxColor?: number;
+  hp?: number;
+  walkSpeed?: number;
+  runSpeed?: number;
+  jumpVy?: number;
+  renderScale?: number;
+  targetVisualHeight?: number;
+  rawBodyHeight?: number;
+  scaledBodyHeight?: number;
+  pushboxW?: number;
+  pushboxH?: number;
+  frameCount?: number;
+  icon?: string | null;
+  portrait?: string | null;
+  iconSource?: string;
+  portraitSource?: string;
+  hasFx?: boolean;
+  hasAudio?: boolean;
+  audioCount?: number;
+  hasProj?: boolean;
+  commands?: Array<{ name: string; motion: string; stateNo: number }>;
+  moves?: Record<string, { damage?: number; hitTime?: number; guardTime?: number; pauseTime?: number; guardType?: GuardHeight } | null>;
+}
+
+export interface RosterJsonData {
+  version: number;
+  generatedAt: string;
+  total: number;
+  legacyCount: number;
+  mugenV2Count: number;
+  fighters: RosterJsonEntry[];
 }
 
 export interface StageConfig {

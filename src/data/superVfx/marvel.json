@@ -1,0 +1,1402 @@
+{
+  "abyss": {
+    "id": "abyss",
+    "superName": "深渊灭世核爆",
+    "subtitle": "Abyssal Cataclysm",
+    "structure": "domain_nova",
+    "trajectory": {
+      "waveCount": 8,
+      "angleSpread": 102,
+      "dashDist": 111,
+      "arcHeight": 50,
+      "orbitRadius": 31,
+      "comboHits": 4,
+      "subDelayMs": 59,
+      "directionPattern": "orbit"
+    },
+    "particles": {
+      "chargeStyle": "cosmic_orbs",
+      "burstStyle": "embers",
+      "trailMotif": "shadow_wisps",
+      "impactStyle": "lightning_arcs",
+      "afterglowStyle": "smoke_plumes"
+    },
+    "palette": {
+      "primary": "#dc2626",
+      "secondary": "#312e81",
+      "highlight": "#fda4af"
+    },
+    "cutIn": {
+      "bannerAngle": -9,
+      "bandStyle": "horizontal_split",
+      "flashColor": "#fda4af"
+    },
+    "pacing": {
+      "flashFrames": 24,
+      "camZoom": 1.056,
+      "hitstopPerHit": 5,
+      "shakeIntensity": 0.013,
+      "shakeDuration": 268,
+      "endWhiteFlash": true,
+      "chromaticSplit": 6
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 0.97,
+      "reverbTail": 0.28,
+      "sfxLayer": "void",
+      "subBassHz": 96
+    },
+    "origin": "mugen_native"
+  },
+  "cyclops": {
+    "id": "cyclops",
+    "superName": "超级光学镭射",
+    "subtitle": "Mega Optic Blast",
+    "structure": "beam_cannon",
+    "trajectory": {
+      "waveCount": 6,
+      "angleSpread": 103,
+      "dashDist": 81,
+      "arcHeight": 83,
+      "orbitRadius": 39,
+      "comboHits": 9,
+      "subDelayMs": 52,
+      "directionPattern": "forward"
+    },
+    "particles": {
+      "chargeStyle": "energy_rings",
+      "burstStyle": "plasma_beads",
+      "trailMotif": "embers",
+      "impactStyle": "star_flares",
+      "afterglowStyle": "smoke_plumes"
+    },
+    "palette": {
+      "primary": "#ef4444",
+      "secondary": "#f97316",
+      "highlight": "#fef08a"
+    },
+    "cutIn": {
+      "bannerAngle": -16,
+      "bandStyle": "radial_burst",
+      "flashColor": "#fef08a"
+    },
+    "pacing": {
+      "flashFrames": 23,
+      "camZoom": 1.056,
+      "hitstopPerHit": 3,
+      "shakeIntensity": 0.019,
+      "shakeDuration": 291,
+      "endWhiteFlash": true,
+      "chromaticSplit": 4
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 0.98,
+      "reverbTail": 0.38,
+      "sfxLayer": "laser",
+      "subBassHz": 95
+    },
+    "origin": "mugen_native"
+  },
+  "ken_mvc": {
+    "id": "ken_mvc",
+    "superName": "疾风神龙烈焰",
+    "subtitle": "Shinryuken EX",
+    "structure": "spiral_ascend",
+    "trajectory": {
+      "waveCount": 6,
+      "angleSpread": 28,
+      "dashDist": 172,
+      "arcHeight": 30,
+      "orbitRadius": 26,
+      "comboHits": 3,
+      "subDelayMs": 77,
+      "directionPattern": "radial"
+    },
+    "particles": {
+      "chargeStyle": "embers",
+      "burstStyle": "embers",
+      "trailMotif": "wind_blades",
+      "impactStyle": "star_flares",
+      "afterglowStyle": "smoke_plumes"
+    },
+    "palette": {
+      "primary": "#f97316",
+      "secondary": "#ef4444",
+      "highlight": "#fef08a"
+    },
+    "cutIn": {
+      "bannerAngle": 19,
+      "bandStyle": "radial_burst",
+      "flashColor": "#fef08a"
+    },
+    "pacing": {
+      "flashFrames": 26,
+      "camZoom": 1.08,
+      "hitstopPerHit": 7,
+      "shakeIntensity": 0.008,
+      "shakeDuration": 268,
+      "endWhiteFlash": false,
+      "chromaticSplit": 2
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 0.98,
+      "reverbTail": 0.34,
+      "sfxLayer": "inferno",
+      "subBassHz": 97
+    },
+    "origin": "mugen_native"
+  },
+  "lilith_mvc": {
+    "id": "lilith_mvc",
+    "superName": "辉夜暗影舞曲",
+    "subtitle": "Gloomy Puppet",
+    "structure": "clone_rush",
+    "trajectory": {
+      "waveCount": 8,
+      "angleSpread": 93,
+      "dashDist": 133,
+      "arcHeight": 28,
+      "orbitRadius": 48,
+      "comboHits": 8,
+      "subDelayMs": 81,
+      "directionPattern": "diagonal"
+    },
+    "particles": {
+      "chargeStyle": "feathers",
+      "burstStyle": "shadow_wisps",
+      "trailMotif": "sakura_petals",
+      "impactStyle": "star_flares",
+      "afterglowStyle": "cosmic_orbs"
+    },
+    "palette": {
+      "primary": "#ec4899",
+      "secondary": "#7e22ce",
+      "highlight": "#fce7f3"
+    },
+    "cutIn": {
+      "bannerAngle": -2,
+      "bandStyle": "radial_burst",
+      "flashColor": "#fce7f3"
+    },
+    "pacing": {
+      "flashFrames": 21,
+      "camZoom": 1.096,
+      "hitstopPerHit": 7,
+      "shakeIntensity": 0.016,
+      "shakeDuration": 205,
+      "endWhiteFlash": false,
+      "chromaticSplit": 3
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 0.98,
+      "reverbTail": 0.36,
+      "sfxLayer": "sonic",
+      "subBassHz": 67
+    },
+    "origin": "mugen_native"
+  },
+  "mvc_eoh_dan_dcl": {
+    "id": "mvc_eoh_dan_dcl",
+    "superName": "挑衅必胜掌",
+    "subtitle": "Hisshou Buraiken",
+    "structure": "clone_rush",
+    "trajectory": {
+      "waveCount": 3,
+      "angleSpread": 52,
+      "dashDist": 173,
+      "arcHeight": 42,
+      "orbitRadius": 51,
+      "comboHits": 8,
+      "subDelayMs": 91,
+      "directionPattern": "diagonal"
+    },
+    "particles": {
+      "chargeStyle": "sakura_petals",
+      "burstStyle": "star_flares",
+      "trailMotif": "ki_sparks",
+      "impactStyle": "energy_rings",
+      "afterglowStyle": "smoke_plumes"
+    },
+    "palette": {
+      "primary": "#f472b6",
+      "secondary": "#fb7185",
+      "highlight": "#fdf2f8"
+    },
+    "cutIn": {
+      "bannerAngle": -3,
+      "bandStyle": "horizontal_split",
+      "flashColor": "#fdf2f8"
+    },
+    "pacing": {
+      "flashFrames": 19,
+      "camZoom": 1.096,
+      "hitstopPerHit": 5,
+      "shakeIntensity": 0.015,
+      "shakeDuration": 165,
+      "endWhiteFlash": true,
+      "chromaticSplit": 4
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 0.92,
+      "reverbTail": 0.26,
+      "sfxLayer": "sonic",
+      "subBassHz": 83
+    },
+    "origin": "mugen_native"
+  },
+  "mvc2_amingo": {
+    "id": "mvc2_amingo",
+    "superName": "仙人掌狂潮",
+    "subtitle": "Cactus Bloom",
+    "structure": "vortex_pull",
+    "trajectory": {
+      "waveCount": 6,
+      "angleSpread": 69,
+      "dashDist": 172,
+      "arcHeight": 76,
+      "orbitRadius": 60,
+      "comboHits": 4,
+      "subDelayMs": 81,
+      "directionPattern": "converge"
+    },
+    "particles": {
+      "chargeStyle": "acid_drops",
+      "burstStyle": "rock_debris",
+      "trailMotif": "sakura_petals",
+      "impactStyle": "ki_sparks",
+      "afterglowStyle": "embers"
+    },
+    "palette": {
+      "primary": "#22c55e",
+      "secondary": "#f59e0b",
+      "highlight": "#fef08a"
+    },
+    "cutIn": {
+      "bannerAngle": 16,
+      "bandStyle": "eclipse_ring",
+      "flashColor": "#fef08a"
+    },
+    "pacing": {
+      "flashFrames": 26,
+      "camZoom": 1.08,
+      "hitstopPerHit": 6,
+      "shakeIntensity": 0.014,
+      "shakeDuration": 240,
+      "endWhiteFlash": false,
+      "chromaticSplit": 3
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 1.09,
+      "reverbTail": 0.5,
+      "sfxLayer": "quake",
+      "subBassHz": 88
+    },
+    "origin": "mugen_native"
+  },
+  "mvc2_anakaris": {
+    "id": "mvc2_anakaris",
+    "superName": "法老棺木诅咒",
+    "subtitle": "Pharaoh Illusion",
+    "structure": "domain_nova",
+    "trajectory": {
+      "waveCount": 5,
+      "angleSpread": 141,
+      "dashDist": 85,
+      "arcHeight": 32,
+      "orbitRadius": 27,
+      "comboHits": 9,
+      "subDelayMs": 96,
+      "directionPattern": "converge"
+    },
+    "particles": {
+      "chargeStyle": "holy_crosses",
+      "burstStyle": "shadow_wisps",
+      "trailMotif": "cosmic_orbs",
+      "impactStyle": "star_flares",
+      "afterglowStyle": "smoke_plumes"
+    },
+    "palette": {
+      "primary": "#eab308",
+      "secondary": "#9333ea",
+      "highlight": "#fef08a"
+    },
+    "cutIn": {
+      "bannerAngle": 10,
+      "bandStyle": "dual_chevron",
+      "flashColor": "#fef08a"
+    },
+    "pacing": {
+      "flashFrames": 26,
+      "camZoom": 1.048,
+      "hitstopPerHit": 4,
+      "shakeIntensity": 0.019,
+      "shakeDuration": 186,
+      "endWhiteFlash": true,
+      "chromaticSplit": 2
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 1.01,
+      "reverbTail": 0.42,
+      "sfxLayer": "void",
+      "subBassHz": 76
+    },
+    "origin": "mugen_native"
+  },
+  "mvc2_blackheart": {
+    "id": "mvc2_blackheart",
+    "superName": "深渊审判之雷",
+    "subtitle": "Armageddon",
+    "structure": "meteor_rain",
+    "trajectory": {
+      "waveCount": 8,
+      "angleSpread": 64,
+      "dashDist": 106,
+      "arcHeight": 42,
+      "orbitRadius": 29,
+      "comboHits": 4,
+      "subDelayMs": 42,
+      "directionPattern": "radial"
+    },
+    "particles": {
+      "chargeStyle": "shadow_wisps",
+      "burstStyle": "lightning_arcs",
+      "trailMotif": "shadow_wisps",
+      "impactStyle": "acid_drops",
+      "afterglowStyle": "smoke_plumes"
+    },
+    "palette": {
+      "primary": "#4f46e5",
+      "secondary": "#1e1b4b",
+      "highlight": "#c4b5fd"
+    },
+    "cutIn": {
+      "bannerAngle": 15,
+      "bandStyle": "horizontal_split",
+      "flashColor": "#c4b5fd"
+    },
+    "pacing": {
+      "flashFrames": 24,
+      "camZoom": 1.064,
+      "hitstopPerHit": 5,
+      "shakeIntensity": 0.015,
+      "shakeDuration": 306,
+      "endWhiteFlash": true,
+      "chromaticSplit": 5
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 1.09,
+      "reverbTail": 0.28,
+      "sfxLayer": "void",
+      "subBassHz": 77
+    },
+    "origin": "mugen_native"
+  },
+  "mvc2_cable": {
+    "id": "mvc2_cable",
+    "superName": "超维等离子束",
+    "subtitle": "Hyper Viper Beam",
+    "structure": "beam_cannon",
+    "trajectory": {
+      "waveCount": 4,
+      "angleSpread": 25,
+      "dashDist": 156,
+      "arcHeight": 99,
+      "orbitRadius": 65,
+      "comboHits": 5,
+      "subDelayMs": 49,
+      "directionPattern": "radial"
+    },
+    "particles": {
+      "chargeStyle": "plasma_beads",
+      "burstStyle": "energy_rings",
+      "trailMotif": "lightning_arcs",
+      "impactStyle": "plasma_beads",
+      "afterglowStyle": "embers"
+    },
+    "palette": {
+      "primary": "#06b6d4",
+      "secondary": "#f97316",
+      "highlight": "#ecfeff"
+    },
+    "cutIn": {
+      "bannerAngle": 3,
+      "bandStyle": "diagonal",
+      "flashColor": "#ecfeff"
+    },
+    "pacing": {
+      "flashFrames": 19,
+      "camZoom": 1.064,
+      "hitstopPerHit": 4,
+      "shakeIntensity": 0.019,
+      "shakeDuration": 368,
+      "endWhiteFlash": true,
+      "chromaticSplit": 5
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 1,
+      "reverbTail": 0.24,
+      "sfxLayer": "laser",
+      "subBassHz": 56
+    },
+    "origin": "mugen_native"
+  },
+  "mvc2_cammy": {
+    "id": "mvc2_cammy",
+    "superName": "致命螺旋突击",
+    "subtitle": "Killer Bee Assault",
+    "structure": "teleport_flurry",
+    "trajectory": {
+      "waveCount": 5,
+      "angleSpread": 51,
+      "dashDist": 178,
+      "arcHeight": 31,
+      "orbitRadius": 26,
+      "comboHits": 4,
+      "subDelayMs": 67,
+      "directionPattern": "forward"
+    },
+    "particles": {
+      "chargeStyle": "wind_blades",
+      "burstStyle": "lightning_arcs",
+      "trailMotif": "slash_crescents",
+      "impactStyle": "energy_rings",
+      "afterglowStyle": "ki_sparks"
+    },
+    "palette": {
+      "primary": "#16a34a",
+      "secondary": "#facc15",
+      "highlight": "#bbf7d0"
+    },
+    "cutIn": {
+      "bannerAngle": 4,
+      "bandStyle": "eclipse_ring",
+      "flashColor": "#bbf7d0"
+    },
+    "pacing": {
+      "flashFrames": 20,
+      "camZoom": 1.088,
+      "hitstopPerHit": 7,
+      "shakeIntensity": 0.012,
+      "shakeDuration": 225,
+      "endWhiteFlash": true,
+      "chromaticSplit": 4
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 1.01,
+      "reverbTail": 0.56,
+      "sfxLayer": "sonic",
+      "subBassHz": 59
+    },
+    "origin": "mugen_native"
+  },
+  "mvc2_captainamerica": {
+    "id": "mvc2_captainamerica",
+    "superName": "终极星盾冲锋",
+    "subtitle": "Final Justice",
+    "structure": "spiral_ascend",
+    "trajectory": {
+      "waveCount": 4,
+      "angleSpread": 103,
+      "dashDist": 161,
+      "arcHeight": 49,
+      "orbitRadius": 31,
+      "comboHits": 3,
+      "subDelayMs": 91,
+      "directionPattern": "orbit"
+    },
+    "particles": {
+      "chargeStyle": "star_flares",
+      "burstStyle": "energy_rings",
+      "trailMotif": "metal_shards",
+      "impactStyle": "star_flares",
+      "afterglowStyle": "wind_blades"
+    },
+    "palette": {
+      "primary": "#2563eb",
+      "secondary": "#ef4444",
+      "highlight": "#f8fafc"
+    },
+    "cutIn": {
+      "bannerAngle": -6,
+      "bandStyle": "radial_burst",
+      "flashColor": "#f8fafc"
+    },
+    "pacing": {
+      "flashFrames": 19,
+      "camZoom": 1.056,
+      "hitstopPerHit": 3,
+      "shakeIntensity": 0.009,
+      "shakeDuration": 332,
+      "endWhiteFlash": true,
+      "chromaticSplit": 6
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 0.88,
+      "reverbTail": 0.38,
+      "sfxLayer": "sonic",
+      "subBassHz": 81
+    },
+    "origin": "mugen_native"
+  },
+  "mvc2_charlie": {
+    "id": "mvc2_charlie",
+    "superName": "音速交叉斩",
+    "subtitle": "Sonic Break",
+    "structure": "sonic_crescent",
+    "trajectory": {
+      "waveCount": 8,
+      "angleSpread": 23,
+      "dashDist": 91,
+      "arcHeight": 101,
+      "orbitRadius": 66,
+      "comboHits": 4,
+      "subDelayMs": 62,
+      "directionPattern": "forward"
+    },
+    "particles": {
+      "chargeStyle": "wind_blades",
+      "burstStyle": "slash_crescents",
+      "trailMotif": "wind_blades",
+      "impactStyle": "lightning_arcs",
+      "afterglowStyle": "star_flares"
+    },
+    "palette": {
+      "primary": "#facc15",
+      "secondary": "#22d3ee",
+      "highlight": "#fef9c3"
+    },
+    "cutIn": {
+      "bannerAngle": -2,
+      "bandStyle": "dual_chevron",
+      "flashColor": "#fef9c3"
+    },
+    "pacing": {
+      "flashFrames": 21,
+      "camZoom": 1.056,
+      "hitstopPerHit": 5,
+      "shakeIntensity": 0.012,
+      "shakeDuration": 238,
+      "endWhiteFlash": false,
+      "chromaticSplit": 6
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 1.08,
+      "reverbTail": 0.48,
+      "sfxLayer": "sonic",
+      "subBassHz": 84
+    },
+    "origin": "mugen_native"
+  },
+  "mvc2_colossus": {
+    "id": "mvc2_colossus",
+    "superName": "超级钢躯震爆",
+    "subtitle": "Super Armor Crush",
+    "structure": "ground_shatter",
+    "trajectory": {
+      "waveCount": 4,
+      "angleSpread": 59,
+      "dashDist": 140,
+      "arcHeight": 29,
+      "orbitRadius": 26,
+      "comboHits": 7,
+      "subDelayMs": 84,
+      "directionPattern": "orbit"
+    },
+    "particles": {
+      "chargeStyle": "metal_shards",
+      "burstStyle": "rock_debris",
+      "trailMotif": "metal_shards",
+      "impactStyle": "energy_rings",
+      "afterglowStyle": "smoke_plumes"
+    },
+    "palette": {
+      "primary": "#94a3b8",
+      "secondary": "#ef4444",
+      "highlight": "#f1f5f9"
+    },
+    "cutIn": {
+      "bannerAngle": 5,
+      "bandStyle": "dual_chevron",
+      "flashColor": "#f1f5f9"
+    },
+    "pacing": {
+      "flashFrames": 16,
+      "camZoom": 1.04,
+      "hitstopPerHit": 5,
+      "shakeIntensity": 0.01,
+      "shakeDuration": 163,
+      "endWhiteFlash": true,
+      "chromaticSplit": 6
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 1.09,
+      "reverbTail": 0.48,
+      "sfxLayer": "quake",
+      "subBassHz": 78
+    },
+    "origin": "mugen_native"
+  },
+  "mvc2_drdoom": {
+    "id": "mvc2_drdoom",
+    "superName": "光子阵列轰击",
+    "subtitle": "Photon Array",
+    "structure": "barrage_fan",
+    "trajectory": {
+      "waveCount": 3,
+      "angleSpread": 63,
+      "dashDist": 136,
+      "arcHeight": 28,
+      "orbitRadius": 26,
+      "comboHits": 5,
+      "subDelayMs": 50,
+      "directionPattern": "orbit"
+    },
+    "particles": {
+      "chargeStyle": "energy_rings",
+      "burstStyle": "plasma_beads",
+      "trailMotif": "lightning_arcs",
+      "impactStyle": "star_flares",
+      "afterglowStyle": "smoke_plumes"
+    },
+    "palette": {
+      "primary": "#16a34a",
+      "secondary": "#94a3b8",
+      "highlight": "#bbf7d0"
+    },
+    "cutIn": {
+      "bannerAngle": -6,
+      "bandStyle": "dual_chevron",
+      "flashColor": "#bbf7d0"
+    },
+    "pacing": {
+      "flashFrames": 19,
+      "camZoom": 1.056,
+      "hitstopPerHit": 4,
+      "shakeIntensity": 0.016,
+      "shakeDuration": 310,
+      "endWhiteFlash": false,
+      "chromaticSplit": 2
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 0.93,
+      "reverbTail": 0.44,
+      "sfxLayer": "laser",
+      "subBassHz": 85
+    },
+    "origin": "mugen_native"
+  },
+  "mvc2_hulk": {
+    "id": "mvc2_hulk",
+    "superName": "伽马陨石击",
+    "subtitle": "Gamma Crush",
+    "structure": "meteor_rain",
+    "trajectory": {
+      "waveCount": 7,
+      "angleSpread": 109,
+      "dashDist": 147,
+      "arcHeight": 59,
+      "orbitRadius": 33,
+      "comboHits": 5,
+      "subDelayMs": 105,
+      "directionPattern": "converge"
+    },
+    "particles": {
+      "chargeStyle": "ki_sparks",
+      "burstStyle": "rock_debris",
+      "trailMotif": "smoke_plumes",
+      "impactStyle": "energy_rings",
+      "afterglowStyle": "embers"
+    },
+    "palette": {
+      "primary": "#22c55e",
+      "secondary": "#4d7c0f",
+      "highlight": "#dcfce7"
+    },
+    "cutIn": {
+      "bannerAngle": -14,
+      "bandStyle": "radial_burst",
+      "flashColor": "#dcfce7"
+    },
+    "pacing": {
+      "flashFrames": 27,
+      "camZoom": 1.08,
+      "hitstopPerHit": 3,
+      "shakeIntensity": 0.019,
+      "shakeDuration": 300,
+      "endWhiteFlash": false,
+      "chromaticSplit": 3
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 0.94,
+      "reverbTail": 0.4,
+      "sfxLayer": "quake",
+      "subBassHz": 64
+    },
+    "origin": "mugen_native"
+  },
+  "mvc2_iceman": {
+    "id": "mvc2_iceman",
+    "superName": "极寒北极风暴",
+    "subtitle": "Arctic Attack",
+    "structure": "barrage_fan",
+    "trajectory": {
+      "waveCount": 8,
+      "angleSpread": 73,
+      "dashDist": 113,
+      "arcHeight": 51,
+      "orbitRadius": 53,
+      "comboHits": 5,
+      "subDelayMs": 76,
+      "directionPattern": "diagonal"
+    },
+    "particles": {
+      "chargeStyle": "ice_shards",
+      "burstStyle": "ice_shards",
+      "trailMotif": "wind_blades",
+      "impactStyle": "star_flares",
+      "afterglowStyle": "energy_rings"
+    },
+    "palette": {
+      "primary": "#38bdf8",
+      "secondary": "#0ea5e9",
+      "highlight": "#ecfeff"
+    },
+    "cutIn": {
+      "bannerAngle": 13,
+      "bandStyle": "dual_chevron",
+      "flashColor": "#ecfeff"
+    },
+    "pacing": {
+      "flashFrames": 21,
+      "camZoom": 1.096,
+      "hitstopPerHit": 5,
+      "shakeIntensity": 0.019,
+      "shakeDuration": 183,
+      "endWhiteFlash": true,
+      "chromaticSplit": 5
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 0.93,
+      "reverbTail": 0.46,
+      "sfxLayer": "frost",
+      "subBassHz": 71
+    },
+    "origin": "mugen_native"
+  },
+  "mvc2_ironman": {
+    "id": "mvc2_ironman",
+    "superName": "质子加农炮",
+    "subtitle": "Proton Cannon",
+    "structure": "beam_cannon",
+    "trajectory": {
+      "waveCount": 4,
+      "angleSpread": 34,
+      "dashDist": 169,
+      "arcHeight": 78,
+      "orbitRadius": 38,
+      "comboHits": 3,
+      "subDelayMs": 56,
+      "directionPattern": "forward"
+    },
+    "particles": {
+      "chargeStyle": "plasma_beads",
+      "burstStyle": "energy_rings",
+      "trailMotif": "lightning_arcs",
+      "impactStyle": "star_flares",
+      "afterglowStyle": "smoke_plumes"
+    },
+    "palette": {
+      "primary": "#ef4444",
+      "secondary": "#facc15",
+      "highlight": "#e0f2fe"
+    },
+    "cutIn": {
+      "bannerAngle": -9,
+      "bandStyle": "radial_burst",
+      "flashColor": "#e0f2fe"
+    },
+    "pacing": {
+      "flashFrames": 19,
+      "camZoom": 1.104,
+      "hitstopPerHit": 7,
+      "shakeIntensity": 0.008,
+      "shakeDuration": 191,
+      "endWhiteFlash": true,
+      "chromaticSplit": 4
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 0.89,
+      "reverbTail": 0.36,
+      "sfxLayer": "laser",
+      "subBassHz": 86
+    },
+    "origin": "mugen_native"
+  },
+  "mvc2_magneto": {
+    "id": "mvc2_magneto",
+    "superName": "磁力风暴",
+    "subtitle": "Magnetic Tempest",
+    "structure": "domain_nova",
+    "trajectory": {
+      "waveCount": 5,
+      "angleSpread": 101,
+      "dashDist": 175,
+      "arcHeight": 41,
+      "orbitRadius": 29,
+      "comboHits": 3,
+      "subDelayMs": 98,
+      "directionPattern": "radial"
+    },
+    "particles": {
+      "chargeStyle": "lightning_arcs",
+      "burstStyle": "metal_shards",
+      "trailMotif": "energy_rings",
+      "impactStyle": "plasma_beads",
+      "afterglowStyle": "cosmic_orbs"
+    },
+    "palette": {
+      "primary": "#dc2626",
+      "secondary": "#7e22ce",
+      "highlight": "#f5d0fe"
+    },
+    "cutIn": {
+      "bannerAngle": -1,
+      "bandStyle": "horizontal_split",
+      "flashColor": "#f5d0fe"
+    },
+    "pacing": {
+      "flashFrames": 17,
+      "camZoom": 1.048,
+      "hitstopPerHit": 6,
+      "shakeIntensity": 0.011,
+      "shakeDuration": 227,
+      "endWhiteFlash": true,
+      "chromaticSplit": 7
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 0.96,
+      "reverbTail": 0.32,
+      "sfxLayer": "thunder",
+      "subBassHz": 63
+    },
+    "origin": "mugen_native"
+  },
+  "mvc2_mbison": {
+    "id": "mvc2_mbison",
+    "superName": "终极精神粉碎",
+    "subtitle": "Psycho Crusher EX",
+    "structure": "spiral_ascend",
+    "trajectory": {
+      "waveCount": 5,
+      "angleSpread": 28,
+      "dashDist": 147,
+      "arcHeight": 43,
+      "orbitRadius": 51,
+      "comboHits": 9,
+      "subDelayMs": 60,
+      "directionPattern": "radial"
+    },
+    "particles": {
+      "chargeStyle": "shadow_wisps",
+      "burstStyle": "embers",
+      "trailMotif": "shadow_wisps",
+      "impactStyle": "energy_rings",
+      "afterglowStyle": "lightning_arcs"
+    },
+    "palette": {
+      "primary": "#a855f7",
+      "secondary": "#dc2626",
+      "highlight": "#f5d0fe"
+    },
+    "cutIn": {
+      "bannerAngle": 4,
+      "bandStyle": "diagonal",
+      "flashColor": "#f5d0fe"
+    },
+    "pacing": {
+      "flashFrames": 26,
+      "camZoom": 1.08,
+      "hitstopPerHit": 4,
+      "shakeIntensity": 0.019,
+      "shakeDuration": 367,
+      "endWhiteFlash": false,
+      "chromaticSplit": 6
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 0.88,
+      "reverbTail": 0.24,
+      "sfxLayer": "void",
+      "subBassHz": 54
+    },
+    "origin": "mugen_native"
+  },
+  "mvc2_omega_red": {
+    "id": "mvc2_omega_red",
+    "superName": "碳钢死神狂鞭",
+    "subtitle": "Omega Destroyer",
+    "structure": "chain_whip",
+    "trajectory": {
+      "waveCount": 4,
+      "angleSpread": 35,
+      "dashDist": 139,
+      "arcHeight": 64,
+      "orbitRadius": 35,
+      "comboHits": 9,
+      "subDelayMs": 101,
+      "directionPattern": "orbit"
+    },
+    "particles": {
+      "chargeStyle": "blood_sparks",
+      "burstStyle": "metal_shards",
+      "trailMotif": "acid_drops",
+      "impactStyle": "slash_crescents",
+      "afterglowStyle": "smoke_plumes"
+    },
+    "palette": {
+      "primary": "#dc2626",
+      "secondary": "#fbbf24",
+      "highlight": "#fee2e2"
+    },
+    "cutIn": {
+      "bannerAngle": -13,
+      "bandStyle": "radial_burst",
+      "flashColor": "#fee2e2"
+    },
+    "pacing": {
+      "flashFrames": 16,
+      "camZoom": 1.104,
+      "hitstopPerHit": 7,
+      "shakeIntensity": 0.019,
+      "shakeDuration": 305,
+      "endWhiteFlash": false,
+      "chromaticSplit": 4
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 1.05,
+      "reverbTail": 0.36,
+      "sfxLayer": "blade",
+      "subBassHz": 74
+    },
+    "origin": "mugen_native"
+  },
+  "mvc2_rogue": {
+    "id": "mvc2_rogue",
+    "superName": "烈风吸收连击",
+    "subtitle": "Goodnight Sugah",
+    "structure": "clone_rush",
+    "trajectory": {
+      "waveCount": 8,
+      "angleSpread": 94,
+      "dashDist": 104,
+      "arcHeight": 29,
+      "orbitRadius": 48,
+      "comboHits": 4,
+      "subDelayMs": 75,
+      "directionPattern": "forward"
+    },
+    "particles": {
+      "chargeStyle": "ki_sparks",
+      "burstStyle": "energy_rings",
+      "trailMotif": "star_flares",
+      "impactStyle": "wind_blades",
+      "afterglowStyle": "embers"
+    },
+    "palette": {
+      "primary": "#16a34a",
+      "secondary": "#eab308",
+      "highlight": "#fef9c3"
+    },
+    "cutIn": {
+      "bannerAngle": -9,
+      "bandStyle": "eclipse_ring",
+      "flashColor": "#fef9c3"
+    },
+    "pacing": {
+      "flashFrames": 18,
+      "camZoom": 1.104,
+      "hitstopPerHit": 7,
+      "shakeIntensity": 0.014,
+      "shakeDuration": 360,
+      "endWhiteFlash": false,
+      "chromaticSplit": 3
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 0.99,
+      "reverbTail": 0.56,
+      "sfxLayer": "sonic",
+      "subBassHz": 88
+    },
+    "origin": "mugen_native"
+  },
+  "mvc2_silversamurai": {
+    "id": "mvc2_silversamurai",
+    "superName": "雷光武士斩",
+    "subtitle": "Raimai Ken",
+    "structure": "cross_slash",
+    "trajectory": {
+      "waveCount": 6,
+      "angleSpread": 51,
+      "dashDist": 143,
+      "arcHeight": 110,
+      "orbitRadius": 46,
+      "comboHits": 3,
+      "subDelayMs": 82,
+      "directionPattern": "vertical"
+    },
+    "particles": {
+      "chargeStyle": "lightning_arcs",
+      "burstStyle": "slash_crescents",
+      "trailMotif": "lightning_arcs",
+      "impactStyle": "metal_shards",
+      "afterglowStyle": "star_flares"
+    },
+    "palette": {
+      "primary": "#e2e8f0",
+      "secondary": "#38bdf8",
+      "highlight": "#fde047"
+    },
+    "cutIn": {
+      "bannerAngle": -5,
+      "bandStyle": "horizontal_split",
+      "flashColor": "#fde047"
+    },
+    "pacing": {
+      "flashFrames": 26,
+      "camZoom": 1.088,
+      "hitstopPerHit": 5,
+      "shakeIntensity": 0.008,
+      "shakeDuration": 302,
+      "endWhiteFlash": true,
+      "chromaticSplit": 6
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 1.11,
+      "reverbTail": 0.26,
+      "sfxLayer": "blade",
+      "subBassHz": 69
+    },
+    "origin": "mugen_native"
+  },
+  "mvc2_spiderman": {
+    "id": "mvc2_spiderman",
+    "superName": "极限蜘蛛乱舞",
+    "subtitle": "Maximum Spider",
+    "structure": "teleport_flurry",
+    "trajectory": {
+      "waveCount": 8,
+      "angleSpread": 97,
+      "dashDist": 79,
+      "arcHeight": 38,
+      "orbitRadius": 50,
+      "comboHits": 5,
+      "subDelayMs": 96,
+      "directionPattern": "radial"
+    },
+    "particles": {
+      "chargeStyle": "web_strands",
+      "burstStyle": "star_flares",
+      "trailMotif": "web_strands",
+      "impactStyle": "energy_rings",
+      "afterglowStyle": "smoke_plumes"
+    },
+    "palette": {
+      "primary": "#ef4444",
+      "secondary": "#2563eb",
+      "highlight": "#f8fafc"
+    },
+    "cutIn": {
+      "bannerAngle": -3,
+      "bandStyle": "eclipse_ring",
+      "flashColor": "#f8fafc"
+    },
+    "pacing": {
+      "flashFrames": 18,
+      "camZoom": 1.112,
+      "hitstopPerHit": 6,
+      "shakeIntensity": 0.016,
+      "shakeDuration": 343,
+      "endWhiteFlash": false,
+      "chromaticSplit": 6
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 1.07,
+      "reverbTail": 0.52,
+      "sfxLayer": "sonic",
+      "subBassHz": 54
+    },
+    "origin": "mugen_native"
+  },
+  "mvc2_storm": {
+    "id": "mvc2_storm",
+    "superName": "雷霆风暴",
+    "subtitle": "Lightning Storm",
+    "structure": "vortex_pull",
+    "trajectory": {
+      "waveCount": 6,
+      "angleSpread": 95,
+      "dashDist": 99,
+      "arcHeight": 110,
+      "orbitRadius": 46,
+      "comboHits": 7,
+      "subDelayMs": 81,
+      "directionPattern": "forward"
+    },
+    "particles": {
+      "chargeStyle": "wind_blades",
+      "burstStyle": "lightning_arcs",
+      "trailMotif": "wind_blades",
+      "impactStyle": "star_flares",
+      "afterglowStyle": "energy_rings"
+    },
+    "palette": {
+      "primary": "#38bdf8",
+      "secondary": "#facc15",
+      "highlight": "#f8fafc"
+    },
+    "cutIn": {
+      "bannerAngle": -8,
+      "bandStyle": "dual_chevron",
+      "flashColor": "#f8fafc"
+    },
+    "pacing": {
+      "flashFrames": 20,
+      "camZoom": 1.104,
+      "hitstopPerHit": 4,
+      "shakeIntensity": 0.01,
+      "shakeDuration": 264,
+      "endWhiteFlash": true,
+      "chromaticSplit": 4
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 1.05,
+      "reverbTail": 0.42,
+      "sfxLayer": "thunder",
+      "subBassHz": 89
+    },
+    "origin": "mugen_native"
+  },
+  "mvc2_thanos": {
+    "id": "mvc2_thanos",
+    "superName": "无限手套灭世",
+    "subtitle": "Infinity Gauntlet",
+    "structure": "domain_nova",
+    "trajectory": {
+      "waveCount": 5,
+      "angleSpread": 62,
+      "dashDist": 151,
+      "arcHeight": 74,
+      "orbitRadius": 59,
+      "comboHits": 8,
+      "subDelayMs": 112,
+      "directionPattern": "orbit"
+    },
+    "particles": {
+      "chargeStyle": "cosmic_orbs",
+      "burstStyle": "star_flares",
+      "trailMotif": "cosmic_orbs",
+      "impactStyle": "energy_rings",
+      "afterglowStyle": "embers"
+    },
+    "palette": {
+      "primary": "#7c3aed",
+      "secondary": "#f59e0b",
+      "highlight": "#fef08a"
+    },
+    "cutIn": {
+      "bannerAngle": 22,
+      "bandStyle": "horizontal_split",
+      "flashColor": "#fef08a"
+    },
+    "pacing": {
+      "flashFrames": 26,
+      "camZoom": 1.056,
+      "hitstopPerHit": 5,
+      "shakeIntensity": 0.015,
+      "shakeDuration": 230,
+      "endWhiteFlash": true,
+      "chromaticSplit": 6
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 1.02,
+      "reverbTail": 0.28,
+      "sfxLayer": "void",
+      "subBassHz": 69
+    },
+    "origin": "mugen_native"
+  },
+  "mvc2_venom": {
+    "id": "mvc2_venom",
+    "superName": "共生体狂袭",
+    "subtitle": "Venom Web",
+    "structure": "chain_whip",
+    "trajectory": {
+      "waveCount": 5,
+      "angleSpread": 98,
+      "dashDist": 170,
+      "arcHeight": 113,
+      "orbitRadius": 47,
+      "comboHits": 7,
+      "subDelayMs": 90,
+      "directionPattern": "orbit"
+    },
+    "particles": {
+      "chargeStyle": "shadow_wisps",
+      "burstStyle": "web_strands",
+      "trailMotif": "blood_sparks",
+      "impactStyle": "smoke_plumes",
+      "afterglowStyle": "shadow_wisps"
+    },
+    "palette": {
+      "primary": "#312e81",
+      "secondary": "#e2e8f0",
+      "highlight": "#a5b4fc"
+    },
+    "cutIn": {
+      "bannerAngle": -11,
+      "bandStyle": "horizontal_split",
+      "flashColor": "#a5b4fc"
+    },
+    "pacing": {
+      "flashFrames": 26,
+      "camZoom": 1.04,
+      "hitstopPerHit": 6,
+      "shakeIntensity": 0.011,
+      "shakeDuration": 354,
+      "endWhiteFlash": true,
+      "chromaticSplit": 2
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 0.98,
+      "reverbTail": 0.32,
+      "sfxLayer": "void",
+      "subBassHz": 76
+    },
+    "origin": "mugen_native"
+  },
+  "mvc2_wolverine": {
+    "id": "mvc2_wolverine",
+    "superName": "狂暴X连斩",
+    "subtitle": "Weapon X",
+    "structure": "cross_slash",
+    "trajectory": {
+      "waveCount": 6,
+      "angleSpread": 119,
+      "dashDist": 65,
+      "arcHeight": 53,
+      "orbitRadius": 32,
+      "comboHits": 4,
+      "subDelayMs": 62,
+      "directionPattern": "vertical"
+    },
+    "particles": {
+      "chargeStyle": "metal_shards",
+      "burstStyle": "slash_crescents",
+      "trailMotif": "blood_sparks",
+      "impactStyle": "star_flares",
+      "afterglowStyle": "embers"
+    },
+    "palette": {
+      "primary": "#facc15",
+      "secondary": "#0284c7",
+      "highlight": "#fef9c3"
+    },
+    "cutIn": {
+      "bannerAngle": 1,
+      "bandStyle": "dual_chevron",
+      "flashColor": "#fef9c3"
+    },
+    "pacing": {
+      "flashFrames": 26,
+      "camZoom": 1.04,
+      "hitstopPerHit": 5,
+      "shakeIntensity": 0.014,
+      "shakeDuration": 311,
+      "endWhiteFlash": false,
+      "chromaticSplit": 7
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 0.89,
+      "reverbTail": 0.48,
+      "sfxLayer": "blade",
+      "subBassHz": 87
+    },
+    "origin": "mugen_native"
+  },
+  "ryu_mvc": {
+    "id": "ryu_mvc",
+    "superName": "真·真空波动",
+    "subtitle": "Shinku Hadouken",
+    "structure": "beam_cannon",
+    "trajectory": {
+      "waveCount": 4,
+      "angleSpread": 128,
+      "dashDist": 162,
+      "arcHeight": 42,
+      "orbitRadius": 51,
+      "comboHits": 5,
+      "subDelayMs": 119,
+      "directionPattern": "diagonal"
+    },
+    "particles": {
+      "chargeStyle": "ki_sparks",
+      "burstStyle": "metal_shards",
+      "trailMotif": "ki_sparks",
+      "impactStyle": "acid_drops",
+      "afterglowStyle": "embers"
+    },
+    "palette": {
+      "primary": "#38bdf8",
+      "secondary": "#1d4ed8",
+      "highlight": "#e0f2fe"
+    },
+    "cutIn": {
+      "bannerAngle": -6,
+      "bandStyle": "radial_burst",
+      "flashColor": "#e0f2fe"
+    },
+    "pacing": {
+      "flashFrames": 19,
+      "camZoom": 1.08,
+      "hitstopPerHit": 7,
+      "shakeIntensity": 0.017,
+      "shakeDuration": 256,
+      "endWhiteFlash": true,
+      "chromaticSplit": 2
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 0.93,
+      "reverbTail": 0.34,
+      "sfxLayer": "laser",
+      "subBassHz": 73
+    },
+    "origin": "mugen_native"
+  }
+}

@@ -6,6 +6,7 @@ import { voiceManager } from './audio/VoiceManager';
 import { BootScene } from './scenes/BootScene';
 import { FightScene } from './scenes/FightScene';
 import { SelectScene } from './scenes/SelectScene';
+import { VsLoadingScene } from './scenes/VsLoadingScene';
 import { touchControls } from './ui/TouchControls';
 
 touchControls.init();
@@ -65,5 +66,5 @@ new Phaser.Game({
     width: 852,
     height: 480,
   },
-  scene: [BootScene, SelectScene, FightScene],
+  scene: [BootScene, SelectScene, VsLoadingScene, FightScene],
 });

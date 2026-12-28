@@ -1,0 +1,152 @@
+{
+  "a_haohmaru": {
+    "id": "a_haohmaru",
+    "superName": "天霸封神斩",
+    "subtitle": "Tenha Fuujin Zan",
+    "structure": "cross_slash",
+    "trajectory": {
+      "waveCount": 4,
+      "angleSpread": 129,
+      "dashDist": 152,
+      "arcHeight": 34,
+      "orbitRadius": 49,
+      "comboHits": 8,
+      "subDelayMs": 97,
+      "directionPattern": "radial"
+    },
+    "particles": {
+      "chargeStyle": "wind_blades",
+      "burstStyle": "slash_crescents",
+      "trailMotif": "blood_sparks",
+      "impactStyle": "sakura_petals",
+      "afterglowStyle": "star_flares"
+    },
+    "palette": {
+      "primary": "#ef4444",
+      "secondary": "#f8fafc",
+      "highlight": "#fde047"
+    },
+    "cutIn": {
+      "bannerAngle": -9,
+      "bandStyle": "radial_burst",
+      "flashColor": "#fde047"
+    },
+    "pacing": {
+      "flashFrames": 19,
+      "camZoom": 1.08,
+      "hitstopPerHit": 7,
+      "shakeIntensity": 0.017,
+      "shakeDuration": 285,
+      "endWhiteFlash": false,
+      "chromaticSplit": 3
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 1.04,
+      "reverbTail": 0.34,
+      "sfxLayer": "blade",
+      "subBassHz": 82
+    },
+    "origin": "mugen_native"
+  },
+  "r_miduki": {
+    "id": "r_miduki",
+    "superName": "魔界封神阵",
+    "subtitle": "Makai Houjin",
+    "structure": "vortex_pull",
+    "trajectory": {
+      "waveCount": 3,
+      "angleSpread": 105,
+      "dashDist": 136,
+      "arcHeight": 28,
+      "orbitRadius": 26,
+      "comboHits": 3,
+      "subDelayMs": 96,
+      "directionPattern": "radial"
+    },
+    "particles": {
+      "chargeStyle": "holy_crosses",
+      "burstStyle": "shadow_wisps",
+      "trailMotif": "cosmic_orbs",
+      "impactStyle": "lightning_arcs",
+      "afterglowStyle": "feathers"
+    },
+    "palette": {
+      "primary": "#9333ea",
+      "secondary": "#f43f5e",
+      "highlight": "#fce7f3"
+    },
+    "cutIn": {
+      "bannerAngle": 18,
+      "bandStyle": "radial_burst",
+      "flashColor": "#fce7f3"
+    },
+    "pacing": {
+      "flashFrames": 19,
+      "camZoom": 1.064,
+      "hitstopPerHit": 7,
+      "shakeIntensity": 0.008,
+      "shakeDuration": 222,
+      "endWhiteFlash": false,
+      "chromaticSplit": 2
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 1.1,
+      "reverbTail": 0.34,
+      "sfxLayer": "void",
+      "subBassHz": 52
+    },
+    "origin": "mugen_native"
+  },
+  "ukyo": {
+    "id": "ukyo",
+    "superName": "燕返·绯樱乱",
+    "subtitle": "Tsubame Gaeshi",
+    "structure": "teleport_flurry",
+    "trajectory": {
+      "waveCount": 6,
+      "angleSpread": 23,
+      "dashDist": 141,
+      "arcHeight": 97,
+      "orbitRadius": 65,
+      "comboHits": 6,
+      "subDelayMs": 75,
+      "directionPattern": "forward"
+    },
+    "particles": {
+      "chargeStyle": "sakura_petals",
+      "burstStyle": "slash_crescents",
+      "trailMotif": "feathers",
+      "impactStyle": "star_flares",
+      "afterglowStyle": "wind_blades"
+    },
+    "palette": {
+      "primary": "#0ea5e9",
+      "secondary": "#f472b6",
+      "highlight": "#f0f9ff"
+    },
+    "cutIn": {
+      "bannerAngle": -17,
+      "bandStyle": "diagonal",
+      "flashColor": "#f0f9ff"
+    },
+    "pacing": {
+      "flashFrames": 20,
+      "camZoom": 1.056,
+      "hitstopPerHit": 4,
+      "shakeIntensity": 0.009,
+      "shakeDuration": 384,
+      "endWhiteFlash": true,
+      "chromaticSplit": 3
+    },
+    "audio": {
+      "voiceSlot": "super",
+      "pitchRate": 0.93,
+      "reverbTail": 0.24,
+      "sfxLayer": "blade",
+      "subBassHz": 88
+    },
+    "origin": "mugen_native"
+  }
+}

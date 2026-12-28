@@ -6,6 +6,8 @@
  * - 支持自动 BGM 闪避（ducking）反馈，让台词与喊招清晰突出
  */
 
+import { audioBus } from './AudioBus';
+
 export type VoiceSlot =
   | 'intro'
   | 'win'
@@ -41,19 +43,56 @@ class VoiceManager {
   private loadingManifest: Promise<void> | null = null;
   private bufferCache = new Map<string, AudioBuffer>();
   private loadingClips = new Set<string>();
-  public muted = false;
+  private dynamicFighters = new Map<string, { baseUrl: string; slots: Partial<Record<VoiceSlot, string>> }>();
+  public get muted(): boolean {
+    return audioBus.prefs.voiceMuted;
+  }
+  public set muted(v: boolean) {
+    audioBus.setMuted('voice', v);
+  }
   public duckUntil = 0; // timestamp (ms) until BGM gently ducks for clear dialogue
   private lastPlayed = new Map<string, number>();
 
-  public ensureContext(): AudioContext | null {
-    if (!this.ctx) {
-      const AC =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (AC) this.ctx = new AC();
+  /** 动态注册按需加载的 MUGEN 角色语音槽位 */
+  public registerFighterAudio(fighterKey: string, audioMap: Record<string, string>, baseUrl: string): void {
+    this.dynamicFighters.set(fighterKey, {
+      baseUrl: baseUrl.replace(/\/+$/, ''),
+      slots: audioMap as Partial<Record<VoiceSlot, string>>,
+    });
+  }
+
+  /** 释放不再使用的角色已解码音频缓冲，避免手机/浏览器内存膨胀 */
+  public releaseUnusedFighters(keepKeys: string[]): void {
+    const keep = new Set<string>(keepKeys);
+    for (const k of keepKeys) {
+      const alias = this.manifest?.aliases?.[k];
+      if (alias) keep.add(alias);
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
+    const keepPaths = new Set<string>();
+    for (const k of keep) {
+      const dyn = this.dynamicFighters.get(k);
+      if (dyn) {
+        for (const rel of Object.values(dyn.slots)) {
+          if (rel) keepPaths.add(`${dyn.baseUrl}/${rel}`);
+        }
+      }
+      const leg = this.manifest?.fighters[k];
+      if (leg) {
+        for (const rel of Object.values(leg)) {
+          if (rel) keepPaths.add(rel);
+        }
+      }
+    }
+    for (const cacheKey of [...this.bufferCache.keys()]) {
+      if (!keepPaths.has(cacheKey)) this.bufferCache.delete(cacheKey);
+    }
+  }
+
+  public ensureContext(): AudioContext | null {
+    const shared = audioBus.ensureContext();
+    if (shared) {
+      this.ctx = shared;
+      return shared;
     }
     return this.ctx;
   }
@@ -83,10 +122,29 @@ class VoiceManager {
   public async preloadFighters(keys: string[]): Promise<void> {
     await this.loadManifest();
     const ctx = this.ensureContext();
-    if (!ctx || !this.manifest) return;
+    if (!ctx) return;
 
     const tasks: Promise<void>[] = [];
     for (const rawKey of new Set(keys)) {
+      const dyn = this.dynamicFighters.get(rawKey);
+      if (dyn) {
+        for (const relPath of Object.values(dyn.slots)) {
+          if (!relPath) continue;
+          const fullUrl = `${dyn.baseUrl}/${relPath}`;
+          if (this.bufferCache.has(fullUrl) || this.loadingClips.has(fullUrl)) continue;
+          this.loadingClips.add(fullUrl);
+          tasks.push(
+            fetch(fullUrl)
+              .then((r) => (r.ok ? r.arrayBuffer() : null))
+              .then((ab) => (ab && ctx ? ctx.decodeAudioData(ab.slice(0)) : null))
+              .then((buf) => { if (buf) this.bufferCache.set(fullUrl, buf); })
+              .catch(() => {})
+              .finally(() => { this.loadingClips.delete(fullUrl); })
+          );
+        }
+        continue;
+      }
+      if (!this.manifest) continue;
       const rk = this.resolveKey(rawKey);
       const slots = this.manifest.fighters[rk];
       if (!slots) continue;
@@ -129,7 +187,7 @@ class VoiceManager {
       g.gain.setValueAtTime(vol, now + delay);
       g.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
       osc.connect(g);
-      g.connect(ctx.destination);
+      g.connect(audioBus.getVoiceDest() ?? ctx.destination);
       osc.start(now + delay);
       osc.stop(now + delay + dur + 0.02);
     };
@@ -168,10 +226,18 @@ class VoiceManager {
     const ctx = this.ensureContext();
     if (!ctx || ctx.state !== 'running') return false;
 
-    if (this.manifest) {
+    let cacheKey: string | undefined;
+    const dyn = this.dynamicFighters.get(fighterKey);
+    if (dyn) {
+      const rel = dyn.slots[slot];
+      if (rel) cacheKey = `${dyn.baseUrl}/${rel}`;
+    } else if (this.manifest) {
       const rk = this.resolveKey(fighterKey);
-      const relPath = this.manifest.fighters[rk]?.[slot];
-      const buf = relPath ? this.bufferCache.get(relPath) : undefined;
+      cacheKey = this.manifest.fighters[rk]?.[slot];
+    }
+
+    if (cacheKey) {
+      const buf = this.bufferCache.get(cacheKey);
       if (buf) {
         try {
           const src = ctx.createBufferSource();
@@ -181,19 +247,19 @@ class VoiceManager {
             src.playbackRate.value = 0.95 + Math.random() * 0.10;
           }
           const gain = ctx.createGain();
-          gain.gain.value = slot === 'super' || slot === 'win' ? Math.min(1.0, volume * 1.12) : Math.min(0.95, volume);
+          gain.gain.value = slot === 'super' || slot === 'win' ? Math.min(0.95, volume * 1.05) : Math.min(0.88, volume);
           src.connect(gain);
-          gain.connect(ctx.destination);
+          gain.connect(audioBus.getVoiceDest() ?? ctx.destination);
           src.start();
           this.duckUntil = nowMs + Math.min(1400, buf.duration * 1000);
           return true;
         } catch {
           // fall through to synth
         }
-      } else if (relPath) {
+      } else {
         this.preloadFighters([fighterKey]);
       }
-    } else {
+    } else if (!this.manifest) {
       this.loadManifest().then(() => this.preloadFighters([fighterKey]));
     }
 
