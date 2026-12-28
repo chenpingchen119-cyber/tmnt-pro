@@ -537,7 +537,7 @@ export class SuperVfxManager {
     this.gatherColor = primary;
     this.gatherAccum = 0;
 
-    this.flashScrim.setAlpha(0.74).setVisible(true);
+    this.flashScrim.setAlpha(0.80).setVisible(true);
     this.burstRing.setPosition(opts.x, opts.y).setTint(primary).setScale(0.25).setAlpha(1).setVisible(true);
     this.speedLines.setVisible(true).setAlpha(0.95);
     this.drawSpeedLines(opts.x, opts.y, secondary, 0);

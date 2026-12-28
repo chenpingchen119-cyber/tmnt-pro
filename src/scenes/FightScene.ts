@@ -3,6 +3,7 @@ import { musicEngine } from '../audio/MusicEngine';
 import { sfx } from '../audio/Sfx';
 import { voiceManager } from '../audio/VoiceManager';
 import { getSuperVfxConfig } from '../data/superVfx';
+import { LayeredSkillVfx } from '../core/vfx/LayeredSkillVfx';
 import { SuperVfxManager } from '../core/vfx/SuperVfxManager';
 import {
   createProjectileVisual,
@@ -178,6 +179,7 @@ export class FightScene extends Phaser.Scene {
   private hitboxGfx!: Phaser.GameObjects.Graphics;
   private debugTxt!: Phaser.GameObjects.Text;
   private superVfx!: SuperVfxManager;
+  private layeredVfx!: LayeredSkillVfx;
   private camZoom = 1.0;
   private camCenterX = 213;
   private camCenterY = 120;
@@ -221,8 +223,12 @@ export class FightScene extends Phaser.Scene {
     this.p2 = this.spawnFighter(2, c2, 308, -1);
 
     this.buildHud();
+    this.layeredVfx = new LayeredSkillVfx(this, FLOOR_Y);
     this.superVfx = new SuperVfxManager(this);
-    this.events.once('shutdown', () => this.superVfx.destroy());
+    this.events.once('shutdown', () => {
+      this.superVfx.destroy();
+      this.layeredVfx.destroy();
+    });
     this.hitboxGfx = this.add.graphics().setDepth(48);
     this.debugTxt = this.add.text(6, 52, '', {
       fontFamily: 'monospace',
@@ -479,8 +485,8 @@ export class FightScene extends Phaser.Scene {
       this.showFloatingText(213, 62, '镜像对战 · 已为 2P 自动换色区分!', '#fda4af');
     }
 
-    // 右上角紧凑“出招表”按钮
-    const cmdBtn = addCrispText(this, 396, 42, '出招表', 8, {
+    // 右上角紧凑“出招表”按钮（避开满气 MAX 超必杀提示文字！）
+    const cmdBtn = addCrispText(this, 396, 56, '出招表', 8, {
       color: '#fde047',
       backgroundColor: '#0f172a',
       padding: { x: 4, y: 2 },
@@ -523,6 +529,7 @@ export class FightScene extends Phaser.Scene {
     // F3 一键满血满气并重置双方位置，方便快速测试每位角色超必杀！
     f3Key.on('down', () => {
       this.superVfx.forceReset();
+      this.layeredVfx.clear();
       this.hitstopTimer = 0;
       this.camZoom = 1.0;
       this.projectiles.forEach((p) => p.obj.destroy());
@@ -1003,28 +1010,9 @@ export class FightScene extends Phaser.Scene {
       return;
     }
 
-    // 街机锐利十字星芒 + 扩散冲击环
-    const col = heavy ? 0xffb703 : 0xfef08a;
-    const len = heavy ? 22 : 13;
-    g.lineStyle(heavy ? 3 : 2, col, 0.95);
-    g.lineBetween(-len, 0, len, 0);
-    g.lineBetween(0, -len, 0, len);
-    g.lineStyle(heavy ? 2 : 1.5, 0xffffff, 1);
-    const d = len * 0.65;
-    g.lineBetween(-d, -d, d, d);
-    g.lineBetween(-d, d, d, -d);
-    g.fillStyle(0xffffff, 1);
-    g.fillCircle(0, 0, heavy ? 5 : 3);
-    g.lineStyle(heavy ? 2 : 1.2, heavy ? 0xff6b35 : 0xfde047, 0.9);
-    g.strokeCircle(0, 0, heavy ? 9 : 6);
-    this.tweens.add({
-      targets: g,
-      scale: heavy ? 1.9 : 1.45,
-      alpha: 0,
-      rotation: 0.45,
-      duration: heavy ? 180 : 120,
-      onComplete: () => g.destroy(),
-    });
+    // 街机锐利星核 + 高精羽化扩散冲击环（已废除旧版 Graphics 几何火花！）
+    this.layeredVfx.spawnHeavyImpact(this.p1.cfg.key, x, y, heavy ? 'heavy' : 'light');
+    g.destroy();
   }
 
   private triggerSuperFlash(f: FighterRuntime, title: string): void {
@@ -1042,6 +1030,7 @@ export class FightScene extends Phaser.Scene {
       durationSec: 0.35,
     });
     const freezeSec = superCfg ? Math.max(0.24, superCfg.pacing.flashFrames / 60) : 0.35;
+    this.layeredVfx.spawnHeavyImpact(f.cfg.key, f.x, f.y - f.cfg.targetVisualHeight * 0.45, 'super');
     this.hitstopTimer = Math.max(this.hitstopTimer, freezeSec);
   }
 
@@ -1337,10 +1326,11 @@ export class FightScene extends Phaser.Scene {
         const sx = baseX + facing * (i * spacing);
         if (sx < LEFT_WALL - 10 || sx > RIGHT_WALL + 10) return;
 
-        spawnGroundWaveVisual(this, sx, FLOOR_Y, sk.color, waveShape, f.cfg.key);
+        // 五层复合重粒子喷涌（浓烟底衬 + 元素主柱 + 横向冲击环 + 滞留龟裂 + 重力弹跳碎石火星！）
+        this.layeredVfx.spawnGroundEruption(f.cfg.key, sx, f.state === 'SUPER');
 
         if (Math.abs(foe.x - sx) <= 22 && foe.y >= FLOOR_Y - hitHeight && foe.invulnTimer <= 0) {
-          this.spawnEnergyExplosion(sx, Math.min(foe.y - 24, FLOOR_Y - 22), sk.color, f.state === 'SUPER', f.cfg.key);
+          this.layeredVfx.spawnHeavyImpact(f.cfg.key, sx, Math.min(foe.y - 24, FLOOR_Y - 22), f.state === 'SUPER' ? 'super' : 'heavy');
           this.applyHit(f, foe, Math.ceil(sk.dmg * 0.65), true, 108);
         }
       });
@@ -1492,6 +1482,7 @@ export class FightScene extends Phaser.Scene {
 
   private resetRound(): void {
     this.superVfx.forceReset();
+    this.layeredVfx.clear();
     this.hitstopTimer = 0;
     this.camZoom = 1.0;
     this.projectiles.forEach((p) => p.obj.destroy());
@@ -2042,13 +2033,10 @@ export class FightScene extends Phaser.Scene {
       p.life -= dt;
       p.x += p.vx * dt;
 
-      // 超必杀飞行道具持续喷射发光尾焰与火星粒子
+      // 五层复合重粒子高密度拖尾 + 底层暗烟反差 + 地面受光反射 + 贴地扬尘！
       const ownerF = p.owner === 1 ? this.p1 : this.p2;
-      if (p.hitH >= 48 || ownerF.state === 'SUPER') {
-        this.superVfx.emitTrail(p.x, p.y, p.vx, ownerF.cfg.superVfxColor, true);
-      } else {
-        this.superVfx.emitTrail(p.x, p.y, p.vx, p.color, false);
-      }
+      const isSuperProjTrail = p.hitH >= 48 || ownerF.state === 'SUPER';
+      this.layeredVfx.emitProjectileTrail(ownerF.cfg.key, p.x, p.y, p.vx, isSuperProjTrail);
 
       // 真实 M.U.G.E.N 飞行道具逐帧动画（统一中心对齐，防错位/飞出边界）
       if (p.fxKey && p.fxSeq && p.obj instanceof Phaser.GameObjects.Sprite) {
@@ -2085,6 +2073,7 @@ export class FightScene extends Phaser.Scene {
 
       if (hit && foe.invulnTimer <= 0 && this.phase === 'FIGHT') {
         const isSuperProj = att.state === 'SUPER' || p.hitH >= 52;
+        this.layeredVfx.spawnHeavyImpact(att.cfg.key, p.x, p.y, isSuperProj ? 'super' : 'heavy');
         this.spawnEnergyExplosion(p.x, p.y, p.color, isSuperProj, att.cfg.key);
         this.applyHit(att, foe, p.dmg, true, 108, false, 'mid', { x: p.x, y: p.y });
         // 同时叠加该角色专属 M.U.G.E.N 消散/爆裂动画（已全部强制 ADD 消除黑框！）
@@ -2414,7 +2403,8 @@ export class FightScene extends Phaser.Scene {
       }
       return;
     }
-    // 超必杀粒子与暗场定格始终流畅演进（不受冻结影响！）
+    // 超必杀粒子、暗场定格与重粒子物理场始终流畅演进（不受冻结影响！）
+    this.layeredVfx.update(rawDt);
     this.superVfx.update(rawDt);
     if (Phaser.Input.Keyboard.JustDown(this.hitboxKey)) {
       this.showHitboxes = !this.showHitboxes;
