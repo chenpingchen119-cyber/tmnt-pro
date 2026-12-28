@@ -9,4 +9,5 @@ public/assets/ase_out/
 public/assets/*.aseprite
 public/assets/*_debug.png
 public/zip/
+raw_zip/
 mugen_input/

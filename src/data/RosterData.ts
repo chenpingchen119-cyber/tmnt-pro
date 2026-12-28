@@ -774,11 +774,23 @@ export function buildRosterFromManifest(manifest: ManifestData): FighterConfig[]
       invulnFrames: sk.invulnFrames ?? (isSuper ? 12 : sk.type === 'anti_air' ? 8 : 0),
     });
 
+    // 按角色/属性分配超必杀粒子主色（能量青蓝 / 火焰橙红 / 雷电金黄 / 暗影绯紫）
+    const superVfxColor = /akuma|rugal|shredder|mbison|vega|juni/i.test(mf.key)
+      ? 0xf43f5e
+      : /hothead|ken|raph|mikey|feilong|geese|sagat|niny|janifer/i.test(mf.key)
+      ? 0xff7b00
+      : /benimaru|blanka|guile|karin|sakura|sieger|casey/i.test(mf.key)
+      ? 0xfde047
+      : /don|athena|ingrid|marry/i.test(mf.key)
+      ? 0xc084fc
+      : 0x38bdf8;
+
     return {
       key: mf.key,
       displayName: preset.displayName,
       gameTag: preset.gameTag,
       color: preset.color,
+      superVfxColor,
       hp: preset.hp,
       walkSpeed: preset.walkSpeed,
       runSpeed: preset.runSpeed,

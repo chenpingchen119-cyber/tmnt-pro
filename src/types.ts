@@ -140,6 +140,7 @@ export interface FighterConfig {
   displayName: string;
   gameTag: string;
   color: number;
+  superVfxColor: number;     // 超必杀粒子/残影主色（能量/火焰/雷电/暗影）
   hp: number;
   walkSpeed: number;
   runSpeed: number;

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { musicEngine } from '../audio/MusicEngine';
 import { sfx } from '../audio/Sfx';
 import { voiceManager } from '../audio/VoiceManager';
+import { SuperVfxManager } from '../core/vfx/SuperVfxManager';
 import {
   createProjectileVisual,
   inferProjectileSpec,
@@ -175,6 +176,7 @@ export class FightScene extends Phaser.Scene {
   private showHitboxes = false;
   private hitboxGfx!: Phaser.GameObjects.Graphics;
   private debugTxt!: Phaser.GameObjects.Text;
+  private superVfx!: SuperVfxManager;
   private camZoom = 1.0;
   private camCenterX = 213;
   private camCenterY = 120;
@@ -208,6 +210,8 @@ export class FightScene extends Phaser.Scene {
     this.p2 = this.spawnFighter(2, c2, 308, -1);
 
     this.buildHud();
+    this.superVfx = new SuperVfxManager(this);
+    this.events.once('shutdown', () => this.superVfx.destroy());
     this.hitboxGfx = this.add.graphics().setDepth(48);
     this.debugTxt = this.add.text(6, 52, '', {
       fontFamily: 'monospace',
@@ -454,11 +458,19 @@ export class FightScene extends Phaser.Scene {
     this.hitboxKey = kb.addKey(KC.H);
     const f1Key = kb.addKey(KC.F1);
     // 阻止浏览器默认 F1 帮助弹窗，专用于轻量调试判定框层！
-    kb.addCapture([KC.F1]);
+    const f3Key = kb.addKey(KC.F3);
+    kb.addCapture([KC.F1, KC.F3]);
     f1Key.on('down', () => {
       this.showHitboxes = !this.showHitboxes;
       this.debugTxt.setVisible(this.showHitboxes);
       this.showFloatingText(213, 46, this.showHitboxes ? 'F1 调试: 开' : 'F1 调试: 关', '#fde047');
+    });
+    // F3 一键补满双方超必杀气槽，方便随时测试炫酷超杀演出！
+    f3Key.on('down', () => {
+      this.p1.meter = 100;
+      this.p2.meter = 100;
+      sfx.confirm();
+      this.showFloatingText(213, 56, '★ F3 气槽已满! (按 L 放超杀) ★', '#fde047');
     });
   }
 
@@ -821,61 +833,18 @@ export class FightScene extends Phaser.Scene {
   }
 
   private triggerSuperFlash(f: FighterRuntime, title: string): void {
-    // 1. 全屏瞬暗 + 同心能量环
-    const dim = this.add.rectangle(STAGE_W / 2, STAGE_H / 2, STAGE_W, STAGE_H, 0x020617, 0.72).setDepth(10);
-    const ring = this.add.graphics({ x: f.x, y: f.y - 32 }).setDepth(11);
-    ring.lineStyle(4, 0xfde047, 1);
-    ring.strokeCircle(0, 0, 14);
-    ring.lineStyle(2, 0x38bdf8, 0.9);
-    ring.strokeCircle(0, 0, 26);
-
-    // 2. 斜切超杀立绘 Cut-In 横幅（街霸6 / CvS2 经典必杀特写！）
-    const dir = f.id === 1 ? 1 : -1;
-    const bandY = 108;
-    const band = this.add.rectangle(STAGE_W / 2, bandY, STAGE_W + 40, 48, f.id === 1 ? 0x0c4a6e : 0x7f1d1d, 0.88)
-      .setStrokeStyle(2, 0xfde047)
-      .setDepth(41);
-    const speedGfx = this.add.graphics().setDepth(42);
-    speedGfx.lineStyle(1.5, 0xffffff, 0.65);
-    for (let i = 0; i < 8; i++) {
-      const ly = bandY - 20 + i * 5.8;
-      speedGfx.lineBetween(0, ly, STAGE_W, ly);
-    }
+    // 使用独立 SuperVfxManager（~21f / 0.35s 暗场定格 + 径向闪光圈 + 放射速度线 + 聚能光点 + 斜切立绘条！）
     const pKey = `portrait_${f.cfg.key}`;
-    let cutImg: Phaser.GameObjects.Image | null = null;
-    if (f.cfg.manifest.hasPortrait && this.textures.exists(pKey)) {
-      cutImg = this.add.image(dir === 1 ? -40 : STAGE_W + 40, bandY, pKey).setDepth(43).setFlipX(dir === -1);
-      cutImg.setScale(Math.min(62 / cutImg.height, 84 / cutImg.width));
-      this.tweens.add({
-        targets: cutImg,
-        x: dir === 1 ? 105 : STAGE_W - 105,
-        duration: 130,
-        ease: 'Back.easeOut',
-      });
-    }
-    const superTitle = addCrispText(this, STAGE_W / 2 + dir * 24, bandY, `★ ${title}! ★`, 16, {
-      fontFamily: UI_FONT,
-      fontStyle: 'bold',
-      color: '#fde047',
-      stroke: '#020617',
-      strokeThickness: 3,
-    }).setOrigin(0.5).setDepth(44);
-
-    this.hitstopTimer = Math.max(this.hitstopTimer, 0.18);
-    this.tweens.add({ targets: ring, scale: 3.6, alpha: 0, duration: 300, onComplete: () => ring.destroy() });
-    this.tweens.add({ targets: dim, alpha: 0, duration: 340, onComplete: () => dim.destroy() });
-    this.tweens.add({
-      targets: [band, speedGfx, superTitle, ...(cutImg ? [cutImg] : [])],
-      alpha: 0,
-      duration: 240,
-      delay: 260,
-      onComplete: () => {
-        band.destroy();
-        speedGfx.destroy();
-        superTitle.destroy();
-        cutImg?.destroy();
-      },
+    this.superVfx.triggerSuperFlash({
+      x: f.x,
+      y: f.y - f.cfg.targetVisualHeight * 0.55,
+      color: f.cfg.superVfxColor,
+      title,
+      fighterId: f.id,
+      portraitKey: f.cfg.manifest.hasPortrait && this.textures.exists(pKey) ? pKey : undefined,
+      durationSec: 0.35,
     });
+    this.hitstopTimer = Math.max(this.hitstopTimer, 0.35);
   }
 
   private startSkill(f: FighterRuntime, slot: 'special_1' | 'special_2' | 'super'): void {
@@ -1259,9 +1228,11 @@ export class FightScene extends Phaser.Scene {
     sfx.hit(heavy || isCounter || isSuperAtt);
     voiceManager.play(def.cfg.key, 'hurt', 0.78);
 
-    // 街机反馈：超必杀每次命中必触发连锁大爆炸；普通近战命中触发鲜红受击飞溅（不再闪白！）
-    const hitColor = att.activeSkill?.color ?? 0xffb703;
+    // 街机反馈：超必杀每次命中必触发 ADD 粒子冲击圆环 + 精灵爆裂星芒 + 终结白闪；普通近战命中触发鲜红受击飞溅
+    const hitColor = att.cfg.superVfxColor ?? att.activeSkill?.color ?? 0xffb703;
     if (isSuperAtt) {
+      const isFinalHit = def.hp <= 0 || att.dashHitsLeft === 0;
+      this.superVfx.spawnSuperHitBurst(sparkX, sparkY, hitColor, isFinalHit);
       this.spawnEnergyExplosion(sparkX, sparkY, hitColor, true, att.cfg.key);
     } else {
       this.spawnBloodSplash(sparkX, sparkY, att.facing, heavy || isCounter);
@@ -1867,6 +1838,14 @@ export class FightScene extends Phaser.Scene {
       p.life -= dt;
       p.x += p.vx * dt;
 
+      // 超必杀飞行道具持续喷射发光尾焰与火星粒子
+      const ownerF = p.owner === 1 ? this.p1 : this.p2;
+      if (p.hitH >= 48 || ownerF.state === 'SUPER') {
+        this.superVfx.emitTrail(p.x, p.y, p.vx, ownerF.cfg.superVfxColor, true);
+      } else {
+        this.superVfx.emitTrail(p.x, p.y, p.vx, p.color, false);
+      }
+
       // 真实 M.U.G.E.N 飞行道具逐帧动画（统一中心对齐，防错位/飞出边界）
       if (p.fxKey && p.fxSeq && p.obj instanceof Phaser.GameObjects.Sprite) {
         p.fxTickAccum = (p.fxTickAccum ?? 0) + dt * ANIM_FPS_PACE;
@@ -2002,6 +1981,11 @@ export class FightScene extends Phaser.Scene {
       f.shadow.setPosition(Math.round(f.x), FLOOR_Y - 1);
       const airRatio = Math.max(0.45, 1 - (FLOOR_Y - f.y) / 140);
       f.shadow.setScale(airRatio, 1);
+
+      if (f.state === 'SUPER' && (Math.abs(f.vx) > 20 || f.y < FLOOR_Y - 2)) {
+        this.superVfx.maybeEmitAfterimage(f.sprite, f.cfg.superVfxColor);
+        this.superVfx.emitTrail(f.x, f.y - f.cfg.targetVisualHeight * 0.5, f.vx, f.cfg.superVfxColor, false);
+      }
 
       if (f.whiteFlashTimer > 0) {
         this.setSpriteTint(f.sprite, 'white');
@@ -2164,28 +2148,35 @@ export class FightScene extends Phaser.Scene {
       const p1H = Math.round(this.p1.sprite.displayHeight);
       const p2W = Math.round(this.p2.sprite.displayWidth);
       const p2H = Math.round(this.p2.sprite.displayHeight);
+      const p1Slot = resolveSlotForState(this.p1.cfg, this.p1.state);
+      const p2Slot = resolveSlotForState(this.p2.cfg, this.p2.state);
+      const p1Fd = this.p1.cfg.frameData?.actions[p1Slot];
+      const p2Fd = this.p2.cfg.frameData?.actions[p2Slot];
+      const p1Dur = p1Fd ? `${Math.round((p1Fd[Math.min(this.p1.fdFrameIdx, p1Fd.length - 1)]?.ticks || 4) * 16.67)}ms` : 'ase';
+      const p2Dur = p2Fd ? `${Math.round((p2Fd[Math.min(this.p2.fdFrameIdx, p2Fd.length - 1)]?.ticks || 4) * 16.67)}ms` : 'ase';
+      const p1Info = p1Fd ? `${this.p1.fdFrameIdx + 1}/${p1Fd.length}` : `${this.p1.sprite.frame?.name ?? '0'}`;
+      const p2Info = p2Fd ? `${this.p2.fdFrameIdx + 1}/${p2Fd.length}` : `${this.p2.sprite.frame?.name ?? '0'}`;
       this.debugTxt.setText([
-        `P1 ${this.p1.cfg.key} [${this.p1.state}] rem=${p1Rem}f sc=${this.p1.cfg.renderScale} ${p1W}x${p1H}px`,
-        `P2 ${this.p2.cfg.key} [${this.p2.state}] rem=${p2Rem}f sc=${this.p2.cfg.renderScale} ${p2W}x${p2H}px`,
-        `INP10: ${this.p1.inputHist.join(' ')}`,
+        `P1 ${this.p1.cfg.key} tag=${p1Slot} f=${p1Info} dur=${p1Dur} rem=${p1Rem}f sc=${this.p1.cfg.renderScale} ${p1W}x${p1H}px`,
+        `P2 ${this.p2.cfg.key} tag=${p2Slot} f=${p2Info} dur=${p2Dur} rem=${p2Rem}f sc=${this.p2.cfg.renderScale} ${p2W}x${p2H}px`,
+        `INP10: ${this.p1.inputHist.join(' ')}  [F3:满气测试]`,
       ].join('\n'));
     }
 
-    // 平滑动态镜头缩放：贴身 ~1.08×，拉远/高跳回退 ~0.95×（无黑边溢出）
+    // 动态镜头缩放安全范围 [0.95, 1.00]：既保留远距/高跳微拉远镜头感，又确保顶部血条/名字/头像永不被裁切！
     const dist = Math.abs(this.p2.x - this.p1.x);
     const maxAir = Math.max(FLOOR_Y - this.p1.y, FLOOR_Y - this.p2.y);
-    const desiredZoom = Phaser.Math.Clamp(1.09 - dist * 0.00052 - maxAir * 0.0012, 0.95, 1.09);
-    this.camZoom = Phaser.Math.Linear(this.camZoom, desiredZoom, Math.min(1, dt * 4.5));
-    const midX = (this.p1.x + this.p2.x) * 0.5;
-    const halfViewW = (STAGE_W * 0.5) / Math.max(1, this.camZoom);
-    const targetCx = this.camZoom <= 1.0 ? 213 : Phaser.Math.Clamp(midX, halfViewW, STAGE_W - halfViewW);
-    this.camCenterX = Phaser.Math.Linear(this.camCenterX, targetCx, Math.min(1, dt * 6));
+    const desiredZoom = Phaser.Math.Clamp(1.00 - Math.max(0, dist - 140) * 0.00025 - maxAir * 0.0006, 0.95, 1.00);
+    this.camZoom = Phaser.Math.Linear(this.camZoom, desiredZoom, Math.min(1, dt * 5));
+    this.camCenterX = 213;
     this.camCenterY = 120;
     this.cameras.main.setZoom(2 * this.camZoom).centerOn(this.camCenterX, this.camCenterY);
   }
 
   update(_time: number, deltaMs: number): void {
     const dt = Math.min(0.05, deltaMs / 1000);
+    // 超必杀粒子与暗场定格始终流畅演进（不受冻结影响！）
+    this.superVfx.update(dt);
     if (Phaser.Input.Keyboard.JustDown(this.escKey) || touchControls.state.backJust) {
       touchControls.consumeJust();
       this.scene.start('SelectScene');
