@@ -1,0 +1,200 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-29T03:49:03.891Z",
+  "loudnessNormalization": "client-rms-target-16dbfs",
+  "totalTracks": 22,
+  "totalMB": 14.65,
+  "tracks": [
+    {
+      "id": "tmnt_intro",
+      "title": "激龟快打 · 热血开场",
+      "url": "./assets/audio/bgm/tmnt_intro.mp3",
+      "phase": "select",
+      "sizeKB": 512,
+      "loop": true
+    },
+    {
+      "id": "sf2_select_ken",
+      "title": "街霸2 · 肯的旋律(选人)",
+      "url": "./assets/audio/bgm/sf2_ken_select.mp3",
+      "phase": "select",
+      "sizeKB": 516,
+      "loop": true
+    },
+    {
+      "id": "sf2_ryu",
+      "title": "街霸2 · 隆之朱雀城",
+      "url": "./assets/audio/bgm/sf2_ryu.mp3",
+      "phase": "fight",
+      "match": "ryu|dojo|japan|suzaku",
+      "sizeKB": 1022,
+      "loop": true
+    },
+    {
+      "id": "sf2_ken",
+      "title": "街霸2 · 肯之港口",
+      "url": "./assets/audio/bgm/sf2_ken.mp3",
+      "phase": "fight",
+      "match": "ken|harbor|port|mikey",
+      "sizeKB": 1360,
+      "loop": true
+    },
+    {
+      "id": "sf2_guile",
+      "title": "街霸2 · 古烈空军基地",
+      "url": "./assets/audio/bgm/sf2_guile.mp3",
+      "phase": "fight",
+      "match": "guile|air",
+      "sizeKB": 512,
+      "loop": true
+    },
+    {
+      "id": "sf2_chunli",
+      "title": "街霸2 · 春丽不夜街",
+      "url": "./assets/audio/bgm/sf2_chunli.mp3",
+      "phase": "fight",
+      "match": "chun|china|fei",
+      "sizeKB": 853,
+      "loop": true
+    },
+    {
+      "id": "sf2_blanka",
+      "title": "街霸2 · 丛林之战",
+      "url": "./assets/audio/bgm/sf2_blanka.mp3",
+      "phase": "fight",
+      "match": "blanka|brazil|jungle",
+      "sizeKB": 456,
+      "loop": true
+    },
+    {
+      "id": "sf2_zangief",
+      "title": "街霸2 · 钢铁工厂",
+      "url": "./assets/audio/bgm/sf2_zangief.mp3",
+      "phase": "fight",
+      "match": "zangief|factory|ussr|don|subway",
+      "sizeKB": 717,
+      "loop": true
+    },
+    {
+      "id": "sf2_dhalsim",
+      "title": "街霸2 · 神庙烈火",
+      "url": "./assets/audio/bgm/sf2_dhalsim.mp3",
+      "phase": "fight",
+      "match": "dhalsim|india|temple",
+      "sizeKB": 1031,
+      "loop": true
+    },
+    {
+      "id": "snk_terry",
+      "title": "饿狼传说 · 特瑞主题",
+      "url": "./assets/audio/bgm/snk_terry.mp3",
+      "phase": "fight",
+      "match": "terry|southtown|casey|garage",
+      "sizeKB": 400,
+      "loop": true
+    },
+    {
+      "id": "snk_ryo",
+      "title": "龙虎之拳 · 坂崎亮主题",
+      "url": "./assets/audio/bgm/snk_ryo.mp3",
+      "phase": "fight",
+      "match": "ryo|leo|canal",
+      "sizeKB": 1099,
+      "loop": true
+    },
+    {
+      "id": "snk_tung",
+      "title": "饿狼传说 · 唐福禄",
+      "url": "./assets/audio/bgm/snk_tung.mp3",
+      "phase": "fight",
+      "match": "tung|raph|roof",
+      "sizeKB": 662,
+      "loop": true
+    },
+    {
+      "id": "arcade_ranma",
+      "title": "格斗乱马 · 街道决战",
+      "url": "./assets/audio/bgm/arcade_ranma.mp3",
+      "phase": "fight",
+      "sizeKB": 240,
+      "loop": true
+    },
+    {
+      "id": "arcade_yuka",
+      "title": "格斗夜战 · 霓虹竞技场",
+      "url": "./assets/audio/bgm/arcade_yuka.mp3",
+      "phase": "fight",
+      "sizeKB": 662,
+      "loop": true
+    },
+    {
+      "id": "boss_gouki",
+      "title": "BOSS · 豪鬼刹那杀意",
+      "url": "./assets/audio/bgm/boss_gouki.mp3",
+      "phase": "boss",
+      "match": "gouki|akuma",
+      "sizeKB": 1388,
+      "loop": true
+    },
+    {
+      "id": "boss_bison",
+      "title": "BOSS · 影罗帝国决战",
+      "url": "./assets/audio/bgm/boss_bison.mp3",
+      "phase": "boss",
+      "match": "bison|vega|shredder|castle",
+      "sizeKB": 486,
+      "loop": true
+    },
+    {
+      "id": "boss_sagat",
+      "title": "BOSS · 帝王沙加特",
+      "url": "./assets/audio/bgm/boss_sagat.mp3",
+      "phase": "boss",
+      "match": "sagat|hothead|lava",
+      "sizeKB": 305,
+      "loop": true
+    },
+    {
+      "id": "boss_geese",
+      "title": "BOSS · 吉斯高塔(SNK)",
+      "url": "./assets/audio/bgm/boss_geese.mp3",
+      "phase": "boss",
+      "match": "geese|rugal|orochi",
+      "sizeKB": 716,
+      "loop": true
+    },
+    {
+      "id": "boss_krauser",
+      "title": "BOSS · 克劳萨安魂曲",
+      "url": "./assets/audio/bgm/boss_krauser.mp3",
+      "phase": "boss",
+      "match": "krauser|abyss|thanos|miduki",
+      "sizeKB": 888,
+      "loop": true
+    },
+    {
+      "id": "win_tmnt_ending",
+      "title": "激龟快打 · 通关凯旋",
+      "url": "./assets/audio/bgm/win_tmnt_ending.mp3",
+      "phase": "victory",
+      "sizeKB": 464,
+      "loop": false
+    },
+    {
+      "id": "win_akuma_ending",
+      "title": "街霸 · 胜者余韵",
+      "url": "./assets/audio/bgm/win_akuma_ending.mp3",
+      "phase": "victory",
+      "sizeKB": 263,
+      "loop": false
+    },
+    {
+      "id": "win_sf2_ending",
+      "title": "街霸2 · 冠军结局",
+      "url": "./assets/audio/bgm/win_sf2_ending.mp3",
+      "phase": "victory",
+      "sizeKB": 454,
+      "loop": false
+    }
+  ]
+}

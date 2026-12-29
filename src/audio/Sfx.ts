@@ -114,6 +114,25 @@ class RetroSfx {
     this.noise(0.32, 0.13);
     this.tone(260, 45, 0.42, 'sawtooth', 0.12);
   }
+  public parry(): void {
+    // 清脆金属弹反双泛音！
+    this.tone(1320, 1760, 0.09, 'triangle', 0.13);
+    this.tone(880, 1980, 0.14, 'sine', 0.10);
+  }
+  public crush(): void {
+    this.noise(0.22, 0.14);
+    this.tone(420, 90, 0.24, 'sawtooth', 0.12);
+  }
+  public roll(): void {
+    const a = this.canPlay('roll', 90);
+    if (a <= 0) return;
+    this.noise(0.08, 0.045 * a);
+    this.tone(300, 160, 0.09, 'sine', 0.05 * a);
+  }
+  public wallBounce(): void {
+    this.noise(0.14, 0.11);
+    this.tone(150, 48, 0.18, 'sawtooth', 0.12);
+  }
 }
 
 export const sfx = new RetroSfx();

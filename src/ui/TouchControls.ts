@@ -7,6 +7,7 @@ export interface TouchState {
   kick: boolean;
   sp1: boolean;
   sp2: boolean;
+  roll: boolean;
   leftJust: boolean;
   rightJust: boolean;
   upJust: boolean;
@@ -15,6 +16,7 @@ export interface TouchState {
   kickJust: boolean;
   sp1Just: boolean;
   sp2Just: boolean;
+  rollJust: boolean;
   startJust: boolean;
   targetJust: boolean;
   backJust: boolean;
@@ -40,6 +42,7 @@ class TouchController {
     kick: false,
     sp1: false,
     sp2: false,
+    roll: false,
     leftJust: false,
     rightJust: false,
     upJust: false,
@@ -48,6 +51,7 @@ class TouchController {
     kickJust: false,
     sp1Just: false,
     sp2Just: false,
+    rollJust: false,
     startJust: false,
     targetJust: false,
     backJust: false,
@@ -153,9 +157,9 @@ class TouchController {
 
   public resetAll(): void {
     this.state.left = this.state.right = this.state.up = this.state.down = false;
-    this.state.punch = this.state.kick = this.state.sp1 = this.state.sp2 = false;
+    this.state.punch = this.state.kick = this.state.sp1 = this.state.sp2 = this.state.roll = false;
     this.state.leftJust = this.state.rightJust = this.state.upJust = this.state.downJust = false;
-    this.state.punchJust = this.state.kickJust = this.state.sp1Just = this.state.sp2Just = false;
+    this.state.punchJust = this.state.kickJust = this.state.sp1Just = this.state.sp2Just = this.state.rollJust = false;
     this.state.startJust = this.state.targetJust = this.state.backJust = false;
     this.dpadPointerId = null;
     this.activeBtnPointers.clear();
@@ -173,6 +177,7 @@ class TouchController {
     kick: boolean;
     sp1: boolean;
     sp2: boolean;
+    roll: boolean;
     start: boolean;
     target: boolean;
     back: boolean;
@@ -186,6 +191,7 @@ class TouchController {
       kick: this.state.kickJust,
       sp1: this.state.sp1Just,
       sp2: this.state.sp2Just,
+      roll: this.state.rollJust,
       start: this.state.startJust,
       target: this.state.targetJust,
       back: this.state.backJust,
@@ -198,6 +204,7 @@ class TouchController {
     this.state.kickJust = false;
     this.state.sp1Just = false;
     this.state.sp2Just = false;
+    this.state.rollJust = false;
     this.state.startJust = false;
     this.state.targetJust = false;
     this.state.backJust = false;
@@ -328,7 +335,7 @@ class TouchController {
   private bindActionButtons(): void {
     const btns = document.querySelectorAll<HTMLButtonElement>('#btn-zone .act-btn');
     btns.forEach((btn) => {
-      const role = btn.dataset.btn as 'punch' | 'kick' | 'sp1' | 'sp2' | undefined;
+      const role = btn.dataset.btn as 'punch' | 'kick' | 'sp1' | 'sp2' | 'roll' | undefined;
       if (!role) return;
 
       const press = (e: PointerEvent) => {
@@ -345,6 +352,7 @@ class TouchController {
         if (role === 'kick') this.state.kickJust = true;
         if (role === 'sp1') this.state.sp1Just = true;
         if (role === 'sp2') this.state.sp2Just = true;
+        if (role === 'roll') this.state.rollJust = true;
         haptic(8);
       };
 

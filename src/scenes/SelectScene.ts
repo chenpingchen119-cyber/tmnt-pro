@@ -6,7 +6,7 @@ import { pollHardwareGamepad } from '../input/CommandBuffer';
 import { ARCADE_FONT, UI_FONT } from '../ui/CrispText';
 import { touchControls } from '../ui/TouchControls';
 import { GAME_REGISTRY } from './BootScene';
-import type { FighterCategory, FighterConfig, FightInitData, StageConfig } from '../types';
+import type { FighterCategory, FighterConfig, FightInitData, GamePlayMode, StageConfig } from '../types';
 import { loadThumbnailsForFighters } from '../utils/FighterAssetLoader';
 import { resolveAnimKey } from '../utils/SpriteLoader';
 
@@ -49,6 +49,18 @@ export class SelectScene extends Phaser.Scene {
   private stageIdx = 0;
   private twoPlayer = false;
   private difficulty: 0 | 1 | 2 = 1;
+  private playMode: GamePlayMode = 'vs';
+  private noProjectiles = false;
+  private p1Team: number[] = [];
+  private p2Team: number[] = [];
+  private modeTabBgs = new Map<GamePlayMode, Phaser.GameObjects.Rectangle>();
+  private modeTabTxts = new Map<GamePlayMode, Phaser.GameObjects.Text>();
+  private noProjBg!: Phaser.GameObjects.Rectangle;
+  private noProjTxt!: Phaser.GameObjects.Text;
+  private randBtnTxt!: Phaser.GameObjects.Text;
+  private teamP1Txt!: Phaser.GameObjects.Text;
+  private teamP2Txt!: Phaser.GameObjects.Text;
+  private survivalBestTxt!: Phaser.GameObjects.Text;
   private pickingP2 = false;
   private repeatTimer = 0;
   private heldDir: { dx: number; dy: number } = { dx: 0, dy: 0 };
@@ -117,6 +129,16 @@ export class SelectScene extends Phaser.Scene {
 
     const guileStageIdx = this.stages.findIndex((s) => s.key.includes('ssf2_guile'));
     if (guileStageIdx >= 0) this.stageIdx = guileStageIdx;
+
+    // 默认 3v3 队列（3 名不重复角色）
+    this.p1Team = [this.p1Idx];
+    this.p2Team = [this.p2Idx];
+    for (let i = 0; i < this.roster.length && this.p1Team.length < 3; i++) {
+      if (!this.p1Team.includes(i)) this.p1Team.push(i);
+    }
+    for (let i = this.roster.length - 1; i >= 0 && this.p2Team.length < 3; i--) {
+      if (!this.p2Team.includes(i)) this.p2Team.push(i);
+    }
 
     this.category = 'ALL';
     this.page = 0;
@@ -287,11 +309,11 @@ export class SelectScene extends Phaser.Scene {
       this.tabTxts.set(cat.id, t);
     });
 
-    // 翻页控件（放在网格右下/下方正中）
-    this.prevPageBtn = this.add.rectangle(W / 2 - 58, 305, 62, 20, 0x0f1b38, 0.95)
+    // 翻页控件（网格正下方，留出空间给模式切换条）
+    this.prevPageBtn = this.add.rectangle(W / 2 - 58, 293, 62, 19, 0x0f1b38, 0.95)
       .setStrokeStyle(1.5, 0x38bdf8)
       .setInteractive({ useHandCursor: true });
-    this.add.text(W / 2 - 58, 305, '◀ 上页', {
+    this.add.text(W / 2 - 58, 293, '◀ 上页', {
       fontFamily: UI_FONT, fontSize: '10px', fontStyle: 'bold', color: '#e2e8f0',
     }).setOrigin(0.5);
     this.prevPageBtn.on('pointerdown', () => {
@@ -303,14 +325,14 @@ export class SelectScene extends Phaser.Scene {
       this.refreshUI();
     });
 
-    this.pageTxt = this.add.text(W / 2, 305, '1 / 1', {
+    this.pageTxt = this.add.text(W / 2, 293, '1 / 1', {
       fontFamily: UI_FONT, fontSize: '11px', fontStyle: 'bold', color: '#fde047',
     }).setOrigin(0.5);
 
-    this.nextPageBtn = this.add.rectangle(W / 2 + 58, 305, 62, 20, 0x0f1b38, 0.95)
+    this.nextPageBtn = this.add.rectangle(W / 2 + 58, 293, 62, 19, 0x0f1b38, 0.95)
       .setStrokeStyle(1.5, 0x38bdf8)
       .setInteractive({ useHandCursor: true });
-    this.add.text(W / 2 + 58, 305, '下页 ▶', {
+    this.add.text(W / 2 + 58, 293, '下页 ▶', {
       fontFamily: UI_FONT, fontSize: '10px', fontStyle: 'bold', color: '#e2e8f0',
     }).setOrigin(0.5);
     this.nextPageBtn.on('pointerdown', () => {
@@ -320,6 +342,70 @@ export class SelectScene extends Phaser.Scene {
       sfx.cursor();
       this.rebuildGrid();
       this.refreshUI();
+    });
+
+    // 3v3 战队预览文字 & 生存模式最高连胜
+    this.teamP1Txt = this.add.text(154, 293, '', {
+      fontFamily: UI_FONT, fontSize: '9px', fontStyle: 'bold', color: '#7dd3fc',
+    }).setOrigin(0, 0.5);
+    this.teamP2Txt = this.add.text(W - 154, 293, '', {
+      fontFamily: UI_FONT, fontSize: '9px', fontStyle: 'bold', color: '#fca5a5',
+    }).setOrigin(1, 0.5);
+    this.survivalBestTxt = this.add.text(154, 293, '', {
+      fontFamily: UI_FONT, fontSize: '9.5px', fontStyle: 'bold', color: '#fde047',
+    }).setOrigin(0, 0.5);
+
+    // 玩法模式切换条 + 纯近战(禁波)开关 + 随机选人/组队按钮（紧凑置于 y=322）
+    const modeDefs: Array<{ id: GamePlayMode; label: string; w: number }> = [
+      { id: 'vs', label: '1v1 VS', w: 72 },
+      { id: 'team3v3', label: '3v3 车轮', w: 80 },
+      { id: 'survival', label: '无尽生存', w: 80 },
+    ];
+    let mx = 186;
+    for (const md of modeDefs) {
+      const cx = mx + md.w / 2;
+      const bg = this.add.rectangle(cx, 322, md.w, 22, 0x0f1b38, 0.96)
+        .setStrokeStyle(1.5, 0x3b82f6)
+        .setInteractive({ useHandCursor: true });
+      const tx = this.add.text(cx, 322, md.label, {
+        fontFamily: UI_FONT, fontSize: '10px', fontStyle: 'bold', color: '#cbd5e1',
+      }).setOrigin(0.5);
+      bg.on('pointerdown', () => {
+        sfx.unlock();
+        sfx.cursor();
+        this.playMode = md.id;
+        if (md.id === 'survival') this.pickingP2 = false;
+        this.refreshUI();
+      });
+      this.modeTabBgs.set(md.id, bg);
+      this.modeTabTxts.set(md.id, tx);
+      mx += md.w + 8;
+    }
+
+    this.noProjBg = this.add.rectangle(mx + 56, 322, 112, 22, 0x1e293b, 0.96)
+      .setStrokeStyle(1.5, 0x64748b)
+      .setInteractive({ useHandCursor: true });
+    this.noProjTxt = this.add.text(mx + 56, 322, '纯近战(禁波): 关', {
+      fontFamily: UI_FONT, fontSize: '9.5px', fontStyle: 'bold', color: '#cbd5e1',
+    }).setOrigin(0.5);
+    this.noProjBg.on('pointerdown', () => {
+      sfx.unlock();
+      sfx.cursor();
+      this.noProjectiles = !this.noProjectiles;
+      this.refreshUI();
+    });
+    mx += 112 + 8;
+
+    const randBg = this.add.rectangle(mx + 56, 322, 112, 22, 0x312e81, 0.96)
+      .setStrokeStyle(1.5, 0xa78bfa)
+      .setInteractive({ useHandCursor: true });
+    this.randBtnTxt = this.add.text(mx + 56, 322, '🎲 随机选人', {
+      fontFamily: UI_FONT, fontSize: '10px', fontStyle: 'bold', color: '#fef08a',
+    }).setOrigin(0.5);
+    randBg.on('pointerdown', () => {
+      sfx.unlock();
+      sfx.confirm();
+      this.randomizeSelection();
     });
 
     // 网格外框底衬
@@ -526,11 +612,16 @@ export class SelectScene extends Phaser.Scene {
       box.on('pointerdown', () => {
         sfx.unlock();
         const wasSame = this.pickingP2 ? this.p2Idx === rosterIdx : this.p1Idx === rosterIdx;
-        if (!this.pickingP2) this.p1Idx = rosterIdx;
-        else this.p2Idx = rosterIdx;
+        if (!this.pickingP2) {
+          this.p1Idx = rosterIdx;
+          if (this.playMode === 'team3v3') this.pushToTeam(this.p1Team, rosterIdx);
+        } else {
+          this.p2Idx = rosterIdx;
+          if (this.playMode === 'team3v3') this.pushToTeam(this.p2Team, rosterIdx);
+        }
         sfx.cursor();
         this.refreshUI();
-        if (wasSame) this.confirmStep();
+        if (wasSame && this.playMode !== 'team3v3') this.confirmStep();
       });
     });
   }
@@ -651,6 +742,48 @@ export class SelectScene extends Phaser.Scene {
     this.refreshUI();
   }
 
+  private pushToTeam(team: number[], rosterIdx: number): void {
+    const existing = team.indexOf(rosterIdx);
+    if (existing >= 0) team.splice(existing, 1);
+    team.unshift(rosterIdx);
+    if (team.length > 3) team.length = 3;
+    while (team.length < 3) {
+      const pick = Math.floor(Math.random() * this.roster.length);
+      if (!team.includes(pick) || this.roster.length < 3) team.push(pick);
+    }
+  }
+
+  private pickDistinctRandom(count: number): number[] {
+    const pool = this.roster.map((_, i) => i);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, Math.min(count, pool.length));
+  }
+
+  private randomizeSelection(): void {
+    if (this.roster.length === 0) return;
+    if (this.playMode === 'team3v3') {
+      const picks = this.pickDistinctRandom(6);
+      this.p1Team = picks.slice(0, 3);
+      this.p2Team = picks.slice(3, 6);
+      while (this.p2Team.length < 3) this.p2Team.push(picks[this.p2Team.length % picks.length]);
+      this.p1Idx = this.p1Team[0];
+      this.p2Idx = this.p2Team[0];
+    } else if (this.playMode === 'survival') {
+      const picks = this.pickDistinctRandom(2);
+      this.p1Idx = picks[0];
+      this.p2Idx = picks[1] ?? picks[0];
+    } else {
+      const picks = this.pickDistinctRandom(2);
+      if (!this.pickingP2) this.p1Idx = picks[0];
+      else this.p2Idx = picks[0];
+      if (this.p1Idx === this.p2Idx && picks[1] !== undefined) this.p2Idx = picks[1];
+    }
+    this.refreshUI();
+  }
+
   private confirmStep(): void {
     sfx.unlock();
     sfx.confirm();
@@ -661,12 +794,30 @@ export class SelectScene extends Phaser.Scene {
     if (!p1 || !p2) return;
 
     this.unmountSearchInput();
+    const p1TeamKeys = this.p1Team.slice(0, 3).map((i) => this.roster[i]?.key ?? p1.key);
+    const p2TeamKeys = this.p2Team.slice(0, 3).map((i) => this.roster[i]?.key ?? p2.key);
+    const survivalOpp = this.playMode === 'survival'
+      ? (this.roster.filter((r) => r.key !== p1.key)[Math.floor(Math.random() * Math.max(1, this.roster.length - 1))] ?? p2)
+      : p2;
+
+    if (this.playMode === 'team3v3') {
+      this.registry.set('tmnt_team_state', { p1Idx: 0, p2Idx: 0 });
+    } else {
+      this.registry.remove('tmnt_team_state');
+    }
+
     const data: FightInitData = {
-      p1Key: p1.key,
-      p2Key: p2.key,
+      p1Key: this.playMode === 'team3v3' ? p1TeamKeys[0] : p1.key,
+      p2Key: this.playMode === 'team3v3' ? p2TeamKeys[0] : survivalOpp.key,
       stageKey: this.stages[this.stageIdx]?.key ?? '',
-      twoPlayer: this.twoPlayer,
+      twoPlayer: this.playMode === 'survival' ? false : this.twoPlayer,
       difficulty: this.difficulty,
+      mode: this.playMode,
+      noProjectiles: this.noProjectiles,
+      p1Team: this.playMode === 'team3v3' ? p1TeamKeys : undefined,
+      p2Team: this.playMode === 'team3v3' ? p2TeamKeys : undefined,
+      survivalStreak: 0,
+      survivalBuffs: this.playMode === 'survival' ? { atkMul: 1, startMeter: 0, carryHpRatio: 1 } : undefined,
     };
     // 进入专用的 VS 战前加载界面：100% 预载完成双方的全部精灵/特效/判定框/语音音效后才进入战斗！
     this.scene.start('VsLoadingScene', data);
@@ -753,6 +904,38 @@ export class SelectScene extends Phaser.Scene {
 
     this.modeTxt.setText(this.twoPlayer ? '双人同屏' : '单人 vs AI');
     this.diffTxt.setText(['★☆☆ 简单', '★★☆ 普通', '★★★ 困难'][this.difficulty]);
+
+    // 刷新模式标签、纯近战开关、随机按钮及 3v3/生存 状态条
+    for (const [id, bg] of this.modeTabBgs.entries()) {
+      const act = id === this.playMode;
+      bg.setFillStyle(act ? 0x0e7490 : 0x0f1b38, 0.96);
+      bg.setStrokeStyle(act ? 2 : 1.5, act ? 0xfde047 : 0x3b82f6);
+      this.modeTabTxts.get(id)?.setColor(act ? '#fde047' : '#cbd5e1');
+    }
+    this.noProjBg.setFillStyle(this.noProjectiles ? 0x991b1b : 0x1e293b, 0.96);
+    this.noProjBg.setStrokeStyle(1.5, this.noProjectiles ? 0xfca5a5 : 0x64748b);
+    this.noProjTxt.setText(`纯近战(禁波): ${this.noProjectiles ? '开' : '关'}`).setColor(this.noProjectiles ? '#fef08a' : '#cbd5e1');
+    this.randBtnTxt.setText(this.playMode === 'team3v3' ? '🎲 随机组队' : '🎲 随机选人');
+
+    const short = (idx: number) =>
+      (this.roster[idx]?.displayName ?? '?')
+        .replace(/\(.*$/, '')
+        .replace(/\s+/g, '')
+        .slice(0, 3);
+    if (this.playMode === 'team3v3') {
+      this.teamP1Txt.setText(`1P队: ${this.p1Team.slice(0, 3).map(short).join('/')}`);
+      this.teamP2Txt.setText(`2P队: ${this.p2Team.slice(0, 3).map(short).join('/')}`);
+      this.survivalBestTxt.setText('');
+    } else if (this.playMode === 'survival') {
+      const best = Number(localStorage.getItem('tmnt_survival_best_v1') ?? '0') || 0;
+      this.teamP1Txt.setText('');
+      this.teamP2Txt.setText('');
+      this.survivalBestTxt.setText(`最高连胜: ${best}`);
+    } else {
+      this.teamP1Txt.setText('');
+      this.teamP2Txt.setText('');
+      this.survivalBestTxt.setText('');
+    }
   }
 
   update(_time: number, deltaMs: number): void {

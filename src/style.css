@@ -247,6 +247,24 @@ body {
   box-shadow: 0 0 18px rgba(255, 255, 255, 0.65);
 }
 
+/* 闪 Shift — 紧凑翻滚闪避键（置于技键左侧弧位） */
+.btn-roll {
+  left: -38px;
+  bottom: 44px;
+  width: 48px;
+  height: 48px;
+  background: radial-gradient(circle at 32% 28%, #5eead4, #0f766e);
+  border-color: rgba(153, 246, 228, 0.85);
+}
+
+.btn-roll span {
+  font-size: 16px;
+}
+
+.btn-roll small {
+  font-size: 8.5px;
+}
+
 /* 拳 J — 左下主攻键 */
 .btn-p {
   left: 6px;
@@ -425,6 +443,15 @@ body {
   .btn-sp2 {
     width: 48px;
     height: 48px;
+  }
+  .btn-roll {
+    left: -32px;
+    bottom: 34px;
+    width: 42px;
+    height: 42px;
+  }
+  .btn-roll span {
+    font-size: 14px;
   }
   .act-btn span {
     font-size: 17px;

@@ -199,7 +199,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('波动拳', 14, 0x38bdf8, 244, 'special_1'),
       special_2: mkAnti('升龙拳', 17, 0xfef08a, -242, 98, 'special_2'),
-      super: mkProj('真·升龙波', 26, 0x7dd3fc, 305, 'super'),
+      super: mkAnti('真·升龙裂破', 26, 0x7dd3fc, -275, 118, 'super'),
     },
   },
   sf6_ken: {
@@ -208,7 +208,7 @@ const FIGHTER_PRESETS: Record<string, FighterPreset> = {
     skills: {
       special_1: mkProj('炎波动拳', 13, 0xfb923c, 246, 'special_1'),
       special_2: mkAnti('龙尾升龙拳', 17, 0xff5a1f, -244, 106, 'special_2'),
-      super: mkDash('神龙烈破', 26, 0xfbbf24, 300, 0.40, 'special_2', 4),
+      super: mkAnti('神龙烈破', 26, 0xfbbf24, -272, 122, 'special_2'),
     },
   },
   sf6_chunli: {

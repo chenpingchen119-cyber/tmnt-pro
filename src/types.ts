@@ -220,10 +220,24 @@ export interface StageConfig {
   displayName: string;
 }
 
+export type GamePlayMode = 'vs' | 'team3v3' | 'survival';
+
+export interface SurvivalBuffState {
+  atkMul: number;
+  startMeter: number;
+  carryHpRatio: number;
+}
+
 export interface FightInitData {
   p1Key: string;
   p2Key: string;
   stageKey: string;
   twoPlayer: boolean;
   difficulty: 0 | 1 | 2;
+  mode?: GamePlayMode;
+  noProjectiles?: boolean;
+  p1Team?: string[];
+  p2Team?: string[];
+  survivalStreak?: number;
+  survivalBuffs?: SurvivalBuffState;
 }

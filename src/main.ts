@@ -3,6 +3,7 @@ import './style.css';
 import { musicEngine } from './audio/MusicEngine';
 import { sfx } from './audio/Sfx';
 import { voiceManager } from './audio/VoiceManager';
+import { cycleVfxQuality, loadVfxQuality, VFX_QUALITY_LIMITS } from './core/vfx/vfxConfig';
 import { BootScene } from './scenes/BootScene';
 import { FightScene } from './scenes/FightScene';
 import { SelectScene } from './scenes/SelectScene';
@@ -37,6 +38,22 @@ fsBtn?.addEventListener('click', (e) => {
 document.addEventListener('fullscreenchange', syncFsBtn);
 document.addEventListener('webkitfullscreenchange', syncFsBtn);
 syncFsBtn();
+
+// 特效画质档位开关（标准 600 / 高 1000 / 极炫 1200），持久化到 localStorage
+const vfxBtn = document.getElementById('vfx-toggle');
+const syncVfxBtn = () => {
+  if (!vfxBtn) return;
+  const q = loadVfxQuality();
+  vfxBtn.textContent = VFX_QUALITY_LIMITS[q].label;
+  vfxBtn.classList.toggle('on', q !== 'standard');
+};
+vfxBtn?.addEventListener('click', (e) => {
+  e.preventDefault();
+  const next = cycleVfxQuality(loadVfxQuality());
+  syncVfxBtn();
+  window.dispatchEvent(new CustomEvent('tmnt-vfx-quality', { detail: next }));
+});
+syncVfxBtn();
 
 // 全平台首次交互自动解锁背景音乐、音效与角色语音
 const unlockAllAudio = () => {

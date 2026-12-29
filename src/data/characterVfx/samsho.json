@@ -21,7 +21,8 @@
       "hitW": 29,
       "hitH": 25,
       "yOffset": -37,
-      "name": "Power Blast_x"
+      "name": "Power Blast_x",
+      "spatialMode": "MID_TORSO"
     },
     "special": {
       "mode": "mugen_slice",
@@ -29,7 +30,8 @@
       "frameCount": 4,
       "shape": "shield_aura",
       "waveStyle": "plasma_geyser",
-      "name": "Chogetsu-Retsu-Zan_a"
+      "name": "Chogetsu-Retsu-Zan_a",
+      "spatialMode": "RISING_ANTI_AIR"
     },
     "super": {
       "mode": "mugen_slice",
@@ -38,7 +40,16 @@
       "structure": "cross_slash",
       "shape": "skull_ember",
       "waveStyle": "inferno_eruption",
-      "name": "天霸封神斩"
+      "name": "天霸封神斩",
+      "spatialMode": "RISING_ANTI_AIR"
+    },
+    "spatialMode": "RISING_ANTI_AIR",
+    "textures": {
+      "body": "vfx_crescent_vertical",
+      "accent": "vfx_sonic_cone",
+      "trail": "vfx_ember_ribbon",
+      "impact": "vfx_core_star",
+      "decal": "vfx_scorch_mark"
     }
   },
   "r_miduki": {
@@ -63,7 +74,8 @@
       "hitW": 29,
       "hitH": 21,
       "yOffset": -36,
-      "name": "hiougi"
+      "name": "hiougi",
+      "spatialMode": "MID_TORSO"
     },
     "special": {
       "mode": "mugen_slice",
@@ -71,7 +83,8 @@
       "frameCount": 17,
       "shape": "twin_crescent",
       "waveStyle": "shadow_rift",
-      "name": "tenti_makyouzin"
+      "name": "tenti_makyouzin",
+      "spatialMode": "SKY_DROP"
     },
     "super": {
       "mode": "mugen_slice",
@@ -80,7 +93,16 @@
       "structure": "vortex_pull",
       "shape": "acid_orb",
       "waveStyle": "jade_geyser",
-      "name": "魔界封神阵"
+      "name": "魔界封神阵",
+      "spatialMode": "FULLSCREEN_AERIAL"
+    },
+    "spatialMode": "FULLSCREEN_AERIAL",
+    "textures": {
+      "body": "vfx_void_vortex",
+      "accent": "vfx_sky_pillar",
+      "trail": "vfx_speed_needle",
+      "impact": "vfx_shock_ring",
+      "decal": "vfx_scorch_mark"
     }
   },
   "ukyo": {
@@ -105,7 +127,8 @@
       "hitW": 26,
       "hitH": 19,
       "yOffset": -36,
-      "name": "é£çå­è¿æ©"
+      "name": "é£çå­è¿æ©",
+      "spatialMode": "MID_TORSO"
     },
     "special": {
       "mode": "mugen_slice",
@@ -113,7 +136,8 @@
       "frameCount": 5,
       "shape": "dragon_flame",
       "waveStyle": "shadow_rift",
-      "name": "éæ®"
+      "name": "éæ®",
+      "spatialMode": "AIRBORNE_DIVE"
     },
     "super": {
       "mode": "mugen_slice",
@@ -122,7 +146,16 @@
       "structure": "teleport_flurry",
       "shape": "volt_arc",
       "waveStyle": "volt_pillar",
-      "name": "燕返·绯樱乱"
+      "name": "燕返·绯樱乱",
+      "spatialMode": "AIRBORNE_DIVE"
+    },
+    "spatialMode": "AIRBORNE_DIVE",
+    "textures": {
+      "body": "vfx_crescent_vertical",
+      "accent": "vfx_sonic_cone",
+      "trail": "vfx_metal_sliver",
+      "impact": "vfx_impact_cross",
+      "decal": "vfx_ground_crack"
     }
   }
 }

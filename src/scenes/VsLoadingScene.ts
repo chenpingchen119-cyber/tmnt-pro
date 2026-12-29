@@ -80,7 +80,17 @@ export class VsLoadingScene extends Phaser.Scene {
     drawSide(p1, 200, false);
     drawSide(p2, W - 200, true);
 
-    // 中央炫酷 VS 徽章
+    // 中央炫酷 VS 徽章 + 模式标签
+    const modeTags: string[] = [];
+    if (this.initData.mode === 'team3v3') modeTags.push('3v3 车轮战');
+    else if (this.initData.mode === 'survival') modeTags.push(`无尽生存 · 第 ${(this.initData.survivalStreak ?? 0) + 1} 战`);
+    if (this.initData.noProjectiles) modeTags.push('纯近战(禁波)');
+    if (modeTags.length > 0) {
+      this.add.text(W / 2, 118, modeTags.join('  ·  '), {
+        fontFamily: UI_FONT, fontSize: '12px', fontStyle: 'bold', color: '#fef08a', backgroundColor: '#0f172add', padding: { x: 10, y: 3 },
+      }).setOrigin(0.5).setDepth(10);
+    }
+
     const vsTxt = this.add.text(W / 2, 195, 'VS', {
       fontFamily: ARCADE_FONT, fontSize: '64px', fontStyle: 'italic bold', color: '#fde047', stroke: '#dc2626', strokeThickness: 8,
     }).setOrigin(0.5).setDepth(10);

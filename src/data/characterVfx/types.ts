@@ -32,12 +32,28 @@ export type ProjTrajectory =
   | 'spiral_drift'
   | 'heavy_surge';
 
+export type SpatialMode =
+  | 'MID_TORSO'
+  | 'RISING_ANTI_AIR'
+  | 'SKY_DROP'
+  | 'AIRBORNE_DIVE'
+  | 'GROUND_WAVE'
+  | 'FULLSCREEN_AERIAL';
+
 export interface CharacterVfxEntry {
   id: string;
   displayName: string;
   category: string;
   source: 'mugen_slice' | 'hybrid_slice_custom' | 'custom_add_vfx';
   palette: [string, string, string];
+  spatialMode: SpatialMode;
+  textures: {
+    body: string;
+    accent: string;
+    trail: string;
+    impact: string;
+    decal: string;
+  };
   projectile: {
     mode: 'mugen_slice' | 'custom_add_vfx';
     animId?: number;
@@ -50,6 +66,7 @@ export interface CharacterVfxEntry {
     hitW: number;
     hitH: number;
     yOffset: number;
+    spatialMode: SpatialMode;
     name: string;
   };
   special: {
@@ -58,6 +75,7 @@ export interface CharacterVfxEntry {
     frameCount?: number;
     shape: CustomProjShape;
     waveStyle: CustomWaveStyle;
+    spatialMode: SpatialMode;
     name: string;
   };
   super: {
@@ -67,6 +85,7 @@ export interface CharacterVfxEntry {
     structure: string;
     shape: CustomProjShape;
     waveStyle: CustomWaveStyle;
+    spatialMode: SpatialMode;
     name: string;
   };
 }
